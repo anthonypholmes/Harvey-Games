@@ -4,493 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Meadow Clubhouse</title>
-<!-- Install as an app (PWA): works offline from the home screen -->
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#FDFBF7">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Meadow Club">
+<meta name="description" content="Meadow Clubhouse: Year 2 maths and phonics games with Bonnie the dog, for iPad. No adverts, no tracking.">
+<meta name="theme-color" content="#F6EBD3">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>
+  /* The games used to be playable here and could be saved to the Home Screen.
+     Remove the old offline copy so this page is what everyone sees now. */
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
   }
+  if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
 </script>
-<script>
-/* "Put it on your Home Screen" banner.
-   iPad/iPhone: Safari can't be asked to add it, so we show how (Share, then Add to Home Screen).
-   Android/Chrome: the browser offers an install prompt, so the Install button adds it in one tap.
-   Hidden once it's on the Home Screen, inside app browsers (Instagram etc.), or after ✕. */
-(() => {
-  const KEY = 'meadow-a2hs-v1';
-  const ua = navigator.userAgent || '';
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); // iPads say they're Macs
-  const inApp = /FBAN|FBAV|Instagram|TikTok|Snapchat|BytedanceWebview|\bX\/\d|Twitter/i.test(ua);
-  const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const closed = () => { try { return localStorage.getItem(KEY) === 'done'; } catch (e) { return false; } };
-  let prompt = null;
-  const shareIcon = '<svg class="share" viewBox="0 0 24 24" aria-label="Share" role="img"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  function show() {
-    const box = document.getElementById('a2hs'); if (!box) return;
-    const can = !installed() && !closed() && !inApp && (ios || prompt);
-    box.hidden = !can; if (!can) return;
-    document.getElementById('a2hsInstall').hidden = ios || !prompt;
-    document.getElementById('a2hsHow').innerHTML = ios
-      ? `Tap ${shareIcon} Share, then “Add to Home Screen”. It opens full screen and works offline.`
-      : 'It opens full screen, one tap away, and works offline.';
-  }
-  function done() { try { localStorage.setItem(KEY, 'done'); } catch (e) {} show(); }
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(); });
-  window.addEventListener('appinstalled', done);
-  document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('a2hsClose').onclick = done;
-    document.getElementById('a2hsInstall').onclick = async () => {
-      if (!prompt) return;
-      prompt.prompt();
-      const r = await prompt.userChoice.catch(() => null);
-      prompt = null;
-      if (r && r.outcome === 'accepted') done(); else show();
-    };
-    show();
-  });
-})();
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* =========================================================
-   Meadow Clubhouse — arcade home page on the shared engine.
-   Asks for the player's name, which every game then uses. It reads and writes
-   only meadow-save-v1 (the engine copies progress from the old saves, read only).
-   Same storybook look as the games: #FDFBF7 parchment cards.
-   ========================================================= */
-:root{
-  --card:#FDFBF7; --card-edge:#EADFCB; --ink:#4A3B2C; --ink-soft:#7A6A58;
-  --accent:#E07A3F; --accent-dark:#B85C26; --leaf:#6BA368; --leaf-dark:#4C7E4A;
-  --gold:#F2C14E; --berry:#D9596B; --wood:#D9A86C; --wood-light:#EDC994; --wood-dark:#9A6A3A;
-  --bg1:#F6EBD3; --bg2:#E7D9B8; --on-bg:#4A3B2C;
-  --shadow:0 6px 0 rgba(74,59,44,.12), 0 14px 28px rgba(74,59,44,.10);
-  --fur:#9a6440; --fur-dk:#74472a; --fur-lt:#c99568;
-  --font-ui:'Fredoka','Trebuchet MS',system-ui,sans-serif;
-  --font-read:'Andika','Trebuchet MS',sans-serif;
-}
-body[data-theme="sunset"]{background:radial-gradient(900px 600px at 85% 105%,rgba(255,190,110,.55),transparent 65%),radial-gradient(1000px 650px at 0% 0%,rgba(247,150,140,.35),transparent 60%),radial-gradient(800px 600px at 100% 0%,rgba(170,130,200,.28),transparent 60%),#FFF1E6!important;background-attachment:fixed}
-body[data-theme="night"]{--on-bg:#F3EEDF;background:radial-gradient(700px 500px at 85% 0%,rgba(120,130,200,.35),transparent 60%),radial-gradient(900px 700px at 0% 100%,rgba(60,40,110,.45),transparent 60%),#1C2140!important;background-attachment:fixed}
-body[data-theme="snow"]{background:radial-gradient(900px 600px at 10% 0%,rgba(180,212,240,.6),transparent 60%),radial-gradient(800px 600px at 100% 100%,rgba(255,255,255,.9),transparent 60%),#EEF5FB!important;background-attachment:fixed}
-body[data-theme="christmas"]{--on-bg:#FFF4E0;--accent:#D9443A;--accent-dark:#A82E27;background:radial-gradient(700px 500px at 15% 0%,rgba(242,193,78,.22),transparent 60%),radial-gradient(900px 650px at 100% 100%,rgba(217,68,58,.32),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(80,160,105,.35),transparent 60%),#173B2C!important;background-attachment:fixed}
-body[data-theme="christmas"]::before{content:'';position:fixed;left:0;right:0;pointer-events:none;z-index:1;top:0;height:48px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='48' ><path d='M0 5 Q40 29 80 5 Q120 29 160 5' fill='none' stroke='%23203026' stroke-width='2'/><circle cx='20' cy='26' r='11' fill='%23FF5A4E' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='1.6s' begin='0s' repeatCount='indefinite'/></circle><rect x='17' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='20' cy='25' rx='5' ry='7' fill='%23FF5A4E'/><ellipse cx='18.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='60' cy='26' r='11' fill='%23FFD24A' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='1.9500000000000002s' begin='0.4s' repeatCount='indefinite'/></circle><rect x='57' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='60' cy='25' rx='5' ry='7' fill='%23FFD24A'/><ellipse cx='58.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='100' cy='26' r='11' fill='%236EDB7A' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='2.3s' begin='0.8s' repeatCount='indefinite'/></circle><rect x='97' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='100' cy='25' rx='5' ry='7' fill='%236EDB7A'/><ellipse cx='98.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='140' cy='26' r='11' fill='%236AB8FF' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='2.65s' begin='1.2000000000000002s' repeatCount='indefinite'/></circle><rect x='137' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='140' cy='25' rx='5' ry='7' fill='%236AB8FF'/><ellipse cx='138.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/></svg>") repeat-x 0 0/160px 48px}
-body[data-theme="christmas"]::after{content:'';position:fixed;left:0;right:0;pointer-events:none;z-index:1;top:0;bottom:0;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' ><circle cx='153' cy='126' r='1.7' fill='%23fff' opacity='0.91'/><circle cx='16' cy='110' r='2.0' fill='%23fff' opacity='0.82'/><circle cx='277' cy='154' r='1.7' fill='%23fff' opacity='0.71'/><circle cx='85' cy='109' r='2.2' fill='%23fff' opacity='0.68'/><circle cx='159' cy='184' r='1.8' fill='%23fff' opacity='0.91'/><circle cx='137' cy='259' r='2.5' fill='%23fff' opacity='0.80'/><circle cx='155' cy='151' r='2.6' fill='%23fff' opacity='0.93'/><circle cx='119' cy='212' r='1.9' fill='%23fff' opacity='0.78'/><circle cx='105' cy='99' r='2.1' fill='%23fff' opacity='0.87'/><circle cx='263' cy='33' r='2.9' fill='%23fff' opacity='0.58'/><circle cx='122' cy='46' r='1.5' fill='%23fff' opacity='0.95'/><circle cx='66' cy='190' r='1.7' fill='%23fff' opacity='0.73'/><circle cx='178' cy='41' r='3.1' fill='%23fff' opacity='0.90'/><circle cx='267' cy='266' r='3.0' fill='%23fff' opacity='0.85'/><circle cx='83' cy='3' r='1.8' fill='%23fff' opacity='0.58'/><circle cx='0' cy='185' r='1.8' fill='%23fff' opacity='0.85'/></svg>") 0 0/300px 300px,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='440' height='440' ><circle cx='215' cy='303' r='2.9' fill='%23fff' opacity='0.90'/><circle cx='103' cy='165' r='4.2' fill='%23fff' opacity='0.60'/><circle cx='215' cy='1' r='4.2' fill='%23fff' opacity='0.80'/><circle cx='406' cy='9' r='4.2' fill='%23fff' opacity='0.63'/><circle cx='426' cy='249' r='3.8' fill='%23fff' opacity='0.66'/><circle cx='98' cy='92' r='3.5' fill='%23fff' opacity='0.57'/><circle cx='339' cy='308' r='3.8' fill='%23fff' opacity='0.75'/><circle cx='14' cy='49' r='4.2' fill='%23fff' opacity='0.60'/><circle cx='303' cy='393' r='2.5' fill='%23fff' opacity='0.90'/></svg>") 0 0/440px 440px;animation:meadowSnow 26s linear infinite}
-@keyframes meadowSnow{to{background-position:40px 300px,-60px 880px}}
-body[data-theme="sea"]{--accent:#1E8C96;--accent-dark:#136A72;--bg1:#D4F3F1;--bg2:#6FBCD3;background:radial-gradient(800px 500px at 50% -10%,rgba(255,255,255,.55),transparent 60%),radial-gradient(900px 600px at 0% 100%,rgba(40,120,160,.35),transparent 60%),linear-gradient(180deg,#D4F3F1,#97D6E0 50%,#5FAFC8)!important;background-attachment:fixed}
-body[data-theme="sea"]::before{content:'';position:fixed;left:0;right:0;pointer-events:none;z-index:1;top:0;bottom:0;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='420' ><circle cx='0' cy='387' r='5.6' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='-1.9599999999999997' cy='385.04' r='1.2' fill='%23fff' opacity='.75'/><circle cx='55' cy='306' r='7.8' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='52.27' cy='303.27' r='1.7' fill='%23fff' opacity='.75'/><circle cx='86' cy='316' r='9.8' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='82.57' cy='312.57' r='2.2' fill='%23fff' opacity='.75'/><circle cx='141' cy='287' r='8.7' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='137.955' cy='283.955' r='1.9' fill='%23fff' opacity='.75'/><circle cx='212' cy='102' r='6.4' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='209.76' cy='99.76' r='1.4' fill='%23fff' opacity='.75'/><circle cx='184' cy='293' r='3.5' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='182.775' cy='291.775' r='0.8' fill='%23fff' opacity='.75'/><circle cx='178' cy='197' r='11.3' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='174.045' cy='193.045' r='2.5' fill='%23fff' opacity='.75'/><circle cx='210' cy='52' r='7.6' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='207.34' cy='49.34' r='1.7' fill='%23fff' opacity='.75'/><circle cx='240' cy='289' r='8.8' fill='%23fff' fill-opacity='.12' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5'/><circle cx='236.92' cy='285.92' r='1.9' fill='%23fff' opacity='.75'/></svg>") 0 0/260px 420px,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='560' ><circle cx='196' cy='511' r='8.0' fill='%23fff' fill-opacity='.1' stroke='%23fff' stroke-opacity='.5' stroke-width='1.2'/><circle cx='127' cy='188' r='7.5' fill='%23fff' fill-opacity='.1' stroke='%23fff' stroke-opacity='.5' stroke-width='1.2'/><circle cx='113' cy='85' r='4.3' fill='%23fff' fill-opacity='.1' stroke='%23fff' stroke-opacity='.5' stroke-width='1.2'/><circle cx='146' cy='165' r='8.1' fill='%23fff' fill-opacity='.1' stroke='%23fff' stroke-opacity='.5' stroke-width='1.2'/><circle cx='190' cy='408' r='7.8' fill='%23fff' fill-opacity='.1' stroke='%23fff' stroke-opacity='.5' stroke-width='1.2'/><circle cx='20' cy='153' r='5.9' fill='%23fff' fill-opacity='.1' stroke='%23fff' stroke-opacity='.5' stroke-width='1.2'/></svg>") 120px 0/340px 560px,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff' stop-opacity='.42'/><stop offset='1' stop-color='%23fff' stop-opacity='0'/></linearGradient></defs><polygon points='8,0 14,0 28,100 16,100' fill='url(%23g)'/><polygon points='26,0 30,0 44,100 32,100' fill='url(%23g)'/><polygon points='47,0 54,0 68,100 56,100' fill='url(%23g)'/><polygon points='66,0 71,0 85,100 73,100' fill='url(%23g)'/><polygon points='86,0 92,0 106,100 94,100' fill='url(%23g)'/></svg>") 0 0/100% 75% no-repeat;animation:meadowBubbles 30s linear infinite}
-@keyframes meadowBubbles{to{background-position:0 -840px,120px -560px,0 0}}
-body[data-theme="sea"] .meadow{background:radial-gradient(9px 6px at 12% 50%,#F4B6B0 40%,transparent 44%),radial-gradient(6px 5px at 30% 62%,#fff 40%,transparent 44%),radial-gradient(10px 7px at 55% 45%,#F7D2A0 40%,transparent 44%),radial-gradient(6px 5px at 72% 60%,#C9B48A 40%,transparent 44%),radial-gradient(9px 6px at 90% 48%,#F4B6B0 40%,transparent 44%),linear-gradient(180deg,transparent 0 20%,#EBD9A6 20% 100%)}
-@media (prefers-reduced-motion:reduce){body[data-theme="christmas"]::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='48' ><path d='M0 5 Q40 29 80 5 Q120 29 160 5' fill='none' stroke='%23203026' stroke-width='2'/><circle cx='20' cy='26' r='11' fill='%23FF5A4E' opacity='.28'></circle><rect x='17' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='20' cy='25' rx='5' ry='7' fill='%23FF5A4E'/><ellipse cx='18.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='60' cy='26' r='11' fill='%23FFD24A' opacity='.28'></circle><rect x='57' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='60' cy='25' rx='5' ry='7' fill='%23FFD24A'/><ellipse cx='58.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='100' cy='26' r='11' fill='%236EDB7A' opacity='.28'></circle><rect x='97' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='100' cy='25' rx='5' ry='7' fill='%236EDB7A'/><ellipse cx='98.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='140' cy='26' r='11' fill='%236AB8FF' opacity='.28'></circle><rect x='137' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='140' cy='25' rx='5' ry='7' fill='%236AB8FF'/><ellipse cx='138.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/></svg>")}body[data-theme="christmas"]::after,body[data-theme="sea"]::before{animation:none}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%}
-html{font-synthesis:none} /* never fake bold: Safari's fake bold smudges the letters */
-b,strong{font-weight:700}
-body{font-family:var(--font-ui);color:var(--ink);overflow-x:hidden;user-select:none;-webkit-user-select:none;
-  background:radial-gradient(1200px 600px at 20% -10%,rgba(255,255,255,.55),transparent 60%),linear-gradient(180deg,var(--bg1),var(--bg2));
-  background-attachment:fixed;min-height:100vh}
-a{color:inherit;text-decoration:none}
-button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer}
-.wrap{position:relative;z-index:2;max-width:1050px;margin:0 auto;padding:16px 16px 130px}
-
-/* ---------- Top bar ---------- */
-.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:10px}
-.chip{background:var(--card);border:2px solid var(--card-edge);border-radius:999px;padding:6px 14px;font-weight:600;font-size:1.15rem;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(74,59,44,.12)}
-.chip.bump{animation:bump .45s}
-
-/* ---------- Clubhouse sign ---------- */
-.sign{position:relative;margin:8px auto 22px;max-width:760px;text-align:center}
-.sign .board{position:relative;background:linear-gradient(180deg,var(--wood-light),var(--wood));border:4px solid var(--wood-dark);border-radius:26px;padding:20px 24px 18px;box-shadow:var(--shadow), inset 0 3px 0 rgba(255,255,255,.4)}
-.sign .board::after{content:"";position:absolute;inset:10px;border-radius:18px;pointer-events:none;background:repeating-linear-gradient(100deg,transparent 0 14px,rgba(154,106,58,.08) 14px 17px)}
-.sign h1{margin:0;font-size:clamp(1.8rem,6vw,3.2rem);line-height:1.1;color:#3B2A1A;text-shadow:0 3px 0 rgba(255,255,255,.45)}
-.sign .lights{display:flex;justify-content:space-around;margin-top:12px}
-.sign .lights span{width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:twinkle 1.6s infinite}
-.sign .lights span:nth-child(odd){animation-delay:.8s}
-.sign .post{position:absolute;top:100%;width:16px;height:22px;background:var(--wood-dark);border-radius:0 0 4px 4px}
-
-/* ---------- Bonnie welcome ---------- */
-.welcome{display:flex;align-items:center;gap:18px;background:var(--card);border:2px solid var(--card-edge);border-radius:24px;box-shadow:var(--shadow);padding:14px 20px;margin-bottom:22px}
-.welcome p{margin:0;font-family:var(--font-read);font-size:clamp(1.1rem,2.6vw,1.35rem);line-height:1.4}
-.welcome .hint{font-family:var(--font-ui);font-size:.9rem;color:var(--ink-soft);margin-top:4px}
-.bonnie{position:relative;width:120px;height:120px;flex:none;cursor:pointer}
-.bonnie svg{width:100%;height:100%;overflow:visible}
-.bonnie .eyes{transform-origin:60px 52px;animation:blink 5s infinite}
-.bonnie .tail{transform-origin:86px 100px;animation:wag 1.4s ease-in-out infinite}
-.bonnie.giggle{animation:giggle .9s}
-
-/* ---------- Arcade cabinets ---------- */
-.cabinets{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:26px}
-.cab{position:relative;display:flex;flex-direction:column;background:var(--card);border:3px solid var(--card-edge);border-radius:30px 30px 18px 18px;box-shadow:var(--shadow);overflow:hidden;transition:transform .18s}
-.cab:hover{transform:translateY(-5px) rotate(-.6deg)}
-.cab:active{transform:scale(.98)}
-.marquee{padding:14px 16px;text-align:center;color:#fff;font-weight:700;font-size:1.5rem;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.2);position:relative}
-.marquee small{display:block;font-size:.85rem;font-weight:500;opacity:.95;letter-spacing:0}
-.screen{margin:16px 18px 6px;height:170px;border-radius:20px;border:6px solid #3B2A1A;position:relative;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)}
-.screen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 2px,transparent 2px 4px);pointer-events:none}
-.screen .bit{position:absolute;font-size:2.4rem;animation:bob 2.4s ease-in-out infinite}
-.screen .big{font-family:var(--font-read);font-weight:700;color:#3B2A1A;background:rgba(253,251,247,.9);border-radius:12px;padding:4px 12px;position:absolute;font-size:1.6rem;box-shadow:0 4px 0 rgba(0,0,0,.15)}
-.cab .about{padding:6px 20px 0;font-family:var(--font-read);font-size:1.05rem;color:var(--ink-soft);text-align:center;min-height:3em}
-.cab .stats{display:flex;justify-content:center;gap:10px;padding:8px 16px 0;font-weight:600;color:var(--wood-dark)}
-.play{margin:14px 20px 20px;padding:14px;border-radius:18px;font-size:1.4rem;font-weight:700;color:#fff;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.22);animation:pulse 2s ease-in-out infinite}
-.cab.soon{opacity:.75}
-.cab.soon:hover{transform:none}
-.cab.soon .play{background:#BFB3A0;animation:none;box-shadow:0 6px 0 #9A8E7C}
-
-/* ---------- Footer ---------- */
-.foot{margin-top:28px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-a.btn{text-decoration:none;color:inherit;display:inline-block}
-.btn{background:var(--card);border:2px solid var(--card-edge);border-radius:14px;padding:10px 18px;font-weight:600;font-size:1rem;box-shadow:0 4px 0 var(--card-edge)}
-.btn:active{transform:translateY(3px);box-shadow:none}
-.name-card{display:grid;gap:14px;justify-items:center;text-align:center;background:var(--card);border:3px solid var(--card-edge);border-radius:28px;box-shadow:var(--shadow);padding:26px 20px;max-width:560px;margin:0 auto 22px}
-[hidden]{display:none!important}
-.name-card label{font-size:clamp(1.5rem,4vw,2rem);font-weight:700}
-.name-card input{font-family:var(--font-ui);font-size:clamp(1.8rem,6vw,2.6rem);font-weight:700;text-align:center;width:100%;max-width:420px;padding:12px;border-radius:18px;border:3px solid var(--card-edge);background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
-.name-card input:focus{outline:none;border-color:var(--accent)}
-.name-msg{margin:0;min-height:1.3em;color:var(--berry);font-weight:600}
-.name-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
-.shop-link{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit;cursor:pointer}
-.shop-btn{display:flex;align-items:center;justify-content:center;gap:12px;margin:26px auto 0;max-width:560px;padding:16px 22px;border-radius:20px;
-  font-size:1.45rem;font-weight:700;color:#fff;text-decoration:none;background:var(--berry);box-shadow:0 6px 0 #A63C4C}
-.shop-btn small{font-size:.95rem;font-weight:600;opacity:.92}
-.shop-btn:active{transform:translateY(4px);box-shadow:none}
-.play-btn{flex:1;max-width:420px;padding:16px;border-radius:18px;font-size:1.5rem;font-weight:700;color:#fff;background:var(--leaf);box-shadow:0 6px 0 var(--leaf-dark)}
-.play-btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--leaf-dark)}
-.note{text-align:center;color:var(--on-bg);opacity:.8;font-size:.9rem;margin-top:14px}
-
-/* ---------- Bonnie's Walk button ---------- */
-.walk-btn{position:relative;display:flex;align-items:center;gap:16px;max-width:760px;margin:0 auto 22px;padding:16px 20px;border-radius:26px;overflow:hidden;
-  color:#2F4A22;background:linear-gradient(180deg,#E6F5D3,#BFE19F);border:3px solid #8FC46B;box-shadow:0 6px 0 #6E9F45,0 14px 26px rgba(74,59,44,.14)}
-.walk-btn::before{content:"";position:absolute;left:96px;right:20px;bottom:14px;height:12px;border-radius:999px;opacity:.75;
-  background:repeating-linear-gradient(90deg,#E4C891 0 16px,transparent 16px 30px)}
-.walk-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #6E9F45}
-.walk-btn .wb-bonnie{width:76px;height:76px;flex:none;position:relative;z-index:1}
-.walk-btn .wb-bonnie svg{width:100%;height:100%;overflow:visible}
-.walk-btn .wb-txt{flex:1;min-width:0;position:relative;z-index:1;padding-bottom:12px}
-.walk-btn .wb-txt b{display:block;font-size:clamp(1.5rem,4vw,2rem);line-height:1.1}
-.walk-btn .wb-txt small{font-size:1.05rem;font-weight:600;opacity:.85}
-.walk-btn .wb-streak{position:relative;z-index:1;flex:none;background:#fff;border:2px solid #8FC46B;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.95rem;white-space:nowrap}
-.walk-btn .wb-go{position:relative;z-index:1;flex:none;font-size:1.3rem;font-weight:700;color:#fff;background:var(--leaf);border-radius:16px;padding:10px 18px;box-shadow:0 4px 0 var(--leaf-dark);animation:pulse 2s ease-in-out infinite}
-@media (max-width:560px){.walk-btn{flex-wrap:wrap}.walk-btn .wb-go{display:none}.walk-btn .wb-streak{order:3;margin-left:92px}}
-
-/* ---------- "Put it on your Home Screen" banner ---------- */
-.a2hs{display:flex;align-items:center;gap:14px;max-width:640px;margin:0 auto 22px;padding:12px 12px 12px 14px;background:var(--card);border:3px solid var(--card-edge);border-radius:22px;box-shadow:var(--shadow)}
-.a2hs img{width:54px;height:54px;border-radius:13px;flex:none;box-shadow:0 2px 6px rgba(74,59,44,.25)}
-.a2hs .txt{flex:1;min-width:0;line-height:1.35}
-.a2hs .txt b{display:block;font-size:1.1rem}
-.a2hs .txt span{font-family:var(--font-read);color:var(--ink-soft);font-size:.98rem}
-.a2hs .share{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;color:#2F7BF6}
-.a2hs .install{flex:none;padding:12px 18px;border-radius:14px;font-size:1.1rem;font-weight:700;color:#fff;background:var(--leaf);box-shadow:0 4px 0 var(--leaf-dark)}
-.a2hs .install:active{transform:translateY(3px);box-shadow:none}
-.a2hs .x{flex:none;width:44px;height:44px;border-radius:12px;font-size:1.2rem;color:var(--ink-soft)}
-.a2hs .x:active{background:var(--line)}
-@media (max-width:560px){.a2hs{flex-wrap:wrap}.a2hs .txt{flex-basis:calc(100% - 130px)}.a2hs .install{width:100%;order:3}}
-
-/* ---------- Meadow & critters ---------- */
-.meadow{position:fixed;left:0;right:0;bottom:0;height:90px;z-index:1;pointer-events:none;
-  background:radial-gradient(14px 10px at 8% 30%,#F7D96B 40%,transparent 42%),radial-gradient(12px 9px at 27% 45%,#fff 40%,transparent 42%),
-   radial-gradient(14px 10px at 61% 35%,#F29BB0 40%,transparent 42%),radial-gradient(12px 9px at 83% 40%,#fff 40%,transparent 42%),
-   radial-gradient(14px 10px at 94% 25%,#F7D96B 40%,transparent 42%),linear-gradient(180deg,transparent 0 20%,#9CCB7C 20% 100%);
-  border-top-left-radius:50% 30px;border-top-right-radius:50% 30px}
-.butterfly{position:fixed;z-index:1;font-size:1.8rem;pointer-events:none;animation:flutter 18s linear infinite}
-.butterfly span{display:inline-block;animation:flap .35s ease-in-out infinite alternate}
-.frog{position:fixed;bottom:32px;left:-60px;z-index:3;font-size:2.4rem;cursor:pointer;animation:frogTrip 26s linear infinite}
-.frog span{display:inline-block;animation:hopY 1.3s ease-in-out infinite}
-.frog.boing span{animation:bigHop .7s}
-.heart{position:fixed;pointer-events:none;z-index:60;font-size:1.6rem;animation:floatUp 1.2s ease-out forwards}
-
-@keyframes bump{50%{transform:scale(1.25)}}
-@keyframes pulse{50%{transform:scale(1.03)}}
-@keyframes twinkle{50%{opacity:.35;box-shadow:none}}
-@keyframes bob{50%{transform:translateY(-10px) rotate(4deg)}}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-@keyframes wag{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(18deg)}}
-@keyframes bonnieSpin{0%{transform:translateY(0) rotate(0)}35%{transform:translateY(-40px) rotate(180deg) scale(1.1)}70%{transform:translateY(-10px) rotate(360deg)}85%{transform:translateY(0) scale(1.08,.92)}100%{transform:none}}
-.bonnie.bonnie-spin{animation:bonnieSpin 1.2s cubic-bezier(.3,1.2,.5,1)}
-@media (prefers-reduced-motion:reduce){.bonnie.bonnie-spin{animation:none}}
-@keyframes giggle{0%,100%{transform:rotate(0)}10%,50%{transform:rotate(-10deg) scale(1.05)}30%,70%{transform:rotate(10deg) scale(1.05)}}
-@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-90px) scale(1.2)}}
-@keyframes flutter{0%{transform:translate(-10vw,60vh)}25%{transform:translate(30vw,20vh)}50%{transform:translate(60vw,45vh)}75%{transform:translate(85vw,10vh)}100%{transform:translate(110vw,40vh)}}
-@keyframes flap{to{transform:scaleX(.55)}}
-@keyframes frogTrip{0%{left:-60px}100%{left:calc(100vw + 60px)}}
-@keyframes hopY{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
-@keyframes bigHop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-70px) rotate(-20deg)}}
-@media (max-width:560px){
-  .welcome{flex-direction:column;text-align:center}
-  .bonnie{width:96px;height:96px}
-  .screen{height:140px}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .butterfly,.frog{display:none}
-}
+  :root {
+    --bg: #F6EBD3; --card: #FDFBF7; --edge: #EADFCB; --ink: #4A3B2C; --soft: #7A6A58;
+    --leaf: #6BA368; --leaf-dark: #4C7E4A; --mint: #E4F2E7; --link: #3F6FA8;
+    --shadow: 0 6px 0 rgba(74,59,44,.10), 0 14px 28px rgba(74,59,44,.10);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1.05rem; line-height: 1.55; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--link); }
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; background: var(--card); border: 2px solid var(--edge); border-radius: 26px; padding: 28px; box-shadow: var(--shadow); }
+  .hero img { width: 120px; height: 120px; border-radius: 28px; display: block; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.1; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: var(--soft); font-size: 1.12rem; }
+  .btn { display: inline-block; background: var(--leaf); color: #fff; text-decoration: none; font-weight: 700; padding: 13px 24px; border-radius: 999px; box-shadow: 0 4px 0 var(--leaf-dark); }
+  .btn:hover { filter: brightness(1.05); }
+  .btn[aria-disabled="true"] { background: var(--edge); color: var(--soft); box-shadow: none; cursor: default; }
+  .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 26px 0; padding: 0; list-style: none; }
+  .points li { background: var(--mint); border-radius: 18px; padding: 14px 16px; }
+  .points b { display: block; margin-bottom: 2px; }
+  h2 { font-size: 1.4rem; margin: 34px 0 12px; }
+  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; height: auto; display: block; border-radius: 16px; border: 2px solid var(--edge); background: var(--card); }
+  .shots figcaption { font-size: .92rem; color: var(--soft); text-align: center; margin-top: 6px; }
+  footer { margin-top: 40px; color: var(--soft); font-size: .95rem; text-align: center; }
+  footer a { margin: 0 8px; }
+  @media (max-width: 760px) { .shots { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) {
+    .hero { grid-template-columns: 1fr; text-align: center; padding: 22px 18px; }
+    .hero img { margin: 0 auto; width: 96px; height: 96px; border-radius: 22px; }
+  }
 </style>
 </head>
-<body data-theme="day">
-<div class="meadow" aria-hidden="true"></div>
-<div class="butterfly" style="animation-delay:-2s" aria-hidden="true"><span>🦋</span></div>
-<div class="butterfly" style="animation-delay:-11s;animation-duration:24s;filter:hue-rotate(120deg)" aria-hidden="true"><span>🦋</span></div>
-<div class="frog" id="frog" role="button" aria-label="Frog"><span>🐸</span></div>
-
-<div class="wrap">
-  <div class="top">
-    <a class="chip shop-link" href="meadow-words.html#shop" data-shop>🛍️ Bone Shop</a>
-    <div class="chip" id="boneChip" title="Bones in Bonnie's bone bowl">🦴 <span id="boneNum">0</span></div>
-  </div>
-
-  <header class="sign">
-    <div class="board">
-      <h1 id="title">Meadow Clubhouse</h1>
-      <div class="lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    </div>
-    <div class="post" style="left:18%"></div><div class="post" style="right:18%"></div>
-  </header>
-
-  <section class="welcome">
-    <div class="bonnie" id="bonnie" role="button" aria-label="Bonnie the dog"></div>
+<body>
+<main>
+  <section class="hero">
+    <img src="icon-512.png" alt="">
     <div>
-      <p id="say"></p>
-      <div class="hint">Tap Bonnie to tickle her! 🐾 Bones from every game go in the same bone bowl.</div>
+      <h1>Meadow Clubhouse</h1>
+      <p class="lede">Year 2 maths and phonics games with Bonnie the dog, for iPad.</p>
+      <!-- When the app is live, put its App Store link in APP_STORE_URL below. -->
+      <a id="storeBtn" class="btn" aria-disabled="true">Coming soon to the App Store</a>
     </div>
   </section>
 
-  <a class="walk-btn" id="walkBtn" href="bonnies-walk.html" hidden>
-    <span class="wb-bonnie" id="walkBonnie" aria-hidden="true"></span>
-    <span class="wb-txt"><b>🐾 Bonnie's Walk</b><small id="walkSub">5 quick questions</small></span>
-    <span class="wb-streak" id="walkStreak" hidden></span>
-    <span class="wb-go" aria-hidden="true">Let's go!</span>
-  </a>
+  <ul class="points">
+    <li><b>Meadow Maths and Meadow Words</b>Number bonds, place value, arrays, sharing, phonics, tricky words and stories.</li>
+    <li><b>Bonnie helps</b>She reads every question aloud and gives a hint whenever a child asks.</li>
+    <li><b>Try it free</b>Bonnie's Walk and the first level of every world are free. One purchase opens the rest.</li>
+    <li><b>Safe for children</b>No adverts, no tracking and no accounts. It works offline.</li>
+  </ul>
 
-  <aside class="a2hs" id="a2hs" hidden>
-    <img src="apple-touch-icon.png" alt="">
-    <div class="txt"><b>Put Meadow Club on your Home Screen</b><span id="a2hsHow"></span></div>
-    <button class="install" id="a2hsInstall" hidden>Install</button>
-    <button class="x" id="a2hsClose" aria-label="Not now">✕</button>
-  </aside>
-
-  <form class="name-card" id="nameCard" autocomplete="off" hidden>
-    <label for="nameIn" id="nameLabel">What’s your name?</label>
-    <input id="nameIn" maxlength="16" autocapitalize="words" spellcheck="false" placeholder="Type your name">
-    <p class="name-msg" id="nameMsg" aria-live="polite"></p>
-    <div class="name-btns">
-      <button class="play-btn" type="submit">🐾 Let’s play!</button>
-      <button class="btn" type="button" id="nameCancel" hidden>Cancel</button>
-    </div>
-  </form>
-
-  <main class="cabinets" id="cabinets"></main>
-  <a class="shop-btn" id="shopBig" href="meadow-words.html#shop" data-shop>🛍️ Bonnie's Bone Shop <small>hats, themes &amp; real prizes</small></a>
-
-  <div class="foot">
-    <button class="btn" id="soundBtn">🔊 Sound: on</button>
-    <button class="btn" id="changeName">✏️ Change name</button>
-    <a class="btn" id="grownUps" href="meadow-maths.html#grownups" title="Settings, prizes and progress (with a sum to check you're a grown-up)">🔒 Grown-ups</a>
+  <h2>A look inside</h2>
+  <div class="shots">
+    <figure><img src="screenshots/1-clubhouse.jpg" alt="The Clubhouse home screen with Bonnie" loading="lazy" width="1100" height="1467"><figcaption>The Clubhouse</figcaption></figure>
+    <figure><img src="screenshots/3-maths-worlds.jpg" alt="The Meadow Maths worlds" loading="lazy" width="1100" height="1467"><figcaption>Meadow Maths</figcaption></figure>
+    <figure><img src="screenshots/4-words.jpg" alt="A Meadow Words question" loading="lazy" width="1100" height="1467"><figcaption>Meadow Words</figcaption></figure>
+    <figure><img src="screenshots/6-walk.jpg" alt="Bonnie's Walk" loading="lazy" width="1100" height="1467"><figcaption>Bonnie's Walk</figcaption></figure>
   </div>
-  <p class="note">Spend your bones on hats, themes and real prizes in Bonnie's Bone Shop.</p>
-</div>
 
-<script src="bonnie-voice.js"></script>
-<script src="meadow-backup.js"></script>
-<script src="js/meadow-core.js"></script>
-<!-- Every world, so the cabinets can count stars. Add new world files here too. -->
-<script src="worlds/y2-english-phonics.js"></script>
-<script src="worlds/y2-english-tricky-words.js"></script>
-<script src="worlds/y2-english-sentences.js"></script>
-<script src="worlds/y2-english-stories.js"></script>
-<script src="worlds/y2-maths-kit.js"></script>
-<script src="worlds/y2-maths-partitioning.js"></script>
-<script src="worlds/y2-maths-number-bonds.js"></script>
-<script src="worlds/y2-maths-number-lines.js"></script>
-<script src="worlds/y2-maths-arrays.js"></script>
-<script src="worlds/y2-maths-sharing.js"></script>
-<script src="worlds/y2-maths-sharing-fractions.js"></script>
-<script src="worlds/y2-maths-captains-cove.js"></script>
+  <footer>
+    <a href="support.html">Help and support</a>
+    <a href="privacy.html">Privacy policy</a>
+  </footer>
+</main>
 <script>
-/* =========================================================
-   CONFIG — edit the game links to match your file names.
-   progress is the subject whose stars the cabinet shows.
-   ========================================================= */
-const CONFIG = {
-  GAMES: [
-    { name: 'Meadow Maths',  sub: 'Numbers, sums & times tables', href: 'meadow-maths.html', color: '#6BA368', dark: '#4C7E4A',
-      screen: 'linear-gradient(180deg,#BFE3F0,#DFF0C8)', about: 'Count, add, take away and multiply with Bonnie!', progress: 'maths',
-      bits: [['➕', 12, 18], ['✖️', 70, 62], ['🔢', 40, 10], ['🍎', 78, 14]], big: ['3 + 4 = 7', 18, 52] },
-    { name: 'Meadow Words',  sub: 'Phonics, spelling & stories', href: 'meadow-words.html', color: '#E07A3F', dark: '#B85C26',
-      screen: 'linear-gradient(180deg,#FBE3D2,#F6EBD3)', about: 'Build words, spell tricky words, fix sentences and read stories!',
-      bits: [['📖', 10, 14], ['🌼', 76, 60], ['🪧', 74, 10], ['🐝', 14, 64]], big: ['c a k e', 28, 40], progress: 'english' },
-    // Add more games here later, e.g.:
-    // { name: 'Meadow Science', sub: 'Coming soon', href: '', soon: true, color: '#8E7CC3', dark: '#6A5A9E', screen: '...', about: '...', bits: [], big: ['?', 45, 40] },
-  ],
-};
-
-/* ---------- the one save (meadow-save-v1), through the engine ---------- */
-function loadShared() {
-  const s = Meadow.save.load();
-  return { childName: s.name || '', hasName: !!s.name, bones: s.bones, theme: s.theme, clubSound: s.clubSound };
-}
-let S = loadShared();
-let soundOn = S.clubSound;
-
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rand = a => a[Math.floor(Math.random() * a.length)];
-
-const bonnieSVG = () => Meadow.ui.bonnieSVG();   // the engine's Bonnie, wearing her hat, glasses and collar
-
-/* ---------- sound & speech ---------- */
-let AC = null;
-function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} return AC; }
-function tone(f, d = .1, type = 'sine', vol = .15, delay = 0) {
-  if (!soundOn || !ac()) return;
-  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + d);
-  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
-}
-const giggle = () => [800, 1000, 850, 1100, 900].forEach((f, i) => tone(f, .07, 'sine', .12, i * .08));
-const coinUp = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .12, 'square', .06, i * .06));
-// Bonnie's voice is in bonnie-voice.js: recorded clips when there are some, otherwise the device's British voice.
-Object.assign(BonnieVoice, { base: '', getName: () => S.childName, getAudio: ac, enabled: () => soundOn, getRate: () => .92 });
-function say(text, pitch = 1.1) { BonnieVoice.say(text, { pitch }); }
-function hearts(el, emoji = '💖', n = 4) {
-  const r = el.getBoundingClientRect();
-  for (let i = 0; i < n; i++) { const h = document.createElement('div'); h.className = 'heart'; h.textContent = emoji;
-    h.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; h.style.top = (r.top + r.height * .2) + 'px'; h.style.animationDelay = (i * .12) + 's';
-    document.body.appendChild(h); setTimeout(() => h.remove(), 1600); }
-}
-
-/* ---------- render ---------- */
-/* The card shows this week's new stars, not the total, so a near-empty game doesn't look like a gap.
-   (The grown-ups area keeps the full totals.) */
-function progressFor(game) {
-  if (!game.progress) return '';
-  const { earned, possible } = Meadow.starSummary(game.progress);
-  if (!possible) return '';
-  if (earned >= possible) return 'All mastered 🏆';
-  const week = Meadow.starsThisWeek(game.progress);
-  return week ? `⭐ ${week} new ${week === 1 ? 'star' : 'stars'} this week` : 'Ready when you are! 🐾';
-}
-function render() {
-  S = loadShared();
-  const name = S.childName, title = S.hasName ? `${name}'s Meadow Clubhouse` : 'Meadow Clubhouse';
-  document.body.dataset.theme = S.theme;
-  document.title = title;
-  document.getElementById('title').textContent = title;
-  // no name yet (or changing it): show the name card instead of the games
-  const asking = !S.hasName || editingName;
-  document.getElementById('nameCard').hidden = !asking;
-  document.getElementById('cabinets').hidden = asking;
-  // Bonnie's Walk: the streak shows from 2 days in a row; a missed day just drops it
-  const walk = Meadow.walkInfo(), wb = document.getElementById('walkBtn');
-  wb.hidden = asking;
-  document.getElementById('walkBonnie').innerHTML = bonnieSVG();
-  document.getElementById('walkSub').textContent = walk.walkedToday ? 'Another walk?' : '5 quick questions';
-  const ws = document.getElementById('walkStreak');
-  ws.hidden = walk.streak < 2; ws.textContent = `${'🐾'.repeat(Math.min(walk.streak, 3))} ${walk.streak} days in a row!`;
-  document.querySelectorAll('[data-shop]').forEach(a => { a.hidden = asking; });
-  document.getElementById('changeName').hidden = asking || !S.hasName;
-  document.getElementById('nameCancel').hidden = !S.hasName;
-  document.getElementById('nameLabel').textContent = S.hasName ? 'What’s your new name?' : 'What’s your name?';
-  document.getElementById('boneNum').textContent = S.bones;
-  document.getElementById('bonnie').innerHTML = bonnieSVG();
-  document.getElementById('soundBtn').textContent = soundOn ? '🔊 Sound: on' : '🔇 Sound: off';
-  document.getElementById('cabinets').innerHTML = CONFIG.GAMES.map(g => {
-    const prog = progressFor(g);
-    const inner = `
-      <div class="marquee" style="background:${g.color}">${esc(g.name)}<small>${esc(g.sub)}</small></div>
-      <div class="screen" style="background:${g.screen}">
-        ${g.bits.map(([e, x, y], i) => `<span class="bit" style="left:${x}%;top:${y}%;animation-delay:${-i * .6}s">${e}</span>`).join('')}
-        <span class="big" style="left:${g.big[1]}%;top:${g.big[2]}%">${esc(g.big[0])}</span>
-      </div>
-      <div class="about">${esc(g.about)}</div>
-      ${prog ? `<div class="stats">${prog}</div>` : ''}
-      <div class="play" style="background:${g.color};box-shadow:0 6px 0 ${g.dark}">${g.soon ? 'Coming soon' : '▶ PLAY'}</div>`;
-    return g.soon || !g.href ? `<div class="cab soon">${inner}</div>`
-                             : `<a class="cab" href="${esc(g.href)}" data-name="${esc(g.name)}">${inner}</a>`;
-  }).join('');
-  document.querySelectorAll('a.cab').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goTo(a.getAttribute('href'), `Let's play ${a.dataset.name}!`); }));
-}
-/* Say a line, then open the page once Bonnie has finished (but never wait more than 3 seconds). */
-function goTo(href, line) {
-  coinUp(); say(line);
-  let gone = false; const go = () => { if (!gone) { gone = true; location.href = href; } };
-  setTimeout(() => BonnieVoice.whenQuiet(go), 650); setTimeout(go, 3000);
-}
-function greet() {
-  if (!S.hasName || editingName) {
-    const t = S.hasName ? LINES.newName : LINES.askName;
-    document.getElementById('say').textContent = t; return t;
+  const APP_STORE_URL = ''; // e.g. 'https://apps.apple.com/gb/app/meadow-clubhouse/id0000000000'
+  if (APP_STORE_URL) {
+    const b = document.getElementById('storeBtn');
+    b.href = APP_STORE_URL; b.textContent = 'Download on the App Store'; b.removeAttribute('aria-disabled');
   }
-  const t = fmtN(rand(S.bones > 0 ? LINES.greetBones : LINES.greetStart)); document.getElementById('say').textContent = t; return t;
-}
-const fmtN = s => s.replaceAll('{N}', S.childName);
-/* Everything Bonnie says here. tools/make-voice.mjs reads clubhouseLines() to make recorded clips. */
-const LINES = {
-  askName: "Woof! I'm Bonnie. Welcome to the Meadow Clubhouse! What's your name?",
-  newName: 'Ooh, a new name? Type it in the box!',
-  hello: 'Hi {N}! Welcome to your Meadow Clubhouse! Pick a game to play.',
-  greetBones: ['Welcome back, {N}! Look at all the bones in your bowl! Which game shall we play?', "Woof! Hi {N}! Pick a game and let's earn more bones!"],
-  shop: "Let's go shopping!",
-  walk: "Walkies! Let's go!",
-  greetStart: ['Hello {N}! Welcome to the Meadow Clubhouse! Pick a game to start earning bones.', 'Woof! Hi {N}! Shall we play some maths or some words today?'],
-};
-function clubhouseLines() {
-  return [LINES.askName, LINES.newName, LINES.hello, LINES.shop, LINES.walk, ...LINES.greetBones, ...LINES.greetStart, ...TICKLES,
-    ...CONFIG.GAMES.filter(g => g.href && !g.soon).map(g => `Let's play ${g.name}!`)].map(fmtN);
-}
-const TICKLES = [...Meadow.LINES.tickles, ...Meadow.LINES.tickleEgg]; // the same tickle lines as the games
-
-/* ---------- the player's name (used by every game) ---------- */
-let editingName = false;
-function saveName(v) { Meadow.save.mutate(s => { s.name = Meadow.nameCase(v); }); }
-function openNameCard() {
-  editingName = true; render(); greet();
-  const inp = document.getElementById('nameIn'); inp.value = S.childName; document.getElementById('nameMsg').textContent = '';
-  inp.focus();
-}
-document.getElementById('nameCard').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = document.getElementById('nameIn').value.trim().replace(/\s+/g, ' ').slice(0, 16);
-  if (!v) { document.getElementById('nameMsg').textContent = 'Type your name first! 🐾'; document.getElementById('nameIn').focus(); return; }
-  saveName(v); editingName = false; render(); coinUp();
-  const t = fmtN(LINES.hello);
-  document.getElementById('say').textContent = t; say(t);
-});
-document.getElementById('nameCancel').addEventListener('click', () => { editingName = false; render(); greet(); });
-document.getElementById('changeName').addEventListener('click', openNameCard);
-document.querySelectorAll('[data-shop]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goTo(a.getAttribute('href'), LINES.shop); }));
-
-if (!window.__VOICE_LINES_ONLY__) {
-BonnieVoice.load();
-render();
-const firstLine = greet();
-if (!S.hasName) setTimeout(() => document.getElementById('nameIn').focus(), 100);
-// Browsers only allow speech after the first tap, so Bonnie says hello then (unless the tap was on Bonnie or a game).
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#bonnie, a.cab, [data-shop], #soundBtn, #nameCard, #changeName, #grownUps')) say(document.getElementById('say').textContent); }, { once: true });
-document.getElementById('bonnie').addEventListener('click', e => {
-  const b = e.currentTarget, egg = Meadow.ui.tickleEgg(); // lots of quick tickles: the Easter egg
-  const cls = egg ? 'bonnie-spin' : 'giggle'; b.classList.remove('giggle', 'bonnie-spin'); void b.offsetWidth; b.classList.add(cls);
-  if (egg) { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .16, i * .12)); ['🦴', '🐾', '⭐', '💖'].forEach((h, i) => setTimeout(() => hearts(b, h), i * 150)); }
-  else { giggle(); hearts(b); }
-  const t = rand(egg ? Meadow.LINES.tickleEgg : Meadow.LINES.tickles).replace('{N}', S.childName); document.getElementById('say').textContent = t; say(t, 1.4);
-});
-document.getElementById('frog').addEventListener('click', e => {
-  const f = e.currentTarget; f.classList.remove('boing'); void f.offsetWidth; f.classList.add('boing');
-  tone(180, .08, 'sawtooth', .08); tone(160, .12, 'sawtooth', .08, .1); hearts(f, '💚', 2);
-});
-document.getElementById('walkBtn').addEventListener('click', e => { e.preventDefault(); goTo('bonnies-walk.html', LINES.walk); });
-document.getElementById('soundBtn').addEventListener('click', () => {
-  soundOn = !soundOn; Meadow.save.mutate(s => { s.clubSound = soundOn; });
-  if (!soundOn) BonnieVoice.hush();
-  render(); if (soundOn) say(firstLine);
-});
-// keep the bone count fresh when coming back from a game or another tab
-window.addEventListener('storage', e => { if (e.key === Meadow.save.key || e.key === null) { const old = S.bones; render(); if (S.bones !== old) document.getElementById('boneChip').classList.add('bump'); } });
-window.addEventListener('pageshow', e => { if (e.persisted) { render(); greet(); } });
-}
 </script>
 </body>
 </html>
