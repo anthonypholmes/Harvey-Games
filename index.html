@@ -8,10 +8,8 @@
 <meta name="theme-color" content="#9ED6EC">
 <meta name="color-scheme" content="light">
 <link rel="canonical" href="https://holmeshouse.co.uk/">
-<!-- Safari's App Store banner. When the app is live, replace 0000000000 with the app's Apple ID (the number in its
-     App Store link, after "id") and remove the two dashes either side of this line's tag below.
-<meta name="apple-itunes-app" content="app-id=0000000000">
--->
+<!-- Safari's App Store banner: the app's Apple ID, the number in its App Store link -->
+<meta name="apple-itunes-app" content="app-id=6833979390">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Meadow Clubhouse">
 <meta property="og:title" content="Meadow Clubhouse: Year 2 maths and English with Bonnie the dog">
@@ -21,8 +19,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="800">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/Fredoka.ttf" as="font" type="font/ttf" crossorigin>
 <script>
   /* The games used to be playable here and could be saved to the Home Screen.
@@ -230,6 +230,27 @@
   .walk-band p { opacity: .92; margin-top: 4px; }
   .walk-band .tag { font-family: var(--head); font-weight: 600; background: rgba(255,255,255,.2); padding: 8px 16px; border-radius: 999px; white-space: nowrap; }
 
+  /* coming next */
+  .next { background: #EAF3DC; padding-top: 30px; }
+  .road { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 56px; list-style: none; padding: 0; }
+  .road::before { content: ''; position: absolute; left: 6%; right: 6%; top: 27px; border-top: 4px dashed rgba(76,126,74,.35); z-index: 0; }
+  .road li { position: relative; z-index: 1; }
+  .road .dot { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem; background: var(--paper); box-shadow: var(--shadow); margin-bottom: 18px; }
+  .road .card { background: var(--paper); border-radius: var(--r-md); padding: 24px; box-shadow: var(--shadow); height: calc(100% - 76px); }
+  .road .when { font-family: var(--head); font-weight: 600; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--orange-dk); }
+  .road h3 { font-size: 1.3rem; margin-top: 6px; }
+  .road p { margin-top: 8px; color: var(--ink2); font-size: .98rem; }
+  .road .big .card { background: linear-gradient(160deg, #FFF8E6, #FFEBC6); outline: 3px solid var(--gold); outline-offset: -3px; }
+  .road .big .dot { background: var(--gold); }
+  .next .fine { margin-top: 30px; }
+  @media (max-width: 1020px) { .road { grid-template-columns: 1fr 1fr; } .road::before { display: none; } }
+  @media (max-width: 640px) {
+    .road { grid-template-columns: 1fr; gap: 14px; }
+    .road li { display: grid; grid-template-columns: 58px 1fr; gap: 14px; align-items: start; }
+    .road .dot { margin: 0; }
+    .road .card { height: auto; }
+  }
+
   /* grown-ups */
   .g-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 56px; }
   .g-card { background: var(--paper); border-radius: var(--r-md); padding: 28px; box-shadow: var(--shadow); }
@@ -365,7 +386,7 @@
 
 <header class="bar" id="bar">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="icon-192.png" alt="" width="38" height="38">Meadow Clubhouse</a>
+    <a class="brand" href="#top"><img src="favicon-96.png" alt="" width="38" height="38">Meadow Clubhouse</a>
     <nav aria-label="Main">
       <a href="#inside">Inside</a>
       <a href="#worlds">Worlds</a>
@@ -549,6 +570,24 @@
     </div>
   </section>
 
+  <!-- ================= COMING NEXT ================= -->
+  <section class="sec next" id="next">
+    <div class="wrap">
+      <div class="intro center rv">
+        <p class="eyebrow">Coming next</p>
+        <h2>The meadow keeps growing</h2>
+        <p>New worlds arrive as App Store updates, and your child's bones, stars and progress carry straight on.</p>
+      </div>
+      <ol class="road">
+        <li class="rv"><span class="dot" aria-hidden="true">💷</span><div class="card"><p class="when">This winter</p><h3>Money and Time</h3><p>Two new maths worlds: coins and change, then o'clock, half past and quarter to.</p></div></li>
+        <li class="rv"><span class="dot" aria-hidden="true">✏️</span><div class="card"><p class="when">Early 2027</p><h3>Spelling and Grammar</h3><p>Suffixes, contractions, joining words and tenses, plus a little world of shapes. Ready well before SATs season.</p></div></li>
+        <li class="rv big"><span class="dot" aria-hidden="true">🎒</span><div class="card"><p class="when">Spring 2027</p><h3>Year 3</h3><p>The first Year 3 maths and English worlds, so Bonnie can move up a year with your child.</p></div></li>
+        <li class="rv"><span class="dot" aria-hidden="true">🌄</span><div class="card"><p class="when">And beyond</p><h3>Year 4 and up</h3><p>More years, more worlds, and more of Bonnie, growing alongside the children who play.</p></div></li>
+      </ol>
+      <p class="fine">These are our plans. Dates may move as each world is built and tested.</p>
+    </div>
+  </section>
+
   <!-- ================= GROWN-UPS ================= -->
   <section class="sec" id="grown-ups">
     <div class="wrap">
@@ -657,7 +696,7 @@
 
 <footer class="site">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="icon-192.png" alt="" width="38" height="38">Meadow Clubhouse</a>
+    <a class="brand" href="#top"><img src="favicon-96.png" alt="" width="38" height="38">Meadow Clubhouse</a>
     <nav aria-label="Footer">
       <a href="support.html">Help and support</a>
       <a href="privacy.html">Privacy policy</a>
@@ -669,7 +708,7 @@
 
 <script>
 /* ===== When the app is live, put its App Store link here. Every "App Store" button on the page uses it. ===== */
-const APP_STORE_URL = ''; // for example 'https://apps.apple.com/gb/app/meadow-clubhouse/id0000000000'
+const APP_STORE_URL = 'https://apps.apple.com/gb/app/meadow-clubhouse/id6833979390'; // leave '' to show "Coming soon"
 
 (() => {
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];

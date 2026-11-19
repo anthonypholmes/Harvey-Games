@@ -2,7 +2,7 @@
 
 The website for the Meadow Clubhouse app, served by GitHub Pages from this branch once it is merged into `main`.
 
-- `index.html`: the landing page. When the app is live, put its App Store link in `APP_STORE_URL` (near the bottom of the file) and every App Store button uses it. For Safari's App Store banner, put the app's Apple ID in the `apple-itunes-app` line near the top and remove the comment marks around it.
+- `index.html`: the landing page. Every App Store button uses `APP_STORE_URL` (near the bottom of the file); set it to `''` to show "Coming soon" instead. Safari's App Store banner uses the Apple ID (6833979390) in the `apple-itunes-app` line near the top.
 - `img/`: the iPhone screenshots (from `docs/screenshots/iphone/` on `app-store`, made smaller) and `og.jpg`, the picture shown when the link is shared.
 - `fonts/`: Fredoka and Nunito, under the SIL Open Font License. The page makes no requests to other websites.
 - `privacy.html` and `support.html`: the privacy policy and support pages linked from App Store Connect.
