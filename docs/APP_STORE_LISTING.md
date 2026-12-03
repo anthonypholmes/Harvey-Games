@@ -204,7 +204,14 @@ App Store Connect has two newer picture boxes under "Header and Search Results".
 | Product page header | `docs/screenshots/store-header.png` | 3840 × 1646 |
 | Search results | `docs/screenshots/store-search.png` | 3840 × 2560 |
 
-Both are drawn with the game's own Bonnie by `sh tools/make-store-art.sh` (the page is `tools/store-art.html`). Apple's rules for them: no prices, web addresses or awards, a short phrase at most, and suitable for a 4+ rating. Apple may trim the edges, so use the Preview button in App Store Connect to check Bonnie and the words aren't cut off or covered.
+Both are drawn with the game's own Bonnie by `sh tools/make-store-art.sh` (the page is `tools/store-art.html`).
+
+**Storybook version, for A/B testing (December 2026).** A second pair in the same style as the redesigned screenshots: the Meadow Maths places (Clock Tower, Number Bonds Burrow, the orchard) on the left, the Meadow Words places (Story Nook, Sentence Meadow, Phonics Forest) on the right, and Bonnie where the two trails meet. Drawn with the game's own drawing kit by `sh tools/make-store-art.sh storybook` (the page is `tools/store-art-storybook.html`). The header has no words. The search picture says "Maths and English, Made Fun" and "Year 2 learning adventures with Bonnie", with no price.
+
+| Box | Original (A) | Storybook (B) |
+|---|---|---|
+| Product page header | `docs/screenshots/store-header.png` | `docs/screenshots/store-header-storybook.png` |
+| Search results | `docs/screenshots/store-search.png` | `docs/screenshots/store-search-storybook.png` | Apple's rules for them: no prices, web addresses or awards, a short phrase at most, and suitable for a 4+ rating. Apple may trim the edges, so use the Preview button in App Store Connect to check Bonnie and the words aren't cut off or covered.
 
 ## Kids category rules to keep true
 
