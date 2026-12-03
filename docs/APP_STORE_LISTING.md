@@ -161,7 +161,7 @@ PRIVACY: the app collects no data. It has no adverts, no analytics and no accoun
 
 ## Screenshots
 
-Three sets of six pictures, with the same captions in the same order. They are made from the real game pages, with a made-up player called Sam.
+Three sets of six pictures, with the same headlines in the same order (the storybook redesign, December 2026). Each is a real capture of the game, with a made-up player called Sam, set in scenery drawn with the game's own drawing kit and the game's own Bonnie.
 
 | Box in App Store Connect | Folder | Size | Made by |
 |---|---|---|---|
@@ -169,18 +169,29 @@ Three sets of six pictures, with the same captions in the same order. They are m
 | iPhone 6.3-inch Display (the 6.1" or 6.3" box) | `docs/screenshots/iphone-6.3/` | 1206 × 2622 | `sh tools/make-screenshots.sh iphone63` |
 | iPad 13-inch Display | `docs/screenshots/` | 2064 × 2752 | `sh tools/make-screenshots.sh` |
 
-If App Store Connect asks for the 6.1" or 6.3" box as well, drag the 6.3-inch set into it. Any other smaller iPhone and iPad sizes are filled in automatically.
+`sh tools/make-screenshots.sh all` makes all three sets. If App Store Connect asks for the 6.1" or 6.3" box as well, drag the 6.3-inch set into it. Any other smaller iPhone and iPad sizes are filled in automatically.
 
-| File | Caption on the picture |
-|---|---|
-| `1-clubhouse.png` | Year 2 maths and English, with Bonnie the dog cheering them on |
-| `2-help.png` | Help that teaches: Bonnie gives a clue, then shows how |
-| `3-maths-worlds.png` | 8 maths worlds, 52 levels |
-| `4-words.png` | Phonics, spelling and stories: 4 English worlds, 33 levels |
-| `5-bone-shop.png` | Earn bones, unlock gear: helmets, jetpacks, themes and real prizes |
-| `6-walk.png` | A walk with Bonnie every day |
+| File | Headline | Supporting line | Game screen |
+|---|---|---|---|
+| `1-clubhouse.png` | Maths and English, Made Fun | Year 2 learning adventures with Bonnie by their side | The Clubhouse |
+| `2-help.png` | Help When They Need It | Gentle clues, guided steps and encouragement | A Number Bonds question after asking Bonnie twice |
+| `3-maths.png` | Little Steps, Big Progress | Practise number bonds, multiplication, money and time | The whole Maths map and a Clock Tower question |
+| `4-words.png` | Stories, Spelling and Sentences | Explore phonics, reading and word-building adventures | The whole Words map and a Story Nook question |
+| `5-rewards.png` | Play, Explore and Collect | Dress up Bonnie, earn bones and discover treasures | The Bone Shop, with Bonnie's treasures beside it |
+| `6-unlock.png` | One Unlock. No Subscription. | Try it free. Unlock the full adventure for £3.99 | Number Bonds Burrow: level 1 free, the rest "Full game" |
 
-Run the scripts again after any change to how the game looks. Bonnie's Walk picks its questions at random, so the walk picture can come out different each time: run it again if it looks too like the Words picture. Don't take screenshots in the Xcode simulator: it shows every emoji as a "?" box.
+How they are made, in two steps:
+
+1. `node tools/store-captures.mjs` (and `node tools/store-captures.mjs --ipad`) photographs the game screens as the app shows them, in `docs/screenshots/captures/` (iPhone 6.9-inch) and `docs/screenshots/captures/ipad/`. Run these again after any change to how the game looks. The questions are picked at random, so a new capture can show a different sum.
+2. `sh tools/make-screenshots.sh …` lays the captures into the pictures, from `tools/screenshots.html`. The headlines, and where each screen and drawing goes, are in the `SHOTS` list at the top of that page.
+
+`sh tools/make-screenshots.sh sheet` makes `docs/screenshots/contact-sheet.png` (all twelve iPhone and iPad pictures together) and `docs/screenshots/thumbnails.png` (the first three at the size they show in search results), for checking. These two are not uploaded.
+
+The £3.99 in picture 6 matches the UK App Store (checked 3 December 2026: "Full Game £3.99"). If the price changes, change it in `tools/screenshots.html` and make the pictures again.
+
+The previous screenshots (November 2026) are kept in `docs/screenshots/previous-2026-11/`, in case they are wanted back.
+
+Don't take screenshots in the Xcode simulator: it shows every emoji as a "?" box.
 
 For the in-app purchase's review screenshot, use `docs/screenshots/iap-unlock.png`: the "Unlock the full game" screen with the £3.99 button. `sh tools/make-screenshots.sh unlock` makes it again (the page is `tools/unlock-shot.html`). Only Apple's reviewer sees it; it is not shown in the App Store.
 

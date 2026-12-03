@@ -1,10 +1,14 @@
 <!doctype html>
-<!-- App Store screenshots. tools/make-screenshots.sh opens this page six times (?shot=1 … 6) in
-     Google Chrome and saves each as a 2064 x 2752 picture in docs/screenshots/.
-     With &size=phone (sh tools/make-screenshots.sh iphone) the page is 440 x 956 instead, saved at 3x as
-     1320 x 2868 pictures in docs/screenshots/iphone/ (Apple's 6.9-inch iPhone size), with the game at phone width.
-     &pw=402&ph=874 (sh tools/make-screenshots.sh iphone63) makes it 402 x 874 for the 6.3-inch size (1206 x 2622).
-     Each one is the real game page in a frame, with a caption above. The player is a made-up "Sam".
+<!-- App Store screenshots (December 2026 storybook redesign).
+     tools/make-screenshots.sh opens this page six times (?shot=1 … 6) in Google Chrome and saves each picture.
+       ?size=phone    440 x 956 points, saved at 3x: 1320 x 2868 (iPhone 6.9-inch)   docs/screenshots/iphone/
+       ?size=phone63  402 x 874 points, saved at 3x: 1206 x 2622 (iPhone 6.3-inch)   docs/screenshots/iphone-6.3/
+       ?size=ipad     1032 x 1376 points, saved at 2x: 2064 x 2752 (iPad 13-inch)    docs/screenshots/
+     The screens are real captures of the game, made by tools/store-captures.mjs (docs/screenshots/captures/).
+     The scenery around them is drawn with the game's own drawing kit (js/proto-map-art.js, window.ProtoArt) and
+     the game's own Bonnie, taken from the Clubhouse page in a hidden frame. Nothing is redrawn by hand.
+     To change a headline or move something, edit SHOTS below: every position is in points on the design canvas
+     (440 x 956 for iPhone, 1032 x 1376 for iPad). The 6.3-inch iPhone uses the iPhone layout, scaled.
      It must be opened through a web server (the script starts one), not as a file. -->
 <html lang="en-GB">
 <head>
@@ -12,87 +16,192 @@
 <title>Meadow Clubhouse screenshots</title>
 <link href="../fonts/fonts.css" rel="stylesheet">
 <style>
-  html, body { margin: 0; width: 1032px; height: 1376px; overflow: hidden; }
-  body { background: linear-gradient(180deg, #6BA368 0%, #8FC46B 100%); font-family: 'Fredoka', system-ui, sans-serif; color: #fff; }
-  #cap { height: 208px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 40px; box-sizing: border-box; }
-  #cap h1 { margin: 0; font-size: 58px; line-height: 1.1; font-weight: 700; text-shadow: 0 4px 0 rgba(0, 0, 0, .16); }
-  #cap p { margin: 12px 0 0; font-size: 31px; font-weight: 500; opacity: .96; }
-  #frame { position: absolute; left: 30px; right: 30px; top: 208px; bottom: -40px; border-radius: 44px; overflow: hidden; background: #F6EBD3; box-shadow: 0 0 0 10px rgba(255, 255, 255, .55), 0 18px 50px rgba(0, 0, 0, .3); }
-  iframe { width: 100%; height: calc(100% - 40px); border: 0; display: block; }
-  /* iPhone 6.9-inch (440 x 956 points) */
-  html.phone, html.phone body { width: 440px; height: 956px; }
-  html.phone #cap { height: 150px; padding: 0 18px; }
-  html.phone #cap h1 { font-size: 27px; text-shadow: 0 2px 0 rgba(0, 0, 0, .16); }
-  html.phone #cap p { margin-top: 7px; font-size: 18px; }
-  html.phone #frame { left: 14px; right: auto; width: 412px; /* headless Chrome's window is at least 500px wide, so not right: */ top: 150px; border-radius: 30px; box-shadow: 0 0 0 6px rgba(255, 255, 255, .55), 0 10px 30px rgba(0, 0, 0, .3); }
+  html, body { margin: 0; overflow: hidden; background: #FFFBF1; }
+  #stage { position: relative; overflow: hidden; transform-origin: 0 0; font-family: 'Fredoka', system-ui, sans-serif; color: #4A3B2C;
+    --fur: #9a6440; --fur-dk: #74472a; --fur-lt: #c99568; /* Bonnie's own coat (as on the game pages) */ }
+  #bg, #fg { position: absolute; left: 0; top: 0; }
+  #fg { pointer-events: none; }
+  .dev { position: absolute; box-sizing: border-box; background: #2E2622; transform-origin: 50% 50%;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .14), 0 3px 0 rgba(60, 40, 20, .18), 0 22px 46px rgba(60, 40, 20, .30); }
+  .dev img { display: block; width: 100%; }
+  .words { position: absolute; }
+  .words h1 { margin: 0; font-weight: 700; line-height: 1.02; letter-spacing: -.012em; }
+  .words p { margin: 0; font-weight: 500; line-height: 1.28; text-wrap: balance; }
+  .find { position: absolute; filter: drop-shadow(0 4px 0 rgba(90, 60, 20, .16)); }
+  .find svg { width: 100%; height: 100%; display: block; overflow: visible; }
 </style>
 </head>
 <body>
-<div id="cap"><h1 id="capH"></h1><p id="capP"></p></div>
-<div id="frame"><iframe id="game" title="The game"></iframe></div>
+<div id="stage"><svg id="bg"></svg><div id="devs"></div><svg id="fg"></svg><div class="words" id="words"><h1 id="capH"></h1><p id="capP"></p></div></div>
+<iframe id="art" src="../index.html" title="" aria-hidden="true" style="position:absolute;left:-3000px;top:0;width:440px;height:956px;border:0"></iframe>
 <script>
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const frame = document.getElementById('game');
-const open = src => new Promise(r => { frame.onload = () => r(frame.contentWindow); frame.src = src; });
-const click = (w, sel) => { const el = w.document.querySelector(sel); if (el) el.click(); return !!el; };
-const levelId = (w, world, n) => w.Meadow.world(world).levels[n].id;
+const Q = new URLSearchParams(location.search);
+const SIZE = Q.get('size') || 'ipad';                       // phone, phone63 or ipad
+const PAD = SIZE === 'ipad';
+const W = PAD ? 1032 : 440, H = PAD ? 1376 : 956;           // the design canvas
+const OUT = SIZE === 'phone63' ? [402, 874] : [W, H];        // the page Chrome photographs
+const CAP = '../docs/screenshots/captures/' + (PAD ? 'ipad/' : '');
+const INK = '#4A3B2C', INK2 = '#6A563F';
 
+/* ---------- the six pictures ----------
+   h: the headline (Title Case; <br> sets the line break). p: the supporting line.
+   For each size: text: where the words go. devices: the captures, in a phone or iPad frame (x, y = top left,
+   w = width of the frame, r = turn in degrees; later ones are in front). scene(A, s): the drawing behind. */
 const SHOTS = [
-  { h: 'Year 2 maths and English', p: 'with Bonnie the dog cheering them on', page: '../index.html' },
-  { h: 'Help that teaches', p: 'Bonnie gives a clue, then shows how', page: '../meadow-maths.html',
-    run: async w => { w.Meadow.startLevel('y2-maths-number-bonds', levelId(w, 'y2-maths-number-bonds', 1)); await wait(2500); click(w, '#mmAsk'); await wait(2500); click(w, '#mmAsk'); await wait(1500);
-      // on a phone Bonnie's help is under the question: scroll so her help is at the bottom of the picture
-      const side = w.document.querySelector('.side');
-      if (side && PHONE) w.scrollTo({ top: w.scrollY + side.getBoundingClientRect().bottom - w.innerHeight + 12, behavior: 'instant' }); } },
-  { h: '8 maths worlds, 52 levels', p: 'The maths Year 2 children learn at school', page: '../meadow-maths.html' },
-  { h: 'Phonics, spelling and stories', p: '4 English worlds, 33 levels', page: '../meadow-words.html',
-    run: async w => { w.Meadow.startLevel('y2-english-phonics', levelId(w, 'y2-english-phonics', 0)); } },
-  { h: 'Earn bones, unlock gear', p: 'Helmets, jetpacks, themes and real prizes', page: '../meadow-words.html#shop',
-    look: { hat: 'ninja', face: 'sunglasses', neck: 'jetpack' } },
-  { h: 'A walk with Bonnie every day', p: '5 quick questions. Nothing can be failed.', page: '../bonnies-walk.html',
-    run: async w => { await wait(600); w.Meadow.walk.skipHello(); await wait(3000); } },
+  { h: 'Maths and English,<br>Made Fun', p: 'Year 2 learning adventures with Bonnie by their side',
+    phone: { text: { x: 24, y: 70, w: 392, align: 'center', hs: 43, ps: 19 }, devices: [{ cap: 'clubhouse', x: 122, y: 262, w: 292 }],
+      scene: (A, s) => { meadow(A, s, { sun: [56, 262], hills: [470, 560, 650] }); A.tree(s, 22, 560, 1.05, 'round', 3); A.tree(s, 418, 540, .8, 'pine', 4);
+        A.bush(s, 400, 930, 1.2); A.flowers(s, 40, 935, 7, 5, 30); A.flowers(s, 300, 945, 6, 6, 40); s.over(A.bonnie(62, 905, .92)); } },
+    ipad: { text: { x: 70, y: 72, w: 892, align: 'center', hs: 80, ps: 34 }, devices: [{ cap: 'clubhouse', x: 252, y: 404, w: 720 }],
+      scene: (A, s) => { meadow(A, s, { sun: [130, 480], hills: [640, 760, 900], k: 2.2 }); A.tree(s, 60, 800, 2.1, 'round', 3); A.tree(s, 1000, 760, 1.6, 'pine', 4);
+        A.flowers(s, 110, 1350, 9, 5, 60); s.over(A.bonnie(122, 1330, 1.8)); } } },
+
+  { h: 'Help When<br>They Need It', p: 'Gentle clues, guided steps and encouragement',
+    phone: { text: { x: 30, y: 64, w: 270, align: 'left', hs: 43, ps: 19 }, devices: [{ cap: 'help', x: 44, y: 250, w: 352 }],
+      scene: (A, s) => { paper(A, s, '#FBF2DF', '#F3E3C2'); trail(A, s, [[332, 250, 20], [372, 214, 32], [350, 168, 14], [392, 130, 30], [366, 86, 16], [410, 48, 34]], .9, '#C9A777', .45); } },
+    ipad: { text: { x: 90, y: 80, w: 640, align: 'left', hs: 80, ps: 34 }, devices: [{ cap: 'help', x: 16, y: 400, w: 1000 }],
+      scene: (A, s) => { paper(A, s, '#FBF2DF', '#F3E3C2'); trail(A, s, [[790, 300, 20], [850, 250, 32], [820, 190, 14], [890, 140, 30], [860, 84, 16], [930, 40, 34]], 1.6, '#C9A777', .45); } } },
+
+  { h: 'Little Steps,<br>Big Progress', p: 'Practise number bonds, multiplication, money and time',
+    phone: { text: { x: 24, y: 64, w: 392, align: 'center', hs: 43, ps: 19 },
+      devices: [{ cap: 'maths-map', x: 150, y: 262, w: 270, r: 4 }, { cap: 'maths-clock', x: 16, y: 430, w: 206, r: -4 }],
+      scene: (A, s) => { meadow(A, s, { hills: [380, 470, 560], cool: true }); place(A, s, 'clockTower', 64, 404, .62); place(A, s, 'burrow', 380, 930, .7); A.tree(s, 418, 380, .7, 'round', 9); } },
+    ipad: { text: { x: 70, y: 72, w: 892, align: 'center', hs: 80, ps: 34 },
+      devices: [{ cap: 'maths-map', x: 390, y: 420, w: 600, r: 3 }, { cap: 'maths-clock', x: 40, y: 680, w: 480, r: -3 }],
+      scene: (A, s) => { meadow(A, s, { hills: [560, 680, 820], cool: true, k: 2.2 }); place(A, s, 'clockTower', 150, 640, 1.2); place(A, s, 'market', 900, 1340, 1.4); } } },
+
+  { h: 'Stories, Spelling<br>and Sentences', p: 'Explore phonics, reading and word-building adventures',
+    phone: { text: { x: 24, y: 64, w: 392, align: 'center', hs: 43, ps: 19, col: '#5A2C10', pcol: '#7E4A26' },
+      devices: [{ cap: 'words-map', x: 20, y: 262, w: 270, r: -4 }, { cap: 'words-story', x: 218, y: 430, w: 206, r: 4 }],
+      scene: (A, s) => { forest(A, s, { hills: [380, 470] }); place(A, s, 'storyNook', 376, 420, .55); } },
+    ipad: { text: { x: 70, y: 72, w: 892, align: 'center', hs: 80, ps: 34, col: '#5A2C10', pcol: '#7E4A26' },
+      devices: [{ cap: 'words-map', x: 42, y: 420, w: 600, r: -3 }, { cap: 'words-story', x: 512, y: 680, w: 480, r: 3 }],
+      scene: (A, s) => { forest(A, s, { hills: [560, 680], k: 2.2 }); place(A, s, 'storyNook', 890, 650, 1.1); } } },
+
+  { h: 'Play, Explore<br>and Collect', p: 'Dress up Bonnie, earn bones and discover treasures',
+    phone: { text: { x: 24, y: 64, w: 392, align: 'center', hs: 43, ps: 19, col: '#6E3E1C', pcol: '#8A5A36' }, devices: [{ cap: 'shop', x: 80, y: 272, w: 280 }],
+      finds: [['teddy-bear', 6, 818, 62, -8], ['lost-ball', 44, 862, 40, 0], ['golden-bone', 0, 880, 58, -22],
+        ['tiny-crown', 368, 812, 60, 10], ['gold-coin', 392, 868, 44, 14], ['shiny-jewel', 358, 880, 46, -10]],
+      scene: (A, s) => { sunny(A, s); } },
+    ipad: { text: { x: 70, y: 72, w: 892, align: 'center', hs: 80, ps: 34, col: '#6E3E1C', pcol: '#8A5A36' }, devices: [{ cap: 'shop', x: 176, y: 430, w: 680 }],
+      finds: [['teddy-bear', 22, 1110, 120, -8], ['lost-ball', 100, 1200, 76, 0], ['golden-bone', 14, 1230, 110, -22],
+        ['tiny-crown', 880, 1100, 120, 10], ['gold-coin', 940, 1214, 80, 14], ['shiny-jewel', 870, 1236, 88, -10]],
+      scene: (A, s) => { sunny(A, s); } } },
+
+  { h: 'One Unlock.<br>No Subscription.', p: 'Try it free. Unlock the full adventure for £3.99',
+    phone: { text: { x: 24, y: 64, w: 392, align: 'center', hs: 43, ps: 19 }, devices: [{ cap: 'free-levels', x: 176, y: 300, w: 250, r: 3 }],
+      scene: (A, s) => { meadow(A, s, { sun: [64, 300], hills: [560, 660, 760] }); A.tree(s, 40, 660, .9, 'blossom', 8); A.flowers(s, 90, 930, 8, 9, 50);
+        s.over(A.bonnie(96, 900, 1.38)); } },
+    ipad: { text: { x: 70, y: 72, w: 892, align: 'center', hs: 80, ps: 34 }, devices: [{ cap: 'free-levels', x: 440, y: 420, w: 560, r: 2 }],
+      scene: (A, s) => { meadow(A, s, { sun: [140, 420], hills: [760, 880, 1000], k: 2.2 }); A.tree(s, 90, 900, 1.8, 'blossom', 8); A.flowers(s, 230, 1340, 10, 9, 90);
+        s.over(A.bonnie(230, 1310, 2.7)); } } },
 ];
 
-/* A made-up player with some progress, so the pages look lived in. */
-function makeSam(w) {
-  const M = w.Meadow, day = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
-  w.localStorage.clear(); w.sessionStorage.clear();
-  M.save.load();
-  M.save.mutate(s => {
-    s.tips = { walk: true, ask: true, shop: true }; // Sam has seen Bonnie's first-time help, so no rings
-    s.name = 'Sam'; s.bones = 86; s.voice = false; s.sound = false; s.settings.warmUps = false; s.settings.teachBonnie = false;
-    s.neck = 'collar-red'; s.face = 'sunglasses'; s.owned.hats = ['collar-red', 'sunglasses'];
-    M.worlds().forEach((world, wi) => {
-      const done = Math.max(1, Math.min(world.levels.length - 1, [4, 3, 2, 2, 1, 2, 3, 2, 2, 1][wi] || 1));
-      world.levels.slice(0, done).forEach((L, li) => {
-        const key = world.id + '/' + L.id, stars = li === done - 1 ? 2 : 3;
-        s.stars[key] = stars;
-        if (li === done - 1) s.starLog.push({ key, from: 0, to: stars, day });
-      });
-    });
-  });
+/* ---------- scenery, drawn with the game's kit ---------- */
+// a hill line across the canvas: gentle bumps, filled to the bottom
+function hill(y, amp, n, phase, fill) {
+  const step = (W + 80) / n; let d = `M-40 ${H + 40} L-40 ${y}`;
+  for (let i = 0; i < n; i++) { const x0 = -40 + i * step, up = amp * (i % 2 ? -.55 : 1) * (.75 + .25 * Math.sin(i * 1.7 + phase)); d += ` Q${(x0 + step / 2).toFixed(1)} ${(y - up).toFixed(1)} ${(x0 + step).toFixed(1)} ${y}`; }
+  return `<path d="${d} L${W + 40} ${H + 40} Z" fill="${fill}"/>`;
+}
+const grad = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+// the Clubhouse meadow: sky, sun, clouds and three hills (the game's colours)
+function meadow(A, s, o) {
+  const C = A.C, k = o.k || 1, [h1, h2, h3] = o.hills;
+  s.defs.push(grad('sky', o.cool ? [[0, '#CFEBF6'], [.6, '#EAF6EE']] : [[0, C.sky1], [.55, C.sky2]]));
+  s.g(`<rect width="${W}" height="${H}" fill="url(#sky)"/>`);
+  if (o.sun) s.g(`<circle cx="${o.sun[0]}" cy="${o.sun[1]}" r="${34 * k}" fill="#FFE08A"/><circle cx="${o.sun[0]}" cy="${o.sun[1]}" r="${52 * k}" fill="#FFE08A" opacity=".28"/>`);
+  s.g(A.cloud(W * .16, h1 - 150 * k, 1.05 * k) + A.cloud(W * .8, h1 - 70 * k, .8 * k) + A.cloud(W * .55, h1 - 210 * k, .6 * k));
+  s.g(hill(h1, 34 * k, 3, .4, C.farHill) + hill(h2, 30 * k, 4, 1.3, C.midHill) + hill(h3, 26 * k, 3, 2.1, C.meadow));
+  A.tree(s, W * .3, h1 + 6 * k, .55 * k, 'round', 11); A.tree(s, W * .36, h1 + 12 * k, .45 * k, 'pine', 12); A.tree(s, W * .72, h2 - 8 * k, .5 * k, 'round', 13);
+  for (let i = 0; i < 9; i++) A.tuft(s, (i * 0.137 + .05) % 1 * W, h3 + (40 + (i * 53) % 260) * k, k);
+}
+// Meadow Words: the forest at golden hour (peach sky, rows of the game's pines)
+function forest(A, s, o) {
+  const C = A.C, k = o.k || 1, [h1, h2] = o.hills;
+  s.defs.push(grad('sky', [[0, '#FCE9D2'], [.5, '#F8DDBE']]));
+  s.g(`<rect width="${W}" height="${H}" fill="url(#sky)"/>`);
+  s.g(`<circle cx="${W * .14}" cy="${h1 - 90 * k}" r="${30 * k}" fill="#FFD89A"/><circle cx="${W * .14}" cy="${h1 - 90 * k}" r="${48 * k}" fill="#FFD89A" opacity=".35"/>`);
+  s.g(hill(h1, 26 * k, 4, .8, '#9FC48A') + hill(h2, 22 * k, 3, 1.9, '#7FB066'));
+  for (let i = 0; i < 9; i++) A.tree(s, -10 + i * W / 8, h1 + 8 * k + (i % 2) * 10 * k, (.62 + (i % 3) * .1) * k, 'pine', 20 + i);
+  for (let i = 0; i < 6; i++) A.tree(s, 20 + i * W / 5.4, h2 + 30 * k + (i % 2) * 14 * k, (.8 + (i % 2) * .15) * k, i % 3 === 1 ? 'round' : 'pine', 40 + i);
+  s.g(`<rect y="${h2 + 40 * k}" width="${W}" height="${H}" fill="#6FA552" opacity=".55"/>`);
+}
+// a storybook page: warm paper with a soft edge
+function paper(A, s, c1, c2) {
+  s.defs.push(`<radialGradient id="pg" cx=".5" cy=".38" r=".8"><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>`);
+  s.g(`<rect width="${W}" height="${H}" fill="url(#pg)"/>`);
+}
+// Bonnie's paw prints walking across the page: [x, y, turn]
+function trail(A, s, pts, k, col, op) { s.g(pts.map(([x, y, r]) => A.paw(x, y, k, col, op, r)).join('')); }
+// the bone shop's sunny wall
+function sunny(A, s) {
+  s.defs.push(grad('sky', [[0, '#FFF3D2'], [1, '#FCE2A6']]));
+  s.g(`<rect width="${W}" height="${H}" fill="url(#sky)"/>`);
+  const n = PAD ? 22 : 11, y = PAD ? 392 : 238, cols = ['#E5574F', '#F2C14E', '#5E9E4E', '#6CC0E0', '#B58BE0'];
+  let flags = `<path d="M-10 ${y - 18} Q${W / 2} ${y + 22} ${W + 10} ${y - 18}" stroke="#9A6A3A" stroke-width="${PAD ? 3 : 2}" fill="none"/>`;
+  for (let i = 0; i < n; i++) {
+    const x = (i + .5) * W / n, t = x / W, yy = y - 18 + 80 * t * (1 - t), fw = W / n * .7, fh = fw * 1.1;
+    flags += `<path d="M${x - fw / 2} ${yy} L${x + fw / 2} ${yy} L${x} ${yy + fh} Z" fill="${cols[i % cols.length]}" stroke="rgba(0,0,0,.12)" stroke-width="1"/>`;
+  }
+  s.g(flags);
+  // the shop's wooden floor, where Bonnie's treasures are piled up
+  const fy = PAD ? 1180 : 840, C = A.C;
+  s.g(`<rect y="${fy}" width="${W}" height="${H - fy}" fill="${C.woodLt}"/><rect y="${fy}" width="${W}" height="${PAD ? 8 : 5}" fill="${C.woodDk}" opacity=".55"/>`
+    + [1, 2, 3, 4].map(i => `<path d="M0 ${fy + i * (H - fy) / 4.2} H${W}" stroke="${C.wood}" stroke-width="${PAD ? 3 : 2}"/>`).join(''));
+}
+// one of the game's places (the drawing at the top of its level map), scaled about its foot
+function place(A, s, name, x, y, k) {
+  const p = new A.Scene(W, H); A.places[name](p, x, y);
+  s.add(y, `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">${p.render()}</g>`);
 }
 
-const PHONE = new URLSearchParams(location.search).get('size') === 'phone';
-if (PHONE) document.documentElement.classList.add('phone');
-{ // another iPhone size: the page, and the frame inside it, follow ?pw= and ?ph=
-  const q = new URLSearchParams(location.search), pw = +q.get('pw'), ph = +q.get('ph');
-  if (PHONE && pw && ph) {
-    document.head.insertAdjacentHTML('beforeend', `<style>html.phone, html.phone body { width: ${pw}px; height: ${ph}px; } html.phone #frame { width: ${pw - 28}px; }</style>`);
-  }
+/* ---------- putting it together ---------- */
+const frameOf = w => PAD ? { b: w * .028, r: w * .06, ir: w * .036, ar: 1376 / 1032 } : { b: w * .034, r: w * .15, ir: w * .125, ar: 956 / 440 };
+function device(d) {
+  const f = frameOf(d.w), sw = d.w - 2 * f.b, h = sw * f.ar + 2 * f.b;
+  const el = document.createElement('div'); el.className = 'dev';
+  el.style.cssText = `left:${d.x}px;top:${d.y}px;width:${d.w}px;height:${h}px;padding:${f.b}px;border-radius:${f.r}px;transform:rotate(${d.r || 0}deg)`;
+  el.innerHTML = `<img src="${CAP}${d.cap}.png" alt="" style="border-radius:${f.ir}px">`;
+  return el;
 }
+function find(A, [id, x, y, size, rot]) {
+  const el = document.createElement('div'); el.className = 'find';
+  el.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;transform:rotate(${rot}deg)`;
+  el.innerHTML = `<svg viewBox="0 0 60 60">${A.FINDS[id]}</svg>`;
+  return el;
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const n = Math.max(1, Math.min(SHOTS.length, +(new URLSearchParams(location.search).get('shot')) || 1)), shot = SHOTS[n - 1];
-  document.getElementById('capH').textContent = shot.h;
-  document.getElementById('capP').textContent = shot.p;
-  const sam = await open('../index.html'); makeSam(sam);
-  if (shot.look) sam.Meadow.save.mutate(s => { Object.assign(s, shot.look); s.owned.hats.push(...Object.values(shot.look)); });
-  const w = await open(shot.page);
-  // fade-ins don't always finish while Chrome is taking the picture, so switch them off
-  w.document.head.insertAdjacentHTML('beforeend', '<style>*, *::before, *::after { animation: none !important; transition: none !important; } .butterfly { display: none !important; }</style>');
-  await wait(700);
-  if (shot.run) await shot.run(w);
-  await wait(1500);
+  const n = Math.max(1, Math.min(SHOTS.length, +Q.get('shot') || 1)), shot = SHOTS[n - 1], L = shot[PAD ? 'ipad' : 'phone'];
+  document.documentElement.style.width = document.body.style.width = OUT[0] + 'px';
+  document.documentElement.style.height = document.body.style.height = OUT[1] + 'px';
+  const stage = document.getElementById('stage');
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  if (OUT[0] !== W) stage.style.transform = `scale(${OUT[0] / W})`;
+  // the words
+  const t = L.text, words = document.getElementById('words');
+  Object.assign(words.style, { left: t.x + 'px', top: t.y + 'px', width: t.w + 'px', textAlign: t.align });
+  const h1 = document.getElementById('capH'), p = document.getElementById('capP');
+  h1.innerHTML = shot.h; p.textContent = shot.p;
+  Object.assign(h1.style, { fontSize: t.hs + 'px', color: t.col || INK });
+  Object.assign(p.style, { fontSize: t.ps + 'px', color: t.pcol || INK2, marginTop: Math.round(t.hs * .3) + 'px' });
+  // the game's drawing kit, from the Clubhouse page
+  const art = document.getElementById('art');
+  let A = null;
+  for (let i = 0; i < 100 && !A; i++) { await wait(100); try { const w = art.contentWindow; if (w.ProtoArt && w.Meadow && w.Meadow.ui) A = w.ProtoArt; } catch (e) {} }
+  const s = new A.Scene(W, H);
+  L.scene(A, s);
+  const bg = document.getElementById('bg'), fg = document.getElementById('fg');
+  [bg, fg].forEach(svg => { svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H); });
+  const top = s.top.splice(0);           // the over() layer (Bonnie) goes in front of the screens
+  bg.innerHTML = s.render();
+  fg.innerHTML = top.join('');
+  const devs = document.getElementById('devs');
+  L.devices.forEach(d => devs.appendChild(device(d)));
+  (L.finds || []).forEach(f => devs.appendChild(find(A, f)));
+  await Promise.all([...document.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  await document.fonts.ready;
   document.title = 'ready';
 })();
 </script>
