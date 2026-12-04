@@ -236,6 +236,7 @@
     if (!document.getElementById('pj-css')) document.head.insertAdjacentHTML('beforeend', `<style id="pj-css">${STYLE}</style>`);
     onClose = opts.onClose || null; lastFocus = document.activeElement;
     hush(); // whatever Bonnie was saying on the Clubhouse stops: the journal has its own words
+    if (window.MeadowMusic) MeadowMusic.screen('journal'); // the music rests while the journal is open
     page = PAGES.some(p => p.id === opts.page) ? opts.page : firstPage();
     if (!root) { root = document.createElement('div'); root.className = 'pj'; root.id = 'pj'; document.body.appendChild(root); }
     root.hidden = false; root.classList.toggle('opening', !reduce());
@@ -273,6 +274,7 @@
   function close() {
     if (!root || root.hidden) return;
     hush(); // the journal's words stop as it closes (nothing of it is left to say anything later)
+    if (window.MeadowMusic) MeadowMusic.screen('club');
     root.hidden = true; root.innerHTML = '';
     document.body.classList.remove('pj-open');
     const ph = document.querySelector('.ph'); if (ph) ph.inert = false;

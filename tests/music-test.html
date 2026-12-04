@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Background Music Test</title>
+<style>
+  #report { position: relative; z-index: 50; max-width: 900px; margin: 16px auto 140px; padding: 16px; font-family: system-ui, sans-serif; background: #FDFBF7; border: 2px solid #EADFCB; border-radius: 18px; color: #3E2F27; }
+  #report h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  #report p { margin: 0 0 12px; color: #7A6A5E; }
+  #result { font-size: 1.25rem; font-weight: 700; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; }
+  #result.pass { background: #E4F2E7; color: #3F8B5C; }
+  #result.fail { background: #FBE3E3; color: #A93E4F; }
+  #report li { margin: 4px 0; }
+  #report li.bad { color: #A93E4F; font-weight: 700; }
+</style>
+<script>
+/* A pretend audio player, so the test can see exactly what the music does: every gain change, every start and stop.
+   Files are still decoded for real (an OfflineAudioContext), so the real loop points and lengths are checked too.
+   It's put in place before the engine, so the engine's own ac() makes one of these. */
+(() => {
+  const made = window.FAKE_AUDIO = { contexts: [], sources: [] };
+  class Param {
+    constructor(v) { this.value = v; this.events = []; }
+    setValueAtTime(v, t) { this.value = v; this.events.push(['set', v, t]); }
+    linearRampToValueAtTime(v, t) { this.target = v; this.events.push(['ramp', v, t]); this.value = v; }
+    exponentialRampToValueAtTime(v, t) { this.events.push(['exp', v, t]); this.value = v; }
+    cancelScheduledValues() { this.events.push(['cancel']); }
+  }
+  class Node { connect(n) { this.to = n; return n; } disconnect() {} }
+  class FakeContext {
+    constructor() { this.t = 0; this.state = 'running'; this.destination = new Node(); made.contexts.push(this); }
+    get currentTime() { return this.t; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+    createGain() { const g = new Node(); g.gain = new Param(1); return g; }
+    createOscillator() { const o = new Node(); o.frequency = new Param(440); o.start = () => {}; o.stop = () => {}; return o; }
+    createBufferSource() {
+      const s = new Node(); s.started = null; s.stopped = null;
+      s.start = (when, offset) => { s.started = { when, offset }; }; s.stop = when => { s.stopped = when == null ? this.t : when; };
+      made.sources.push(s); return s;
+    }
+    decodeAudioData(data, ok, no) {
+      const p = new OfflineAudioContext(2, 44100, 44100).decodeAudioData(data);
+      if (ok) p.then(ok, no); return p;
+    }
+  }
+  window.AudioContext = window.webkitAudioContext = FakeContext;
+})();
+</script>
+</head>
+<body>
+<script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-music.js"></script>
+<script src="../js/meadow-core.js"></script>
+<script>
+/* Background music on the maps: where it plays and stops, the dip under Bonnie, the Music switch and the sound button,
+   iOS's sound setting for the silent switch (a pretend plugin), and the three real files. Its own save; nothing else changes. */
+(async () => {
+  const TEST_KEY = 'meadow-save-music-test', W = 'y2-maths-music-test';
+  const results = [], check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (fn, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await wait(25); } return false; };
+  const M = window.MeadowMusic;
+  const modes = []; window.MeadowAudioTest = { setMode: async ({ mode }) => { modes.push(mode); return { mode }; } };
+  const gate = 'meadow-grownups-open-until', gateWas = sessionStorage.getItem(gate);
+  const posWas = sessionStorage.getItem('meadow-music-pos'); sessionStorage.removeItem('meadow-music-pos');
+
+  Meadow.registerWorld({
+    id: W, subject: 'maths', year: 2, name: 'Music Test Meadow', icon: '🎵', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
+    levels: ['one', 'two'].map(id => ({ id, name: id, count: 10, make: () => ({}) })),
+  });
+  localStorage.removeItem(TEST_KEY);
+  // Bonnie stays quiet (her lines would play on the pretend player and never finish); the test says when she's talking
+  const V = window.BonnieVoice; let talking = false; V.isSpeaking = () => talking;
+  Meadow.startGame({ subject: 'maths', title: 'Music Test', icon: '🎵', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY,
+    greets: ['Hello!'] });
+  Meadow.save.mutate(s => { s.voice = false; s.sound = false; });
+  const ctx = () => FAKE_AUDIO.contexts[0];
+  const live = () => FAKE_AUDIO.sources.filter(s => s.started && s.stopped == null && s.buffer && s.buffer.duration > 30);
+  const gainOf = s => s && s.to && s.to.gain;
+
+  // 1. the save
+  const blank = Meadow.save.normalise({});
+  check('A new save has music on', blank.music === true, blank.music);
+  check('A save with music off keeps it off', Meadow.save.normalise({ music: false }).music === false);
+  check('An old save without the setting gets music on', Meadow.save.normalise({ sound: true }).music === true);
+
+  // 2. the map: it loads the Maths track and plays it, quietly, fading in
+  check('The Maths page picks the Maths track', M.track === 'maths-map', M.track);
+  check('The map is a music screen', M.now === 'map', M.now);
+  await until(() => live().length === 1);
+  let src = live()[0];
+  check('The map plays the music', M.playing && !!src, M.log.join(' | '));
+  if (src) {
+    const g = gainOf(src);
+    const T = M.TRACKS['maths-map'];
+    check('It loops from the loop start to the loop end, inside the file', src.loop === true && src.loopStart === T.loopStart && src.loopEnd === T.loopEnd && T.loopEnd < src.buffer.duration - 0.5,
+      `${src.loopStart} to ${src.loopEnd} of ${src.buffer.duration}`);
+    check('It starts at the beginning the first time', src.started.offset === 0, src.started.offset);
+    check('It fades in over 1.5 seconds to the normal level', g.events.some(e => e[0] === 'ramp' && e[1] === M.LEVEL.normal && Math.abs(e[2] - 1.5) < 0.01),
+      JSON.stringify(g.events));
+    check('The normal level is well under Bonnie', M.LEVEL.normal <= 0.25 && M.LEVEL.underBonnie < M.LEVEL.normal / 2, JSON.stringify(M.LEVEL));
+  }
+  check('iOS is asked for the "ambient" setting (follows the silent switch)', modes[modes.length - 1] === 'ambient', modes.join());
+
+  // 3. under Bonnie
+  talking = true; await wait(200);
+  check('It dips while Bonnie talks', gainOf(src).target === M.LEVEL.underBonnie, gainOf(src).target);
+  talking = false; await wait(200);
+  check('…and stays down for a moment between her words', gainOf(src).target === M.LEVEL.underBonnie);
+  await wait(500);
+  check('…then comes back up when she has finished', gainOf(src).target === M.LEVEL.normal, gainOf(src).target);
+
+  // 4. the level map: the same track carries on
+  ctx().t = 10;
+  Meadow.worldMap(W);
+  await wait(50);
+  check('The level map is a music screen', M.now === 'levels', M.now);
+  check('The track carries on into the level map (no restart)', live().length === 1 && live()[0] === src, live().length);
+
+  // 5. a level: quiet, and iOS goes back to "playback" so Bonnie is always heard
+  Meadow.startLevel(W, 'one');
+  await wait(50);
+  check('A level is quiet', !M.playing && M.now === 'level', M.now + ' ' + M.playing);
+  check('It fades out over 1 second as the level starts', src.stopped != null && Math.abs(src.stopped - (10 + 1.05)) < 0.01 &&
+    gainOf(src).events.some(e => e[0] === 'ramp' && e[1] === 0 && Math.abs(e[2] - 11) < 0.01), src.stopped);
+  check('iOS is put back on "playback" for the questions', modes[modes.length - 1] === 'playback', modes.join());
+  const where = M.position();
+  check('It remembers where it got to', Math.abs(where - 10) < 0.01, where);
+
+  // 6. back to the level map: it picks up where it was
+  ctx().t = 30;
+  Meadow.worldMap(W);
+  await until(() => live().length === 1);
+  const src2 = live()[0];
+  check('Back on the level map, it plays again', M.playing && !!src2 && src2 !== src);
+  check('…from where it stopped, not the beginning', src2 && Math.abs(src2.started.offset - 10) < 0.01, src2 && src2.started.offset);
+  check('iOS is on "ambient" again', modes[modes.length - 1] === 'ambient', modes.join());
+
+  // 7. a long play goes round the loop, not past the end
+  ctx().t = 30 + 200;
+  const T2 = M.TRACKS['maths-map'], expect = T2.loopStart + ((10 + 200 - T2.loopStart) % (T2.loopEnd - T2.loopStart));
+  check('After going round the loop, the position is inside the loop', Math.abs(M.position() - expect) < 0.01, `${M.position()} (expected ${expect})`);
+
+  // 8. the Bone Shop is quiet; so is the full-game screen
+  Meadow.shop();
+  await wait(50);
+  check('The Bone Shop is quiet', !M.playing && M.now === 'shop', M.now);
+  check('…and stays on "ambient" (it is not a question screen)', modes[modes.length - 1] === 'ambient', modes.join());
+  Meadow.home(); await until(() => live().length === 1);
+  check('The map plays again after the shop', M.playing);
+
+  // 9. the grown-ups' Music switch
+  sessionStorage.setItem(gate, String(Date.now() + 60000));
+  Meadow.grownUps(); await wait(50);
+  const box = document.querySelector('#pMusic');
+  check('Grown-ups is quiet and on "playback"', !M.playing && M.now === 'grownups' && modes[modes.length - 1] === 'playback', M.now + ' ' + modes.join());
+  check('Grown-ups has a Music switch, on', box && box.checked, box && box.closest('label').textContent);
+  if (box) { box.checked = false; box.dispatchEvent(new Event('change')); }
+  check('Turning it off saves it for this player', Meadow.save.get().music === false);
+  Meadow.home(); await wait(100);
+  check('With Music off, the map is quiet', !M.playing && live().length === 0, M.log.slice(-3).join(' | '));
+  check('With Music off, iOS stays on "playback" (as before music came in)', modes[modes.length - 1] === 'playback', modes.join());
+  Meadow.save.mutate(s => { s.music = true; }); M.refresh();
+  await until(() => live().length === 1);
+  check('Turned back on, the map plays', M.playing);
+
+  // 10. the Clubhouse's own sound button turns it off too
+  Meadow.save.mutate(s => { s.clubSound = false; }); M.refresh(); await wait(50);
+  check('With the Clubhouse sound off, the map is quiet too', !M.playing);
+  Meadow.save.mutate(s => { s.clubSound = true; }); M.refresh(); await until(() => live().length === 1);
+
+  // 11. locked or put away: it stops at once and comes back
+  M.sleep(); await wait(20);
+  check('Going to sleep stops it at once', !M.playing && live().length === 0);
+  M.refresh(); await until(() => live().length === 1);
+  check('…and it plays again after', M.playing);
+
+  // 12. a link to another page starts the fade
+  // (the page mustn't really change: a listener on the window, which hears the click after the music player, stops it)
+  const stay = e => e.preventDefault(); window.addEventListener('click', stay);
+  const a = document.createElement('a'); a.href = '#nowhere-music-test'; document.body.appendChild(a);
+  a.click(); await wait(20);
+  check('A link within the page (#) does not stop it', M.playing);
+  a.href = 'about:blank'; a.click(); await wait(20);
+  check('A link to another page fades it out', !M.playing);
+  a.remove(); window.removeEventListener('click', stay);
+
+  // 13. the three files themselves
+  for (const [id, t] of Object.entries(M.TRACKS)) {
+    try {
+      const data = await (await fetch('../' + t.file)).arrayBuffer(), bytes = data.byteLength; // (decoding empties data)
+      const b = await new OfflineAudioContext(2, 44100, 44100).decodeAudioData(data);
+      check(`${id}: a sensible size (${Math.round(bytes / 1024)} KB)`, bytes > 500 * 1024 && bytes < 2.2 * 1048576);
+      check(`${id}: a loop of about 60 to 90 seconds, inside the file (${t.loopStart} to ${t.loopEnd} of ${b.duration.toFixed(2)} s)`,
+        t.loopEnd - t.loopStart > 60 && t.loopEnd - t.loopStart < 90 && t.loopEnd < b.duration - 0.5 && t.loopStart > 2);
+      // the join: the sound just before the loop end runs straight on into the loop start (the file was made that way)
+      const ch = b.getChannelData(0), sr = b.sampleRate, i = Math.round(t.loopStart * sr), end = Math.round(t.loopEnd * sr);
+      let step = 0, n = 0; for (let k = i; k < i + sr; k++) { step += Math.abs(ch[k + 1] - ch[k]); n++; } step /= n;
+      const jump = Math.abs(ch[end - 1] - ch[i]);
+      check(`${id}: no click where it loops (jump ${jump.toFixed(4)}, typical step ${step.toFixed(4)})`, jump < step * 6 + 0.01);
+      let peak = 0; for (let k = 0; k < ch.length; k += 7) peak = Math.max(peak, Math.abs(ch[k]));
+      check(`${id}: never clips (peak ${peak.toFixed(2)})`, peak < 0.99);
+    } catch (e) { check(`${id}: the file loads and decodes`, false, e.message); }
+  }
+
+  // 14. the pages: the right track on the right page, nothing on the question pages
+  for (const [page, want] of [['index.html', "track: 'clubhouse'"], ['meadow-maths.html', null], ['meadow-words.html', null], ['bonnies-walk.html', null], ['grown-ups.html', null]]) {
+    const html = await (await fetch('../' + page)).text();
+    check(`${page} loads the music player`, html.includes('<script src="js/meadow-music.js"><\/script>'));
+    if (want) check(`${page} plays the Clubhouse track`, html.includes(want));
+  }
+  const words = await (await fetch('../meadow-words.html')).text();
+  check('Meadow Words is the "english" game, so it gets the Words track', /subject: 'english'/.test(words));
+
+  // put things back
+  localStorage.removeItem(TEST_KEY);
+  if (gateWas == null) sessionStorage.removeItem(gate); else sessionStorage.setItem(gate, gateWas);
+  if (posWas == null) sessionStorage.removeItem('meadow-music-pos'); else sessionStorage.setItem('meadow-music-pos', posWas);
+
+  const failed = results.filter(r => !r.ok);
+  document.body.insertAdjacentHTML('beforeend', `<div id="report"><h1>Background music</h1>
+    <p>Where the music plays and stops, the dip under Bonnie, the switches, iOS's sound setting and the three files.</p>
+    <div id="result" class="${failed.length ? 'fail' : 'pass'}">${failed.length ? `${failed.length} failed` : `All ${results.length} passed`}</div>
+    <ol>${results.map(r => `<li class="${r.ok ? '' : 'bad'}">${r.ok ? '✓' : '✗'} ${r.name}${r.ok || !r.detail ? '' : ' — ' + r.detail.replace(/</g, '&lt;')}</li>`).join('')}</ol></div>`);
+  window.TEST_RESULT = { passed: results.length - failed.length, failed: failed.length, failures: failed };
+})().catch(e => { document.body.insertAdjacentHTML('beforeend', `<pre id="report">The test stopped: ${e.stack}</pre>`); window.TEST_RESULT = { passed: 0, failed: 1, failures: [e.message] }; });
+</script>
+</body>
+</html>
