@@ -68,12 +68,12 @@ For the children who love video games, without pushing anyone out. Nothing in 1.
 
 Anthony's request: music on the Clubhouse and the scrollable map screens, **never on game screens**. He will make the tracks with ElevenLabs; the musical direction (mood, instruments, tempo, one track or several) is being written separately.
 
-- **Where it plays:** the Clubhouse meadow, the Meadow Maths route and the Meadow Words route. Assumed also on the stepping-stone level maps, since they are maps too (check with Anthony).
-- **Where it's quiet:** every question screen and level, Bonnie's Walk, and the grown-ups area. The Bone Shop and journal stay quiet too, unless Anthony wants them in.
+- **Where it plays:** the Clubhouse meadow, the Meadow Maths route, the Meadow Words route, and the stepping-stone level maps (decided by Anthony, 4 December 2026).
+- **Where it's quiet:** every screen where a child is answering questions (every level and Bonnie's Walk), and the grown-ups area. The Bone Shop and journal stay quiet too, unless Anthony wants them in.
 - **Bonnie comes first:** the music dips well under her voice whenever she speaks and comes back after, and stays soft enough that sound effects still stand out.
 - **Moving between screens:** the Clubhouse and each game are separate pages, so the music restarts on a page change. Give each place its own track (Clubhouse, Maths route, Words route) with a one-second fade in and out, so a change of page feels like a change of place rather than a cut. Between a route and its level maps (the same page) the track carries on. It fades out as a level starts and comes back on the way out.
 - **Grown-ups setting:** a "Music" switch in Sound and voice, on by default, and the Clubhouse's own sound button turns it off too. Remembered per player, like the other sound settings.
-- **The silent switch:** the app's audio is set so Bonnie plays even with the iPhone's silent switch on (`AVAudioSession` `.playback` in `ios/App/App/AppDelegate.swift`). That would play the music too. Decide whether that's fine (the Music switch is the way to turn it off) or whether music should follow the silent switch.
+- **The silent switch (decided 4 December 2026): music follows it,** as is usual on iOS for background music, while Bonnie keeps talking in levels because she's needed to play. Today the app sets `AVAudioSession` to `.playback` (`ios/App/App/AppDelegate.swift`), which ignores the switch. iOS gives an app one sound setting at a time, not one per sound, and an app can't read the switch directly, so: on the music screens (Clubhouse and maps) switch the session to `.ambient`, which follows the silent switch and lets a parent's own music keep playing; on question screens switch back to `.playback`, so Bonnie is always heard where it matters. This needs a small native piece (a few lines of Swift and a Capacitor call from each page). The catch: with the switch on, Bonnie's lines on the Clubhouse and maps are silent too. Those are welcomes and suggestions, not needed to play, so that's fine. Check on a real iPhone with the switch both ways.
 - **Pauses** when the app goes to the background or the screen locks, and never starts until the first tap (iOS doesn't allow sound before one anyway).
 - **Files:** seamless loops of about 60 to 90 seconds, compressed (AAC `.m4a`, about 1 to 2 MB each), in the app bundle so they work offline. Not on the website, which is only a landing page now.
 - **Credits:** music made with ElevenLabs comes out of the same monthly credits as Bonnie's voice. Check what's left before generating, and leave room for the rank and boss lines.
@@ -136,8 +136,8 @@ From the check against Apple's Human Interface Guidelines. None of these blocks 
    - **Decided (13 November 2026)** and **done:** holmeshouse.co.uk is now a landing page for the app, on `main`. The games are no longer on the website.
 2. **Year 3 pricing.** Either part of the same £3.99 unlock (generous, and good for reviews) or a second purchase. Decide by February 2027, before the Year 3 work starts.
 3. (Decided 15 November 2026) iPhone is the first update, 1.1, before the new worlds. (Decided 16 November 2026) The old 1.0.1 is folded into it. Done: 1.1 is live.
-4. **Music and the silent switch** (for 1.2): should the background music play when the iPhone's silent switch is on, as Bonnie does now? Decide before the music is built.
-5. **Music on the level maps** (for 1.2): play on the stepping-stone maps as well as the Clubhouse and the routes? The plan assumes yes.
+4. (Decided 4 December 2026) **Music and the silent switch:** music follows the silent switch; Bonnie still talks in levels with it on.
+5. (Decided 4 December 2026) **Music on the level maps:** yes, it carries on over the stepping-stone maps and stops on question screens.
 
 ## Keeping this plan honest
 
