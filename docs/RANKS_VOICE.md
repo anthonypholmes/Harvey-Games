@@ -1,6 +1,6 @@
 # Bonnie's rank lines (1.2)
 
-Bonnie's new lines for ranks, in her usual voice (`4CrZuIW9am7gYAxgo2Af`, model `eleven_v4`, stability 0.5, similarity 0.75, the same settings as all her other clips). Until they are recorded, the rank card and the journal show the words and Bonnie says nothing, as with any line that has no clip yet.
+Bonnie's new lines for ranks, in her usual voice (`4CrZuIW9am7gYAxgo2Af`, model `eleven_v4`, stability 0.5, similarity 0.75, the same settings as all her other clips). All 60 pieces were recorded on 4 December 2026 and are in `audio/clips/` (listed in `audio/manifest.json`), so `npm run voice:check` shows nothing new to make for ranks.
 
 ## The easy way
 
