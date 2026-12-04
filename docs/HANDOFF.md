@@ -179,6 +179,16 @@ Every screen was looked at on a 2018 iPad's size, upright and sideways (pictures
 - **After approval:** release it (if manual release was chosen), install it on the children's iPads from the App Store, and ask a few families for feedback and a rating.
 - **For a later version:** a VoiceOver walk-through and fixes, a layout that fits when the iPad is sideways, recordings for Bonnie's guesses of 10,000 or more.
 
+## Background music (built 4 December 2026, for 1.2)
+
+Music on the Clubhouse, the Maths and Words maps and the stepping-stone level maps; quiet on every level, Bonnie's Walk, grown-ups, the Bone Shop, the journal and the full-game screen (the rules are in `docs/UPDATE_PLAN.md`, 1.2 section 4).
+
+- **Tracks:** Anthony's ElevenLabs tracks, made into loops by `tools/make-music-loops.py` (needs ffmpeg and numpy): `audio/music/clubhouse.m4a`, `maths-map.m4a`, `words-map.m4a`, AAC 128 kbps, all at -18 LUFS, about 4 MB in all. Each loop is a whole number of bars with a one-bar crossfade baked in at the join, and the file runs a second past the loop end so an encoder's end padding is never heard. A new track needs new loop points (the script's notes say how they were found).
+- **Player:** `js/meadow-music.js`, loaded by all five pages. Pages say which screen is showing (`MeadowMusic.screen`): the engine does it in `homeScreen`, `worldScreen`, `startLevel`, `shopScreen`, `parentScreen`, `unlockScreen` and `startWalk`; `index.html` and `js/proto-journal.js` do it for the Clubhouse. It fades in over 1.5 s, out over 1 s, dips from 0.2 to 0.07 while Bonnie talks (it watches `BonnieVoice.isSpeaking`), carries on between a map and its level maps, and picks up where it left off when a page is come back to within half an hour.
+- **Switches:** grown-ups "Music on the Clubhouse and the maps" (`s.music`, per player, on by default, copied to a new player), and the Clubhouse's own sound button (`s.clubSound`) turns it off too.
+- **Silent switch:** the `MeadowAudio` plugin in `ios/App/App/AppDelegate.swift`. Music screens ask for `.ambient` (follows the switch, lets a parent's music carry on); levels, the Walk and grown-ups ask for `.playback`. With music turned off the app stays on `.playback`, as before. **Not yet tried on a real iPhone or iPad:** check the switch both ways, that Bonnie is heard in a level with the switch on, and that the music doesn't stop or click when the setting changes.
+- **Test:** `tests/music-test.html` (57 checks, a pretend audio player and plugin, plus the three real files).
+
 ## What comes next (the plan)
 
 1. **Finish Phase 2:** the voice is fixed. Checked in the simulator on 11 November 2026: saves survive a full close (bones 13 → 14 kept, and the Preferences copy matched), the Clubhouse and Bonnie's Walk lay out correctly in portrait and landscape, and the app files contain no internet addresses. Still to do on the real iPad through TestFlight: a true Airplane Mode test, and a look at the other game pages in landscape. Original list: offline (Airplane Mode), that saves survive a full close, and the layout in portrait and landscape.

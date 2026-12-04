@@ -47,6 +47,36 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+// MARK: - The silent switch and the background music
+//
+// iOS gives an app one sound setting at a time. The app starts on .playback (above), which ignores the silent switch, so
+// Bonnie is always heard where she's needed. The music screens (the Clubhouse and the maps) ask for .ambient instead: it
+// follows the silent switch and lets a parent's own music or podcast carry on. Every other screen asks for .playback again.
+// The game side is js/meadow-music.js (setMode).
+
+@objc(MeadowAudioPlugin)
+public class MeadowAudioPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MeadowAudioPlugin"
+    public let jsName = "MeadowAudio"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setMode", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func setMode(_ call: CAPPluginCall) {
+        let ambient = call.getString("mode") == "ambient"
+        let session = AVAudioSession.sharedInstance()
+        let category: AVAudioSession.Category = ambient ? .ambient : .playback
+        if session.category == category { call.resolve(["mode": ambient ? "ambient" : "playback"]); return }
+        do {
+            try session.setCategory(category, mode: .default)
+            try session.setActive(true)
+            call.resolve(["mode": ambient ? "ambient" : "playback"])
+        } catch {
+            call.reject(error.localizedDescription)
+        }
+    }
+}
+
 // MARK: - The full game (in-app purchase)
 //
 // The free app has a taster. One purchase (below) opens every world. This is the App Store side;
@@ -55,10 +85,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 import StoreKit
 
-/// The app's screen: the usual Capacitor web view, plus the MeadowStore plugin.
+/// The app's screen: the usual Capacitor web view, plus the MeadowStore and MeadowAudio plugins.
 class MeadowViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(MeadowStorePlugin())
+        bridge?.registerPluginInstance(MeadowAudioPlugin())
         // Feel like an app, not a web page: no rubber-band bounce at the top and bottom, and no pinch zoom.
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
@@ -70,7 +101,7 @@ class MeadowViewController: CAPBridgeViewController {
     }
 
     @objc private func hushBonnie() {
-        webView?.evaluateJavaScript("window.BonnieVoice && BonnieVoice.sleep && BonnieVoice.sleep(); if (window.speechSynthesis) speechSynthesis.cancel();", completionHandler: nil)
+        webView?.evaluateJavaScript("window.BonnieVoice && BonnieVoice.sleep && BonnieVoice.sleep(); window.MeadowMusic && MeadowMusic.sleep(); if (window.speechSynthesis) speechSynthesis.cancel();", completionHandler: nil)
     }
 }
 

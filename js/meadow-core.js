@@ -260,7 +260,7 @@ function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'n
 function blankSave() {
   return {
     version: SAVE_VERSION, name: null, bones: 0, hat: null, face: null, neck: null, theme: 'day', coat: 'chocolate',
-    sound: true, voice: true, readAloud: false, voiceRate: 0.9, clubSound: true,
+    sound: true, voice: true, readAloud: false, voiceRate: 0.9, clubSound: true, music: true,
     owned: { hats: [], themes: ['day'], coats: ['chocolate'] },
     rewards: STARTER_PRIZES.map(r => ({ ...r })), redeemed: [],
     stars: {}, logs: {},
@@ -281,7 +281,7 @@ function normalise(raw) {
   if (slotKey(s.hat) === 'face' && !s.face) s.face = s.hat;
   ['hat', 'face', 'neck'].forEach(k => { s[k] = slotKey(s[k]) === k ? s[k] : null; });
   s.theme = THEMES.some(t => t.id === s.theme) ? s.theme : 'day';
-  ['sound', 'voice', 'clubSound'].forEach(k => { s[k] = s[k] !== false; });
+  ['sound', 'voice', 'clubSound', 'music'].forEach(k => { s[k] = s[k] !== false; });
   s.readAloud = !!s.readAloud;
   s.voiceRate = Math.min(1.2, Math.max(0.6, +s.voiceRate || 0.9));
   const o = isObj(s.owned) ? s.owned : {};
@@ -456,7 +456,7 @@ function addPlayer() {
   dropSave(id); usePlayer(id);
   mutate(s => {
     s.rewards = from.rewards.map(r => ({ ...r }));
-    s.sound = from.sound; s.voice = from.voice; s.voiceRate = from.voiceRate; s.readAloud = from.readAloud; s.clubSound = from.clubSound;
+    s.sound = from.sound; s.voice = from.voice; s.voiceRate = from.voiceRate; s.readAloud = from.readAloud; s.clubSound = from.clubSound; s.music = from.music;
     s.settings = { ...s.settings, years: from.settings.years, warmUps: from.settings.warmUps, teachBonnie: from.settings.teachBonnie, walkMix: from.settings.walkMix, prizesEdited: from.settings.prizesEdited };
   });
   return id;
@@ -777,6 +777,8 @@ const Voice = () => window.BonnieVoice || { say: () => {}, hush: () => {}, whenQ
 function say(text, opts) { if (S && S.voice === false) return null; return Voice().say(fmt(text), opts); }
 function hush() { Voice().hush(); }
 function whenQuiet(fn) { Voice().whenQuiet(fn); }
+// background music (js/meadow-music.js): the maps and level maps only
+const music = () => window.MeadowMusic || { setup: () => {}, screen: () => {}, refresh: () => {}, leave: () => {} };
 
 /* =========================================================
    BONNIE
@@ -1032,7 +1034,7 @@ function shopTip() {
   setTimeout(() => { if (!G && tipAt('shop', $('#shopBtn'))) whenQuiet(() => { if (!G) say(LINES.tipShop); }); }, 400);
 }
 function homeScreen() {
-  G = null; shopTip();
+  G = null; shopTip(); music().screen('map');
   const greet = fmt(rand(GAME.greets));
   const ws = visibleWorlds(GAME.subject);
   show(`
@@ -1069,7 +1071,7 @@ function homeScreen() {
 }
 
 function worldScreen(id) {
-  shopTip();
+  shopTip(); music().screen('levels');
   G = null;
   const w = worldById(id); if (!w) return homeScreen();
   show(`
@@ -1114,6 +1116,7 @@ function startLevel(worldId, levelId, via = 'map') {
   if (li < 0) return homeScreen();
   if (paidLevel(w, li)) { worldScreen(w.id); if (via === 'next') paidModal(w); return; } // "Next level" after the free one
   const L = w.levels[li];
+  music().screen('level'); // quiet while a child answers questions
   recordStart(keyOf(w, L), via);
   const count = L.count || (L.seq && L.seq.length) || w.perLevel || (L.items ? 6 : 8);
   const key = keyOf(w, L);
@@ -1537,7 +1540,7 @@ function digLines() {
     ...DIG.names.flatMap((n, i) => tiers[i].flatMap(c => [`${n} ${c}`, `${n}. ${c}`]))];
 }
 function startWalk() {
-  S = load(); hush();
+  S = load(); hush(); music().screen('walk');
   const plan = planWalk();
   if (!plan.length) { show('<div class="card"><p>No questions for a walk yet.</p></div>'); return; }
   const firstMaths = plan.find(p => p.w.subject === 'maths');
@@ -1696,7 +1699,7 @@ function walkInfo() {
    ========================================================= */
 let shopTab = 'hats', shopFromClub = false;
 function shopScreen(opts = {}) {
-  G = null; S = load();
+  G = null; S = load(); music().screen('shop');
   const tabs = { hats: '🎒 <span class="lbl">Bonnie’s </span>Gear', themes: '🎨 Themes', prizes: '🎁 <span class="lbl">Real </span>Prizes' }; // the words in .lbl are left out on a phone
   const more = cost => `<span class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(S.bones / cost * 100))}%"></i></span><div class="note">${cost - S.bones} more to go!</div>`;
   let body = '';
@@ -1827,7 +1830,7 @@ function paidModal(w) {
 }
 /* The grown-ups' unlock screen: the price from the App Store, Buy, and Restore. */
 function unlockScreen() {
-  G = null;
+  G = null; music().screen('unlock');
   const mine = subjectWorlds(GAME.subject), levels = mine.reduce((n, w) => n + w.levels.length, 0);
   show(`
     <div class="card parent unlock">
@@ -2029,6 +2032,7 @@ const GU_ICONS = {
 const guIcon = id => `<svg viewBox="-13 -13 26 26" aria-hidden="true" fill="currentColor">${GU_ICONS[id]}</svg>`;
 
 function parentScreen() {
+  music().screen('grownups');
   const redraw = !!$('.parent'), scrollY = redraw ? window.scrollY : 0; // a redraw stays where the grown-up was
   if (!redraw) { parentOpen.clear(); const o = new URLSearchParams(location.search).get('open'); if (o === 'prizes') parentOpen.add(o); }
   G = null; S = load();
@@ -2047,6 +2051,7 @@ function parentScreen() {
       <section><h3>Sound and voice</h3>
         <label class="tick"><input type="checkbox" id="pSfx" ${S.sound ? 'checked' : ''}><span>Sound effects</span></label>
         <label class="tick"><input type="checkbox" id="pVoice" ${S.voice ? 'checked' : ''}><span>Bonnie talks</span></label>
+        <label class="tick"><input type="checkbox" id="pMusic" ${S.music ? 'checked' : ''}><span>Music on the Clubhouse and the maps</span></label>
         ${anyReadAloud ? `<label class="tick"><input type="checkbox" id="pRead" ${S.readAloud ? 'checked' : ''}><span>Read every maths question aloud</span></label>` : ''}
         ${inApp() ? `<div class="row-btns" style="justify-content:flex-start"><button class="btn small ghost" id="testVoice" type="button">Test voice</button></div>`
           : `<label>Reading speed <input type="range" id="pRate" min="0.6" max="1.2" step="0.05" value="${S.voiceRate}"> <span id="rateVal">${S.voiceRate}</span>
@@ -2206,6 +2211,7 @@ function parentScreen() {
   $('#pSfx').onchange = e => mutate(s => { s.sound = e.target.checked; });
   $$('[name="walkMix"]').forEach(r => r.onchange = () => { if (r.checked) mutate(s => { s.settings.walkMix = r.value; }); });
   $('#pVoice').onchange = e => { mutate(s => { s.voice = e.target.checked; }); if (!S.voice) hush(); };
+  $('#pMusic').onchange = e => { mutate(s => { s.music = e.target.checked; }); music().refresh(); };
   if ($('#pRead')) $('#pRead').onchange = e => mutate(s => { s.readAloud = e.target.checked; });
   if ($('#pRate')) { // the website only: in the app nearly every line is a recording, which the speed doesn't change
     $('#pRate').oninput = e => { $('#rateVal').textContent = e.target.value; };
@@ -2764,6 +2770,8 @@ function startGame(opts = {}) {
     $('#shopBtn').onclick = () => { sfx.pop(); shopScreen({ welcome: true }); };
   }
   document.addEventListener('pointerdown', () => ac(), { once: true });
+  music().setup({ track: GAME.walk || GAME.grownUpsPage ? null : { maths: 'maths-map', english: 'words-map' }[GAME.subject], base: GAME.assetBase || '',
+    getAudio: ac, enabled: () => { const s = S || load(); return s.music !== false && s.clubSound !== false; } });
   if (GAME.walk) window.addEventListener('resize', () => { if (G && G.walk) renderPath(); });
   window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { S = load(); renderHud(); applyTheme(); } });
   applyTheme(); renderHud(); Voice().load(); checkFullGame();
