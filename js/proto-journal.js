@@ -34,7 +34,9 @@
     { id: 'words', label: 'Words', col: GAMES.words.col, dk: GAMES.words.dk },
     { id: 'walks', label: 'Walks', col: '#B5485A', dk: '#7E2E3D' },
     { id: 'ranks', label: 'Ranks', col: '#2F6F86', dk: '#1E4B5C' }, // Ranks (1.2): a stamp for each rank reached
+    { id: 'croak', label: 'Croak', col: '#4A4266', dk: '#2E2943' }, // Boss levels (1.2): a stamp for each place where Captain Croak was beaten
   ];
+  const B = M.boss; // Captain Croak's showdowns (js/meadow-core.js, BOSS)
   const R = M.ranks; // Pup 1 … Legend 3 (js/meadow-core.js, RANKS)
   const short = id => id.replace(/^y2-[a-z]+-/, '');
   const save = () => M.save.get() || M.save.load();
@@ -59,6 +61,9 @@
   const keepSeen = list => { try { localStorage.setItem(SEEN, JSON.stringify([...list])); } catch (e) {} };
   // Ranks (1.2): a rank reached and not yet seen in the journal is stamped in with a thunk (Pup 1, where everyone starts, never is)
   const rankNew = (r, seen) => r.i > 0 && r.i <= R.of(save()).i && !seen.has('rank:' + r.id);
+  // Boss levels (1.2): a showdown won and not yet seen in the journal is stamped in with a thunk
+  const bossNew = (w, seen) => B.won(w.id) && !seen.has('boss:' + w.id);
+  const bossWorlds = () => [...worlds('maths'), ...worlds('words')].filter(w => B.is(w.id, w.levels.length - 1));
   const isNew = (w, s, seen) => s.k !== 'none' && (Q.get('newstamp') === w.id || Q.get('newstamp') === short(w.id) || !seen.has(w.id + ':' + s.k));
 
   /* ---------- the stamps (each place's own ink drawing, in a 160 × 160 stamp) ---------- */
@@ -76,6 +81,10 @@
     sentences: k => `${Array.from({ length: 8 }, (_, i) => `<ellipse cx="0" cy="-17" rx="7" ry="14" fill="${k}" transform="rotate(${i * 45} 0 -2)"/>`).join('')}<circle cx="0" cy="-2" r="9" fill="${C.paper}"/><circle cx="0" cy="-2" r="5" fill="${k}"/><path d="M0 14 V30" stroke="${k}" stroke-width="4" stroke-linecap="round"/>`,
     stories: k => `<path d="M0 -14 Q-18 -24 -38 -18 V20 Q-18 14 0 24 Z" fill="${k}"/><path d="M0 -14 Q18 -24 38 -18 V20 Q18 14 0 24 Z" fill="${k}" opacity=".8"/>${[-6, 2, 10].map(y => `<path d="M-30 ${y - 4} Q-18 ${y - 8} -6 ${y - 2}" stroke="${C.paper}" stroke-width="2" fill="none"/>`).join('')}`,
   };
+  // Boss levels (1.2): Captain Croak's head and pirate hat, in the place's ink
+  const croakInk = k => `<ellipse cx="0" cy="18" rx="30" ry="17" fill="${k}"/><circle cx="-14" cy="5" r="10" fill="${k}"/><circle cx="14" cy="5" r="10" fill="${k}"/><circle cx="-14" cy="5" r="4" fill="${C.paper}"/><circle cx="14" cy="5" r="4" fill="${C.paper}"/>
+    <path d="M-12 23 Q0 31 12 23" stroke="${C.paper}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-30 -7 Q-26 -42 0 -40 Q26 -42 30 -7 Q0 -15 -30 -7 Z" fill="${k}"/><path d="M-38 -6 Q0 -20 38 -6" stroke="${k}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M0 -34 l3.5 7 l7.5 1 l-5.5 5 l1.5 7.5 l-7 -3.5 l-7 3.5 l1.5 -7.5 l-5.5 -5 l7.5 -1 z" fill="${C.paper}"/>`;
   const starInk = k => `<path d="M0 -26 L8 -8 L27 -8 L12 4 L17 23 L0 12 L-17 23 L-12 4 L-27 -8 L-8 -8 Z" fill="${k}"/>`;
   // a stamp's ink: the place's own colour, deep enough to read on paper
   function inkOf(w) {
@@ -85,13 +94,13 @@
   }
   const hash = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   let uid = 0;
-  function stampSVG(w, k) {
+  function stampSVG(w, k, art) {
     const none = k === 'none', ink = none ? '#A8977C' : inkOf(w), id = 'pjArc' + (++uid);
     const rot = none ? 0 : (hash(w.id) % 11) - 5, name = w.name.replace(/[’']/g, '’').toUpperCase();
     // the name runs round 240 degrees of the stamp; long names get a smaller font so they fit. (Safari ignores textLength
     // on a textPath, so squeezing the letters cut the ends off long names on the iPad, 24 November 2026.)
     const fs = Math.min(18, Math.floor((228 / name.length - .5) / .7 * 10) / 10), fit = '';
-    const inner = (INNER[short(w.id)] || starInk)(ink);
+    const inner = (art || INNER[short(w.id)] || starInk)(ink);
     return `<svg viewBox="0 0 160 160" aria-hidden="true" class="pj-svg"><g transform="rotate(${rot} 80 80)"${none ? '' : ' opacity=".94"'}>
       ${none ? `<circle cx="80" cy="80" r="74" fill="none" stroke="${ink}" stroke-width="2.5" stroke-dasharray="6 7"/><circle cx="80" cy="80" r="44" fill="none" stroke="${ink}" stroke-width="2" stroke-dasharray="3 6"/>`
              : `<circle cx="80" cy="80" r="74" fill="none" stroke="${ink}" stroke-width="5" stroke-dasharray="180 3 40 2 90 4"/><circle cx="80" cy="80" r="44" fill="none" stroke="${ink}" stroke-width="2.5"/>`}
@@ -111,6 +120,7 @@
     stamp: `<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10" fill="none" stroke="${C.woodInk}" stroke-width="2.4" stroke-dasharray="14 2 6 2"/><circle r="5" fill="${C.woodInk}"/></svg>`,
     seal: `<svg viewBox="-22 -22 44 54" aria-hidden="true">${seal(0, 0)}</svg>`,
     paw: `<svg viewBox="-12 -13 24 24" aria-hidden="true">${A.paw(0, 0, 1, '#7E2E3D')}</svg>`,
+    croak: `<svg viewBox="-40 -40 80 80" aria-hidden="true">${croakInk('#2E2943')}</svg>`,
     go: `<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M-3 -6 L4 0 L-3 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   };
 
@@ -205,7 +215,7 @@
   .pj-rankbar{height:18px;margin:2px 2px 6px;border-radius:99px;background:#EFE5D0;border:2px solid #E3D6BB;overflow:hidden}
   .pj-rankbar i{display:block;height:100%;border-radius:99px;background:var(--col)}
   .pj-ranknext{margin:0 2px 12px;font:400 17px/1.3 Andika,system-ui,sans-serif;color:${C.soft}}
-  .pj-rank{cursor:default}
+  .pj-rank,.pj-boss{cursor:default}
   .pj-rank.k-all .pj-chip{background:${C.gold}}
   .pj-ranks .pj-art{width:min(120px,100%)}
   @media (max-width:360px){.pj-ranks{grid-template-columns:repeat(2,1fr)}}
@@ -263,7 +273,7 @@
       <div class="pj-bar"><button class="pj-tag" id="pjBack" aria-label="Back to the Clubhouse">${icons.back}<span aria-hidden="true">Clubhouse</span></button>
         <div class="pj-total" id="pjTotal"></div></div>
       <div class="pj-book"><div class="pj-paper">
-        <div class="pj-tabs" role="tablist" aria-label="Journal pages">${PAGES.map(p => `<button class="pj-rib" role="tab" id="pjTab-${p.id}" data-page="${p.id}" aria-controls="pjPage" style="--col:${p.col};--dk:${p.dk}">${p.id === 'walks' ? icons.paw : p.id === 'ranks' ? R.badge(R.of(save()).i, { cls: 'pj-rib-badge' }) : ''}<span>${p.label}</span></button>`).join('')}</div>
+        <div class="pj-tabs" role="tablist" aria-label="Journal pages">${PAGES.map(p => `<button class="pj-rib" role="tab" id="pjTab-${p.id}" data-page="${p.id}" aria-controls="pjPage" style="--col:${p.col};--dk:${p.dk}">${p.id === 'walks' ? icons.paw : p.id === 'ranks' ? R.badge(R.of(save()).i, { cls: 'pj-rib-badge' }) : p.id === 'croak' ? icons.croak : ''}<span>${p.label}</span></button>`).join('')}</div>
         <div id="pjPage" role="tabpanel"></div>
       </div></div>
       <div class="pj-sheet" id="pjSheet" hidden></div>`;
@@ -284,6 +294,7 @@
     const seen = seenSet();
     for (const g of ['maths', 'words']) if (worlds(g).some(w => isNew(w, stateOf(w), seen))) return g;
     if (R.LIST.some(r => rankNew(r, seen))) return 'ranks';
+    if (bossWorlds().some(w => bossNew(w, seen))) return 'croak';
     const last = (save().levelStarts || []).slice(-1)[0];
     return last && last.key.includes('-english-') ? 'words' : 'maths';
   }
@@ -320,11 +331,11 @@
     const p = PAGES.find(x => x.id === id), el = $('pjPage');
     el.style.cssText = `--col:${p.col};--dk:${p.dk}`;
     el.setAttribute('aria-labelledby', 'pjTab-' + id);
-    el.innerHTML = id === 'walks' ? walksPage() : id === 'ranks' ? ranksPage() : gamePage(id);
+    el.innerHTML = id === 'walks' ? walksPage() : id === 'ranks' ? ranksPage() : id === 'croak' ? croakPage() : gamePage(id);
     const t = total();
     $('pjTotal').innerHTML = `${icons.stamp}<span>${t.n} of ${t.of} stamps</span>`;
     $('pjTotal').setAttribute('aria-label', `${t.n} of ${t.of} stamps${t.all ? `, ${t.all} with every star` : ''}`);
-    el.querySelectorAll('.pj-stamp:not(.pj-rank)').forEach(b => { b.onclick = () => { ui.tone(440, .06, 'sine', .07); detail([...worlds('maths'), ...worlds('words')].find(w => w.id === b.dataset.world)); }; });
+    el.querySelectorAll('.pj-stamp:not(.pj-rank):not(.pj-boss)').forEach(b => { b.onclick = () => { ui.tone(440, .06, 'sine', .07); detail([...worlds('maths'), ...worlds('words')].find(w => w.id === b.dataset.world)); }; });
     const walkGo = $('pjWalkGo'); if (walkGo) walkGo.onclick = () => go(hub() ? hub().PLACES.walk.href : 'bonnies-walk.html', 'Walkies! Let’s go!');
     root.scrollTo ? root.scrollTo({ top: 0 }) : (root.scrollTop = 0);
     // a new stamp: a thunk, and it counts as seen from now on
@@ -407,6 +418,23 @@
         return `<div class="pj-stamp pj-rank k-${k}${n ? ' fresh' : ''}" role="img" aria-label="${esc(r.label)}. ${n ? 'New stamp! ' : ''}${say}">
           ${n ? '<span class="pj-new" aria-hidden="true">New stamp!</span>' : ''}<span class="pj-art">${R.badge(r.i, { got, cls: 'pj-svg' })}</span>
           <span class="pj-name" aria-hidden="true">${esc(r.label)}</span><span class="pj-chip k-${k}" aria-hidden="true">${chip}</span></div>`;
+      }).join('')}</div>`;
+  }
+
+  /* Boss levels (1.2): Captain Croak's showdowns, a stamp for each place where he was beaten (the rest pale and dashed) */
+  function croakPage() {
+    const seen = seenSet(), rows = bossWorlds().map(w => ({ w, won: B.won(w.id), nw: bossNew(w, seen) }));
+    rows.forEach(x => { if (x.nw) fresh.add('boss:' + x.w.id); });
+    const got = rows.filter(x => x.won).length, nw = rows.find(x => x.nw);
+    const line = nw ? J.bossNew : !got ? J.bossNone : got === rows.length ? J.bossAll : J.bossSome;
+    return `${bonnieHead(line)}
+      <h2 class="pj-title">Captain Croak’s showdowns <small>${got} of ${rows.length} won</small></h2>
+      <p class="pj-ranknext">He waits at the last level of every place. Beat him to win his stamp!</p>
+      <div class="pj-grid">${rows.map(({ w, won, nw: n }) => {
+        const k = won ? 'stamped' : 'none', say = won ? 'Stamped: Captain Croak beaten.' : 'Not beaten yet.';
+        return `<div class="pj-stamp pj-boss k-${k}${n ? ' fresh' : ''}" role="img" data-world="${esc(w.id)}" aria-label="${esc(w.name)}. ${n ? 'New stamp! ' : ''}${say}">
+          ${n ? '<span class="pj-new" aria-hidden="true">New stamp!</span>' : ''}<span class="pj-art">${stampSVG(w, k, croakInk)}</span>
+          <span class="pj-name" aria-hidden="true">${esc(w.name)}</span><span class="pj-chip k-${k}" aria-hidden="true">${won ? 'Beaten!' : 'Not yet'}</span></div>`;
       }).join('')}</div>`;
   }
 
@@ -502,7 +530,7 @@
     const ribs = [...root.querySelectorAll('.pj-rib')];
     // (the open ribbon's own style: a headless test browser sometimes keeps a stale size, so this reads the rule itself)
     const onRule = [...document.getElementById('pj-css').sheet.cssRules].find(x => x.selectorText === '.pj-rib.on'), baseRule = [...document.getElementById('pj-css').sheet.cssRules].find(x => x.selectorText === '.pj-rib');
-    ok('four ribbons (Maths, Words, Walks, Ranks): the open page is longer, notched and filled in', ribs.length === 4 && ribs.filter(b => b.getAttribute('aria-selected') === 'true' && b.classList.contains('on')).length === 1
+    ok('five ribbons (Maths, Words, Walks, Ranks, Croak): the open page is longer, notched and filled in', ribs.length === 5 && ribs.filter(b => b.getAttribute('aria-selected') === 'true' && b.classList.contains('on')).length === 1
       && parseFloat(onRule.style.minHeight) > parseFloat(baseRule.style.minHeight) && /polygon/.test(onRule.style.clipPath) && onRule.style.background !== baseRule.style.background, ribs.map(b => `${b.textContent.trim()} ${r(b).height.toFixed(0)}${b.classList.contains('on') ? ' open' : ''}`).join(', '));
     ribs[1].click(); await wait(60);
     ok('tapping a ribbon turns to that page', page === 'words' && ribs[1].getAttribute('aria-selected') === 'true' && /Meadow Words/.test($('pjPage').textContent));
@@ -512,6 +540,12 @@
     ok('the Ranks page: the rank now, a stamp for every rank, the ones reached stamped and the rest still to win', page === 'ranks' && $('pjPage').textContent.includes(now.label) && rks.length === 12
       && rks.every((c, i) => c.classList.contains(i < now.i ? 'k-stamped' : i === now.i ? 'k-all' : 'k-none')) && rks.every(c => /^(Pup|Explorer|Ranger|Legend) \d\./.test(c.getAttribute('aria-label'))), `${now.label}, ${rks.length} stamps`);
     ok('…and tapping a rank stamp opens nothing (they are pictures, not buttons)', (rks[0].click(), $('pjSheet').hidden));
+    // Boss levels (1.2): a stamp for each place's showdown, stamped where Captain Croak has been beaten
+    ribs[4].click(); await wait(60);
+    const bws = bossWorlds(), bss = [...root.querySelectorAll('.pj-boss')];
+    ok('the Croak page: a stamp for every place’s showdown, the ones where he was beaten stamped', page === 'croak' && bss.length === bws.length && bws.length === worlds('maths').length + worlds('words').length
+      && bss.every((c, i) => c.classList.contains(B.won(bws[i].id) ? 'k-stamped' : 'k-none') && /(Stamped|Not beaten yet)/.test(c.getAttribute('aria-label'))), `${bss.filter(c => c.classList.contains('k-stamped')).length} of ${bss.length} beaten`);
+    ok('…and tapping one opens nothing (they are pictures, not buttons)', (bss[0].click(), $('pjSheet').hidden));
     // Bonnie, in her outfit, says something about the page
     ok('Bonnie, dressed as she is in the shop, says something about the page', !!root.querySelector('.pj-bon svg') && $('pjSay').textContent.length > 10, $('pjSay').textContent);
     // a place's own page

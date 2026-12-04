@@ -52,6 +52,7 @@
   Object.entries(OLD).forEach(([w, ids]) => ids.forEach((id, i) => { if (i < 4) oldStars[`${w}/${id}`] = 3 - (i % 3); }));
   localStorage.removeItem(TEST_KEY);
   Meadow.startGame({ subject: 'english', title: 'Words Test', icon: 'T', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.boss.intro = false; // the last level of each world is Captain Croak's showdown: start its questions straight away (tests/boss-test.html checks the card)
   await wait(50); closeModals();
   // the player as they were before this update: stars on the old level ids only, and 40 bones
   Meadow.save.mutate(s => { s.name = 'Sam'; s.bones = 40; s.stars = { ...oldStars }; s.voice = false; s.sound = false; s.settings.warmUps = false; s.tips = { walk: true, ask: true, shop: true }; });

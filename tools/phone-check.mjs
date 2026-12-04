@@ -31,7 +31,7 @@ const WORDS = ['y2-english-phonics', 'y2-english-tricky-words', 'y2-english-sent
 const short = id => id.replace(/^y2-(maths|english)-/, '');
 const answerGate = `(() => { const t = [...document.querySelectorAll('.modal p')].map(p => p.textContent).find(x => /×/.test(x)) || '';
   const [a, b] = t.match(/\\d+/g) || []; const i = document.querySelector('#gateAns'); i.value = a * b; document.querySelector('[data-a="ok"]').click(); })()`;
-const level = (world, n = 0) => `Meadow.startLevel('${world}', Meadow.world('${world}').levels[${n}].id)`;
+const level = (world, n = 0) => `Meadow.boss && (Meadow.boss.intro = false); Meadow.startLevel('${world}', Meadow.world('${world}').levels[${n}].id)`;
 const ask = `(document.querySelector('#mmAsk') || document.querySelector('#askBtn') || {click(){}}).click()`;
 
 const SCENES = [

@@ -133,6 +133,13 @@
     }
     return `<g class="pl-trodden">${o}</g>`;
   }
+  /* Boss levels (1.2): Captain Croak on his raft beside the last stone, on the side away from its tag (Bonnie waits
+     below him when it's her stone). Beaten: his hat knocked askew. Locked or full game: faded, like the stone. */
+  function croakBy(x, y, left, mood, faded) {
+    const svg = M.croak ? M.croak.svg(mood).replace(/<svg[^>]*>/, '').replace('</svg>', '') : '';
+    const cx = left ? x - 60 : x + 60, k = .46; // inside the phone's view of the drawing (125 to 515)
+    return `<g class="pl-croak" data-mood="${mood}"${faded ? ' opacity=".5"' : ''} transform="translate(${(cx - 100 * k).toFixed(1)} ${(y - 110).toFixed(1)}) scale(${k})">${svg}</g>`;
+  }
   // a stepping stone, in the design sheet's states (centre x, y)
   function stoneSVG(x, y, st, n, stars, next) {
     const k = 1.15, rx = 46 * k, ry = 22 * k, sh = `<ellipse cx="${x}" cy="${y + 14 * k}" rx="${rx}" ry="${16 * k}" fill="#4A3B2C" opacity=".14"/>`;
@@ -254,7 +261,7 @@
       const [x, y] = stonePos(r.i), left = r.i % 2 === 0, [l, t] = px(left ? x + 66 : x - 66, y);
       const pos = left ? `left:${l.toFixed(1)}px` : `right:${(view.W - l).toFixed(1)}px`;
       const nx = r.i === cur ? `<span class="pl-next"><svg viewBox="-6 -6 12 12" aria-hidden="true"><path d="M-3 -4.5 L4 0 L-3 4.5 Z" fill="${C.woodInk}"/></svg>Next</span>` : '';
-      return `<div class="pl-tag ${left ? '' : 'r'} ${r.st}${r.i === cur ? ' next' : ''}" id="plTag${r.i}" style="${pos};top:${t.toFixed(1)}px" aria-hidden="true">${nx}<small>Level ${r.i + 1}</small><b>${ui.esc(r.L.name)}</b><span class="pl-chip">${chip(r)}</span></div>`;
+      return `<div class="pl-tag ${left ? '' : 'r'} ${r.st}${r.i === cur ? ' next' : ''}" id="plTag${r.i}" style="${pos};top:${t.toFixed(1)}px" aria-hidden="true">${nx}<small>Level ${r.i + 1}${M.boss && M.boss.is(w.id, r.i) ? ' · Showdown' : ''}</small><b>${ui.esc(r.L.name)}</b><span class="pl-chip">${chip(r)}</span></div>`;
     }).join('');
     const hits = rows.map(r => {
       const [, y] = stonePos(r.i), [l, t] = px(view.x0, y - ROW / 2 + 4), h = (ROW - 8) * view.k;
@@ -262,6 +269,9 @@
     }).join('');
     const halos = rows.map(r => { const [x, y] = stonePos(r.i); return `<g class="pl-halo" id="plHalo${r.i}"><ellipse cx="${x}" cy="${y + 4}" rx="74" ry="40" fill="${C.gold}" opacity=".25"/></g>`; }).join('');
     const stones = rows.map(r => { const [x, y] = stonePos(r.i); return stoneSVG(x, y, r.st, r.i + 1, r.stars, r.i === cur); }).join('');
+    // Boss levels (1.2): Captain Croak waits by the last stone
+    const bi = rows.findIndex(r => M.boss && M.boss.is(w.id, r.i));
+    const croak = bi >= 0 ? croakBy(...stonePos(bi), bi % 2 === 0, M.boss.won(w.id) ? 'busted' : 'claim', rows[bi].st === 'locked' || rows[bi].st === 'paid') : '';
     const [, by] = cur >= 0 ? stonePos(cur) : [0, 0];
     // back from a level in this world: Bonnie starts on the stone just played and hops on to the next
     const from = back && back.wid === w.id && back.i !== cur && back.i >= 0 && back.i < n && !reduce() ? back.i : cur;
@@ -285,7 +295,7 @@
       </div>
       ${intro}
       <div class="pl-stage" style="height:${(H * view.k).toFixed(0)}px">
-        <svg viewBox="${vb(H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g class="pl-art">${stageArt(H)}${view.x0 >= -1 ? edgeWash(w.id, H) : ''}${A.tint(theme, W + 2 * BLEED, H, -BLEED)}</g>${trodden(rows, look(w.id).ground)}${halos}${stones}
+        <svg viewBox="${vb(H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g class="pl-art">${stageArt(H)}${view.x0 >= -1 ? edgeWash(w.id, H) : ''}${A.tint(theme, W + 2 * BLEED, H, -BLEED)}</g>${trodden(rows, look(w.id).ground)}${halos}${croak}${stones}
           ${cur >= 0 ? `<g id="plBonnie" style="transform:translate(${bonnieX(from)}px,${stonePos(from)[1] + 18}px)"><g>${A.bonnie(0, 0, .5)}</g></g>` : ''}</svg>
         <h3 class="sr">Levels. Tap a stone to play.</h3>
         ${tags}${hits}

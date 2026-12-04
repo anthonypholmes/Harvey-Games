@@ -21,7 +21,7 @@ const IPAD = args.includes('--ipad'), W = IPAD ? 1032 : 440, H = IPAD ? 1376 : 9
 const OUT = path.resolve(ROOT, arg('--out') || ('docs/screenshots/captures' + (IPAD ? '/ipad' : '')));
 const ONLY = (arg('--only') || '').split(',').filter(Boolean);
 
-const level = (world, n = 0) => `Meadow.startLevel('${world}', Meadow.world('${world}').levels[${n}].id)`;
+const level = (world, n = 0) => `Meadow.boss && (Meadow.boss.intro = false); Meadow.startLevel('${world}', Meadow.world('${world}').levels[${n}].id)`;
 const ask = `(document.querySelector('#mmAsk') || document.querySelector('#askBtn') || {click(){}}).click()`;
 // scroll the page so the element is at the bottom of the screen (with a little room under it)
 const bottomOf = (sel, room = 16) => `(() => { const el = document.querySelector('${sel}'); if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().bottom - innerHeight + ${room}, behavior: 'instant' }); })()`;
