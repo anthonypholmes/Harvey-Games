@@ -1526,6 +1526,7 @@ function nextQuestion() {
   if (G.walk) return walkStep();
   if (G.i >= G.count) return finishLevel();
   questionShown();
+  if (G.boss && $('#bossSay')) $('#bossSay').hidden = true; // Captain Croak's words never cover a new question
   const warm = G.warm < G.warmN;
   Object.assign(G, { tier: 0, qTier: 0, busy: false, hints: [], qWarm: warm });
   renderPips();
