@@ -128,6 +128,7 @@
   @keyframes pmTip{50%{background:${C.woodLt}}}
   .pm-tag:focus-visible{outline:3px solid ${C.goldDk};outline-offset:2px}
   .pm-tags{display:flex;gap:6px;flex:none}
+  .pm-tag.pm-rank{padding:0 6px 0 16px}.pm-tag.pm-rank svg{width:36px;height:36px}
   /* the bar's signs keep their size and stay on the screen; the title in the middle is the part that gives way (it can
      wrap onto two lines). (24 November 2026: in the Bone Shop opened from the Clubhouse, "Clubhouse" plus a big bone
      count were wider than the screen, so the count ran off the right edge.) */
@@ -331,7 +332,8 @@
           <button class="pm-tag" id="pmGrown" aria-label="Grown-ups"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -1 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="${C.woodInk}" stroke-width="2.6"/><rect x="-9" y="-1" width="18" height="13" rx="3" fill="${C.woodInk}"/><circle cx="0" cy="5" r="2" fill="${C.woodLt}"/></svg></button>
         </div>
         <h1 class="pm-title">${R.title}</h1>
-        <button class="pm-tag" id="pmBones" aria-label="${s.bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${s.bones}</span></button>
+        <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="pmRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}</button>` : ''}
+          <button class="pm-tag" id="pmBones" aria-label="${s.bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${s.bones}</span></button></div>
       </div>
       <div class="pm-view" id="pmView" role="group" aria-label="The meadow map. Pinch or use the zoom buttons to zoom; drag to look around.">
         <div class="pm-stage" id="pmStage" style="width:${(WORLD_W * view.k).toFixed(1)}px;height:${(WORLD_H * view.k).toFixed(1)}px">
@@ -394,6 +396,7 @@
     if (bb) { bb.onclick = () => choose(at.id, bb, true); bb.addEventListener('focus', () => cam.show(bfx - 60, bfy - 90, 120, 100)); }
     ui.$('#pmGrown').onclick = () => M.openGrownUps(); // the sum over the map, then the grown-ups page
     ui.$('#pmBones').onclick = () => { leave(); M.shop({ welcome: true }); };
+    if (ui.$('#pmRank')) ui.$('#pmRank').onclick = () => M.ranks.card(); // Ranks (1.2): the rank, and how far to the next
     if (shopTip) M.tips.at('shop', ui.$('#pmBones')); // the ring (once per player: the save remembers it)
     if (ui.$('#pmJump')) ui.$('#pmJump').onclick = openPlaces;
     ui.$('#pmWhole').onclick = () => { if (cam.isWhole()) bonnieView(true); else cam.fitAll(true); };

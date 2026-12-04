@@ -9,7 +9,7 @@
  * stamped with a thunk the first time) in its own small key beside the save, never in the save itself.
  *
  * Page options (prototype-clubhouse.html?…):
- *   #journal or journal=maths|words|walks   open the journal straight away, at that page
+ *   #journal or journal=maths|words|walks|ranks   open the journal straight away, at that page
  *   world=<world id>                         …with that place's page open (for screenshots)
  *   newstamp=<world id>                      treat that place's stamp as new (for screenshots)
  *   journaltest=1                            run the checks and print the results on the page
@@ -33,7 +33,9 @@
     { id: 'maths', label: 'Maths', col: GAMES.maths.col, dk: GAMES.maths.dk },
     { id: 'words', label: 'Words', col: GAMES.words.col, dk: GAMES.words.dk },
     { id: 'walks', label: 'Walks', col: '#B5485A', dk: '#7E2E3D' },
+    { id: 'ranks', label: 'Ranks', col: '#2F6F86', dk: '#1E4B5C' }, // Ranks (1.2): a stamp for each rank reached
   ];
+  const R = M.ranks; // Pup 1 … Legend 3 (js/meadow-core.js, RANKS)
   const short = id => id.replace(/^y2-[a-z]+-/, '');
   const save = () => M.save.get() || M.save.load();
   const pad = n => String(n).padStart(2, '0');
@@ -55,6 +57,8 @@
     return new Set(v);
   }
   const keepSeen = list => { try { localStorage.setItem(SEEN, JSON.stringify([...list])); } catch (e) {} };
+  // Ranks (1.2): a rank reached and not yet seen in the journal is stamped in with a thunk (Pup 1, where everyone starts, never is)
+  const rankNew = (r, seen) => r.i > 0 && r.i <= R.of(save()).i && !seen.has('rank:' + r.id);
   const isNew = (w, s, seen) => s.k !== 'none' && (Q.get('newstamp') === w.id || Q.get('newstamp') === short(w.id) || !seen.has(w.id + ':' + s.k));
 
   /* ---------- the stamps (each place's own ink drawing, in a 160 × 160 stamp) ---------- */
@@ -195,6 +199,17 @@
   .pj-btn.shut{background:${C.woodLt};color:${C.woodInk};box-shadow:0 4px 0 ${C.woodDk}}
   .pj-btn:active{transform:translateY(3px);box-shadow:none}
 
+  /* Ranks (1.2) */
+  .pj-rib .pj-rib-badge{width:24px;height:24px}
+  @media (max-width:430px){.pj-rib{font-size:17px;padding-left:3px;padding-right:3px;gap:3px}.pj-rib svg{display:none}}
+  .pj-rankbar{height:18px;margin:2px 2px 6px;border-radius:99px;background:#EFE5D0;border:2px solid #E3D6BB;overflow:hidden}
+  .pj-rankbar i{display:block;height:100%;border-radius:99px;background:var(--col)}
+  .pj-ranknext{margin:0 2px 12px;font:400 17px/1.3 Andika,system-ui,sans-serif;color:${C.soft}}
+  .pj-rank{cursor:default}
+  .pj-rank.k-all .pj-chip{background:${C.gold}}
+  .pj-ranks .pj-art{width:min(120px,100%)}
+  @media (max-width:360px){.pj-ranks{grid-template-columns:repeat(2,1fr)}}
+  .pj-ranks{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   /* the walks page: a month of paw prints */
   .pj-streak{display:flex;align-items:center;gap:8px;margin:2px 2px 10px;font:700 20px Fredoka,system-ui,sans-serif;color:#7E2E3D}
   .pj-streak svg{width:26px;height:26px}
@@ -248,7 +263,7 @@
       <div class="pj-bar"><button class="pj-tag" id="pjBack" aria-label="Back to the Clubhouse">${icons.back}<span aria-hidden="true">Clubhouse</span></button>
         <div class="pj-total" id="pjTotal"></div></div>
       <div class="pj-book"><div class="pj-paper">
-        <div class="pj-tabs" role="tablist" aria-label="Journal pages">${PAGES.map(p => `<button class="pj-rib" role="tab" id="pjTab-${p.id}" data-page="${p.id}" aria-controls="pjPage" style="--col:${p.col};--dk:${p.dk}">${p.id === 'walks' ? icons.paw : ''}<span>${p.label}</span></button>`).join('')}</div>
+        <div class="pj-tabs" role="tablist" aria-label="Journal pages">${PAGES.map(p => `<button class="pj-rib" role="tab" id="pjTab-${p.id}" data-page="${p.id}" aria-controls="pjPage" style="--col:${p.col};--dk:${p.dk}">${p.id === 'walks' ? icons.paw : p.id === 'ranks' ? R.badge(R.of(save()).i, { cls: 'pj-rib-badge' }) : ''}<span>${p.label}</span></button>`).join('')}</div>
         <div id="pjPage" role="tabpanel"></div>
       </div></div>
       <div class="pj-sheet" id="pjSheet" hidden></div>`;
@@ -268,6 +283,7 @@
   function firstPage() {
     const seen = seenSet();
     for (const g of ['maths', 'words']) if (worlds(g).some(w => isNew(w, stateOf(w), seen))) return g;
+    if (R.LIST.some(r => rankNew(r, seen))) return 'ranks';
     const last = (save().levelStarts || []).slice(-1)[0];
     return last && last.key.includes('-english-') ? 'words' : 'maths';
   }
@@ -304,11 +320,11 @@
     const p = PAGES.find(x => x.id === id), el = $('pjPage');
     el.style.cssText = `--col:${p.col};--dk:${p.dk}`;
     el.setAttribute('aria-labelledby', 'pjTab-' + id);
-    el.innerHTML = id === 'walks' ? walksPage() : gamePage(id);
+    el.innerHTML = id === 'walks' ? walksPage() : id === 'ranks' ? ranksPage() : gamePage(id);
     const t = total();
     $('pjTotal').innerHTML = `${icons.stamp}<span>${t.n} of ${t.of} stamps</span>`;
     $('pjTotal').setAttribute('aria-label', `${t.n} of ${t.of} stamps${t.all ? `, ${t.all} with every star` : ''}`);
-    el.querySelectorAll('.pj-stamp').forEach(b => { b.onclick = () => { ui.tone(440, .06, 'sine', .07); detail([...worlds('maths'), ...worlds('words')].find(w => w.id === b.dataset.world)); }; });
+    el.querySelectorAll('.pj-stamp:not(.pj-rank)').forEach(b => { b.onclick = () => { ui.tone(440, .06, 'sine', .07); detail([...worlds('maths'), ...worlds('words')].find(w => w.id === b.dataset.world)); }; });
     const walkGo = $('pjWalkGo'); if (walkGo) walkGo.onclick = () => go(hub() ? hub().PLACES.walk.href : 'bonnies-walk.html', 'Walkies! Let’s go!');
     root.scrollTo ? root.scrollTo({ top: 0 }) : (root.scrollTop = 0);
     // a new stamp: a thunk, and it counts as seen from now on
@@ -370,6 +386,29 @@
     return base + (base.includes('?') ? '&' : '?') + 'level=' + encodeURIComponent(w.id);
   }
   function go(href, line) { if (window.goTo) goTo(href, line); else location.href = href; }
+
+  /* Ranks (1.2): the player's rank, how far to the next, and a stamp for every rank (the ones still to win pale and dashed) */
+  function ranksPage() {
+    const sv = save(), now = R.of(sv), seen = seenSet(), from = now.next ? now.at : 0;
+    const pct = now.next ? Math.round(100 * (now.earned - from) / (now.next.at - from)) : 100;
+    const line = R.nowLine(now);
+    const rows = R.LIST.map(r => ({ r, got: r.i <= now.i, nw: rankNew(r, seen) }));
+    rows.forEach(x => { if (x.nw) fresh.add('rank:' + x.r.id); });
+    const nw = rows.filter(x => x.nw).pop();
+    const who = sv.name ? `${esc(sv.name)}’s rank` : 'My rank';
+    return `${bonnieHead(nw ? R.upLine(nw.r) : line)}
+      <h2 class="pj-title">${who} <small>${esc(now.label)}</small></h2>
+      ${now.next ? `<div class="pj-rankbar" role="img" aria-label="${esc(`${now.earned - from} of ${now.next.at - from} bones to ${now.next.label}`)}"><i style="width:${Math.max(4, Math.min(100, pct))}%"></i></div>
+      <p class="pj-ranknext">${now.toNext} more ${now.toNext === 1 ? 'bone' : 'bones'} to ${esc(now.next.label)}. Spending bones never lowers a rank.</p>` : '<p class="pj-ranknext">The very top rank!</p>'}
+      <div class="pj-grid pj-ranks">${rows.map(({ r, got, nw: n }) => {
+        const k = r.i === now.i ? 'all' : got ? 'stamped' : 'none';
+        const chip = r.i === now.i ? 'Now!' : got ? 'Got it' : `${r.at} bones`;
+        const say = r.i === now.i ? 'Your rank now.' : got ? 'Stamped.' : `Not yet: at ${r.at} bones earned.`;
+        return `<div class="pj-stamp pj-rank k-${k}${n ? ' fresh' : ''}" role="img" aria-label="${esc(r.label)}. ${n ? 'New stamp! ' : ''}${say}">
+          ${n ? '<span class="pj-new" aria-hidden="true">New stamp!</span>' : ''}<span class="pj-art">${R.badge(r.i, { got, cls: 'pj-svg' })}</span>
+          <span class="pj-name" aria-hidden="true">${esc(r.label)}</span><span class="pj-chip k-${k}" aria-hidden="true">${chip}</span></div>`;
+      }).join('')}</div>`;
+  }
 
   /* Bonnie's walks: the last five weeks, Monday to Sunday, a paw print on each day with a walk */
   function walksPage() {
@@ -463,10 +502,16 @@
     const ribs = [...root.querySelectorAll('.pj-rib')];
     // (the open ribbon's own style: a headless test browser sometimes keeps a stale size, so this reads the rule itself)
     const onRule = [...document.getElementById('pj-css').sheet.cssRules].find(x => x.selectorText === '.pj-rib.on'), baseRule = [...document.getElementById('pj-css').sheet.cssRules].find(x => x.selectorText === '.pj-rib');
-    ok('three ribbons (Maths, Words, Walks): the open page is longer, notched and filled in', ribs.length === 3 && ribs.filter(b => b.getAttribute('aria-selected') === 'true' && b.classList.contains('on')).length === 1
+    ok('four ribbons (Maths, Words, Walks, Ranks): the open page is longer, notched and filled in', ribs.length === 4 && ribs.filter(b => b.getAttribute('aria-selected') === 'true' && b.classList.contains('on')).length === 1
       && parseFloat(onRule.style.minHeight) > parseFloat(baseRule.style.minHeight) && /polygon/.test(onRule.style.clipPath) && onRule.style.background !== baseRule.style.background, ribs.map(b => `${b.textContent.trim()} ${r(b).height.toFixed(0)}${b.classList.contains('on') ? ' open' : ''}`).join(', '));
     ribs[1].click(); await wait(60);
     ok('tapping a ribbon turns to that page', page === 'words' && ribs[1].getAttribute('aria-selected') === 'true' && /Meadow Words/.test($('pjPage').textContent));
+    // Ranks (1.2): the player's rank, how far to the next, and a stamp for each of the 12 ranks
+    ribs[3].click(); await wait(60);
+    const now = R.of(save()), rks = [...root.querySelectorAll('.pj-rank')];
+    ok('the Ranks page: the rank now, a stamp for every rank, the ones reached stamped and the rest still to win', page === 'ranks' && $('pjPage').textContent.includes(now.label) && rks.length === 12
+      && rks.every((c, i) => c.classList.contains(i < now.i ? 'k-stamped' : i === now.i ? 'k-all' : 'k-none')) && rks.every(c => /^(Pup|Explorer|Ranger|Legend) \d\./.test(c.getAttribute('aria-label'))), `${now.label}, ${rks.length} stamps`);
+    ok('…and tapping a rank stamp opens nothing (they are pictures, not buttons)', (rks[0].click(), $('pjSheet').hidden));
     // Bonnie, in her outfit, says something about the page
     ok('Bonnie, dressed as she is in the shop, says something about the page', !!root.querySelector('.pj-bon svg') && $('pjSay').textContent.length > 10, $('pjSay').textContent);
     // a place's own page
