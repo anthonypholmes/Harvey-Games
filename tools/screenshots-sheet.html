@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- An overview of the App Store screenshots, for checking them together (not uploaded anywhere).
+     tools/make-screenshots.sh sheet saves two pictures from it in docs/screenshots/:
+       ?view=sheet  contact-sheet.png: the six iPhone pictures, with the six iPad ones under them
+       ?view=thumbs thumbnails.png: the first three at the size the App Store shows them in search results on an iPhone -->
+<html lang="en-GB"><head><meta charset="utf-8"><title>Screenshots overview</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>
+  body { margin: 0; background: #F4EEE2; font-family: 'Fredoka', system-ui, sans-serif; color: #4A3B2C; }
+  .sheet { padding: 40px; width: 2120px; }
+  h2 { margin: 0 0 16px; font-size: 26px; font-weight: 600; }
+  .row { display: flex; gap: 20px; margin-bottom: 40px; }
+  .row img { border-radius: 14px; box-shadow: 0 6px 18px rgba(60, 40, 20, .18); }
+  .thumbs { width: 440px; padding: 24px 16px; box-sizing: border-box; background: #fff; font-family: system-ui, sans-serif; }
+  .app { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .app img { width: 56px; height: 56px; border-radius: 13px; }
+  .app b { display: block; font-size: 15px; } .app span { font-size: 13px; color: #8a8a8e; }
+  .three { display: flex; gap: 8px; } .three img { width: calc((100% - 16px) / 3); border-radius: 10px; border: 1px solid #e5e5ea; }
+  .note { margin-top: 14px; font-size: 12px; color: #8a8a8e; }
+</style></head><body>
+<script>
+const v = new URLSearchParams(location.search).get('view') || 'sheet';
+const names = ['1-clubhouse', '2-help', '3-maths', '4-words', '5-rewards', '6-unlock'];
+document.body.innerHTML = v === 'thumbs'
+  ? `<div class="thumbs"><div class="app"><img src="../icon-192.png" alt=""><div><b>Meadow Clubhouse: Maths+Words</b><span>KS1 Year 2 Learning Ages 6-8</span></div></div>
+     <div class="three">${names.slice(0, 3).map(n => `<img src="../docs/screenshots/iphone/${n}.png" alt="">`).join('')}</div>
+     <p class="note">About the size the App Store shows them in search results on an iPhone (each picture about 130 points wide).</p></div>`
+  : `<div class="sheet"><h2>iPhone (6.9-inch)</h2><div class="row">${names.map(n => `<img src="../docs/screenshots/iphone/${n}.png" width="330" alt="">`).join('')}</div>
+     <h2>iPad (13-inch)</h2><div class="row">${names.map(n => `<img src="../docs/screenshots/${n}.png" width="330" alt="">`).join('')}</div></div>`;
+</script></body></html>

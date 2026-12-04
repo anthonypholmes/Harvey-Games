@@ -1,41 +1,13 @@
 # Meadow Clubhouse: App Store listing
 
-Everything to paste into App Store Connect, in the order the site asks for it. Written 12 November 2026, and updated 17 November 2026 for 1.1 (iPhone).
+Everything to paste into App Store Connect for the first release, in the order the site asks for it. Last checked 24 November 2026.
 Text in `code` is for pasting exactly. Character limits are Apple's.
-
-## Version 1.1 (iPhone): what to change
-
-1.0 went in for the iPad only. For 1.1, on the new version's page in App Store Connect:
-
-1. **Promotional text, description, notes for the reviewer:** paste the new versions below (they replace the 1.0 text; the changes are listed under each).
-2. **What's New in This Version:** paste the text just below.
-3. **Screenshots:** add the six iPhone pictures to the "iPhone 6.9-inch Display" box (see Screenshots). Keep the iPad ones.
-4. **Version:** 1.1.
-5. **App Privacy:** check it still says Data Not Collected. Reminders are made on the device, so nothing changes.
-6. The name, subtitle, keywords, categories, age rating and in-app purchase stay as they are.
-
-**What's New in This Version (4,000)**
-
-```
-Meadow Clubhouse now plays on iPhone as well as iPad!
-
-• Every game reshaped for a phone held upright, with Bonnie's own number keys so the keyboard never gets in the way
-• Bonnie shows new players where to start, how to ask her for help, and where to spend their bones
-• A gentle weekly reminder for grown-ups, made on the device only. Change the day and time, or turn it off, in the Grown-ups area
-• Works better with VoiceOver
-• Easier to change the real-life prizes
-• Send feedback and Rate the app, in the Grown-ups area
-• A new launch screen, dark and tinted app icons, and lots of small fixes
-
-Bought the full game on iPad? It's yours on iPhone too. If it isn't unlocked, tap Restore purchase on the unlock screen.
-```
-
 
 ## Before you start
 
 1. **Apple Developer Program** approved (about £79 a year).
 2. **Small Business Program:** enrol at developer.apple.com/app-store/small-business-program as soon as the developer account is active. Apple then keeps 15% instead of 30%. It only applies from the date you are accepted, so do it before launch.
-3. **Agreements, Tax and Banking** in App Store Connect: accept the Paid Apps agreement and add bank and tax details. In-app purchases can't be tested on a real iPad or sold until this is done.
+3. **Agreements, Tax and Banking** in App Store Connect: accept the Paid Apps agreement and add bank and tax details. In-app purchases can't be tested on a real device or sold until this is done.
 4. **Two web pages live on holmeshouse.co.uk:** `privacy.html` and `support.html`. Both are live (checked 12 November 2026).
 
 ## App information
@@ -45,7 +17,7 @@ Bought the full game on iPad? It's yours on iPhone too. If it isn't unlocked, ta
 | Name (30) | `Meadow Clubhouse` |
 | Subtitle (30) | `Year 2 Maths & English (KS1)` |
 | Bundle ID | `uk.co.holmeshouse.meadow` |
-| SKU | `meadow-clubhouse-ipad` |
+| SKU | `meadow-clubhouse-ipad` (already set, and it can't be changed; it is never shown to customers) |
 | Primary language | English (U.K.) |
 | Primary category | Education |
 | Secondary category | Games, then Educational (optional) |
@@ -59,13 +31,17 @@ If "Meadow Clubhouse" is taken, use `Meadow Clubhouse: KS1 Learning`.
 
 ## Version information
 
-**Promotional text (170).** This can be changed at any time without a new review. *1.1: "Now on iPhone too!" added at the start.*
+**Version number:** `1.1`, build 8. This has to match the build uploaded from Xcode (MARKETING_VERSION 1.1, CURRENT_PROJECT_VERSION 8). Nothing has been approved yet, so the version number on the App Store Connect page can still be edited: change it from 1.0 to 1.1 before attaching the build. Customers only ever see 1.1 as the first version, which is fine.
+
+**What's New in This Version:** leave it empty. Apple doesn't ask for it on a first release.
+
+**Promotional text (170).** This can be changed at any time without a new review.
 
 ```
-Now on iPhone too! Year 2 maths and English with Bonnie the dog. Try the first level of every world for free. No adverts, no subscription, and it works offline.
+Year 2 maths and English with Bonnie the dog, on iPhone and iPad. Try the first level of every world for free. No adverts, no subscription, and it works offline.
 ```
 
-**Description (4,000)** *1.1: three lines added under MADE FOR FAMILIES (iPhone and iPad, the weekly reminder, VoiceOver), and one under FREE TO TRY.*
+**Description (4,000)**
 
 ```
 Homework without the tears. Meadow Clubhouse turns Year 2 (KS1) maths and English into a game your child will ask to play, with Bonnie the chocolate-brown dog cheering them on every step of the way.
@@ -78,19 +54,21 @@ Bonnie never tells a child they're wrong and leaves it there. She wags, she gigg
 WHY PARENTS LOVE IT
 You'll hear "just one more level" about maths. You'll see what they practised this week without having to ask. And you'll never see an advert, a subscription or a pop-up asking your child to buy something.
 
-MEADOW MATHS: 6 worlds, 38 levels
+MEADOW MATHS: 8 worlds, 52 levels
 • The Partitioning Park: tens and ones, hundreds, splitting numbers different ways
 • Number Bonds Burrow: bonds to 10 and 20, adding and taking away, fact families
 • The Stepping Stone River: number lines, midpoints, jumping in steps
 • The Array Orchard: groups, arrays and the 2, 5 and 10 times tables
 • The Sharing Pond: sharing, grouping, halves, quarters and thirds
+• Harbour Market: coins and notes, shopping and giving change
+• The Clock Tower: telling the time to 5 minutes, and how long things take
 • Captain's Cove: is Captain Croak right? True or false, spot the mistake, prove it
 
-MEADOW WORDS: 4 worlds, 20 levels
-• Phonics Forest: split digraphs and tricky sounds
+MEADOW WORDS: 4 worlds, 33 levels
+• Phonics Forest: split digraphs, tricky sounds, word endings and suffixes
 • Tricky Word Trail: the Year 2 common exception words
-• Sentence Meadow: capital letters, full stops, question marks and word order
-• Bonnie's Story Nook: short stories, rhymes and reading questions
+• Sentence Meadow: capital letters, full stops, commas, apostrophes, the four kinds of sentence and joining words
+• Bonnie's Story Nook: short stories, fact files, rhymes and reading questions, finding the evidence in the text
 
 BONNIE'S WALK
 Five quick questions a day, mixing maths and English. Nothing can be failed, so even a reluctant learner can finish with a smile. It's the gentlest daily habit you'll ever start.
@@ -117,7 +95,7 @@ SAFE AND SIMPLE
 • The purchase button is behind a check for grown-ups
 
 FREE TO TRY
-Bonnie's Walk and the first level of every world are free, so your child can find the world they love. One purchase then unlocks all 58 levels for good, on your iPhone and iPad, and works with Family Sharing.
+Bonnie's Walk and the first level of every world are free, so your child can find the world they love. One purchase then unlocks all 85 levels for good, on your iPhone and iPad, and works with Family Sharing.
 
 Come and meet Bonnie. She's been waiting by the gate.
 ```
@@ -125,7 +103,7 @@ Come and meet Bonnie. She's been waiting by the gate.
 **Keywords (100, commas, no spaces).** Words already in the name and subtitle are left out, because Apple counts those anyway.
 
 ```
-phonics,spelling,times tables,number bonds,sats,primary,age 6,age 7,homework,reading,fractions
+phonics,spelling,times tables,number bonds,sats,primary,age 6,age 7,homework,reading,fractions,money
 ```
 
 | Field | Value |
@@ -134,7 +112,6 @@ phonics,spelling,times tables,number bonds,sats,primary,age 6,age 7,homework,rea
 | Marketing URL | `https://holmeshouse.co.uk` (optional) |
 | Privacy Policy URL | `https://holmeshouse.co.uk/privacy.html` |
 | Copyright | `2026 Anthony Holmes` |
-| Version | 1.0, then 1.1 for the iPhone release |
 
 ## App Privacy (the "nutrition label")
 
@@ -161,13 +138,10 @@ The first in-app purchase has to be submitted together with the app version: on 
 
 Sign-in required: **No.**
 
-**Notes for the reviewer** *1.1: the "NEW IN 1.1" part added, and the PRIVACY line changed (Send feedback and Rate the app leave the app, behind the grown-ups check).*
+**Notes for the reviewer**
 
 ```
-Meadow Clubhouse is a Year 2 (ages 6-7) maths and English practice app.
-
-NEW IN 1.1: the app now runs on iPhone (upright only) as well as iPad. It is the same app and the same in-app purchase.
-WEEKLY REMINDERS: optional local notifications, made on the device only (no server, no push). The iOS permission request only appears after a grown-up has answered the parental gate. The reminders contain no name or progress, and can be changed or turned off in the Grown-ups area under Reminders.
+Meadow Clubhouse is a Year 2 (ages 6-7) maths and English practice app for iPhone (upright only) and iPad.
 
 FREE CONTENT: Bonnie's Walk and level 1 of every world.
 
@@ -180,43 +154,69 @@ PARENTAL GATE: the Grown-ups area and the purchase screen are behind a multiplic
 
 PLAYERS: "Switch player" on the first page adds up to 4 child profiles. They are stored only on the device.
 
+WEEKLY REMINDERS: optional local notifications, made on the device only (no server, no push). The iOS permission request only appears after a grown-up has answered the parental gate. The reminders contain no name or progress, and can be changed or turned off in the Grown-ups area under Reminders.
+
 PRIVACY: the app collects no data. It has no adverts, no analytics and no accounts. The only links out of the app are "Send feedback" (opens Mail) and "Rate the app" (opens the App Store page), both inside the Grown-ups area, behind the parental gate. Purchases use StoreKit 2 directly. Bonnie's voice is pre-recorded audio bundled with the app.
 ```
 
 ## Screenshots
 
-Six pictures are ready in `docs/screenshots/`, at the iPad 13-inch size Apple asks for (2064 × 2752). Drag them into the "iPad 13-inch Display" box in this order. The 11-inch size is filled in from these automatically.
+Three sets of six pictures, with the same headlines in the same order (the storybook redesign, December 2026). Each is a real capture of the game, with a made-up player called Sam, set in scenery drawn with the game's own drawing kit and the game's own Bonnie.
 
-| File | Caption on the picture |
-|---|---|
-| `1-clubhouse.png` | Year 2 maths and English, with Bonnie the dog cheering them on |
-| `2-help.png` | Help that teaches: Bonnie gives a clue, then shows how |
-| `3-maths-worlds.png` | 6 maths worlds, 38 levels |
-| `4-words.png` | Phonics, spelling and stories: 4 English worlds, 20 levels |
-| `5-bone-shop.png` | Earn bones, unlock gear: helmets, jetpacks, themes and real prizes (changed 18 November 2026; it was "Earn bones for hats and prizes") |
-| `6-walk.png` | A walk with Bonnie every day |
+| Box in App Store Connect | Folder | Size | Made by |
+|---|---|---|---|
+| iPhone 6.9-inch Display | `docs/screenshots/iphone/` | 1320 × 2868 | `sh tools/make-screenshots.sh iphone` |
+| iPhone 6.3-inch Display (the 6.1" or 6.3" box) | `docs/screenshots/iphone-6.3/` | 1206 × 2622 | `sh tools/make-screenshots.sh iphone63` |
+| iPad 13-inch Display | `docs/screenshots/` | 2064 × 2752 | `sh tools/make-screenshots.sh` |
 
-**iPhone (from 1.1):** six more pictures are in `docs/screenshots/iphone/`, at the iPhone 6.9-inch size (1320 × 2868), with the same captions and the game at phone width. Drag them into the "iPhone 6.9-inch Display" box in the same order. The smaller iPhone sizes are filled in from these automatically. `sh tools/make-screenshots.sh iphone` makes them again. Bonnie's Walk picks its questions at random, so the walk picture can come out different each time: run it again if it looks too like the Words picture.
+`sh tools/make-screenshots.sh all` makes all three sets. If App Store Connect asks for the 6.1" or 6.3" box as well, drag the 6.3-inch set into it. Any other smaller iPhone and iPad sizes are filled in automatically.
 
-They are made from the real game pages by `sh tools/make-screenshots.sh`, with a made-up player called Sam. Run it again after any change to how the game looks. Don't take screenshots in the Xcode simulator: it shows every emoji as a "?" box.
+| File | Headline | Supporting line | Game screen |
+|---|---|---|---|
+| `1-clubhouse.png` | Maths and English, Made Fun | Year 2 learning adventures with Bonnie by their side | The Clubhouse |
+| `2-help.png` | Help When They Need It | Gentle clues, guided steps and encouragement | A Number Bonds question after asking Bonnie twice |
+| `3-maths.png` | Little Steps, Big Progress | Practise number bonds, multiplication, money and time | The whole Maths map and a Clock Tower question |
+| `4-words.png` | Stories, Spelling and Sentences | Explore phonics, reading and word-building adventures | The whole Words map and a Story Nook question |
+| `5-rewards.png` | Play, Explore and Collect | Dress up Bonnie, earn bones and discover treasures | The Bone Shop, with Bonnie's treasures beside it |
+| `6-unlock.png` | One Unlock. No Subscription. | Try it free. Unlock the full adventure for £3.99 | Number Bonds Burrow: level 1 free, the rest "Full game" |
+
+How they are made, in two steps:
+
+1. `node tools/store-captures.mjs` (and `node tools/store-captures.mjs --ipad`) photographs the game screens as the app shows them, in `docs/screenshots/captures/` (iPhone 6.9-inch) and `docs/screenshots/captures/ipad/`. Run these again after any change to how the game looks. The questions are picked at random, so a new capture can show a different sum.
+2. `sh tools/make-screenshots.sh …` lays the captures into the pictures, from `tools/screenshots.html`. The headlines, and where each screen and drawing goes, are in the `SHOTS` list at the top of that page.
+
+`sh tools/make-screenshots.sh sheet` makes `docs/screenshots/contact-sheet.png` (all twelve iPhone and iPad pictures together) and `docs/screenshots/thumbnails.png` (the first three at the size they show in search results), for checking. These two are not uploaded.
+
+The £3.99 in picture 6 matches the UK App Store (checked 3 December 2026: "Full Game £3.99"). If the price changes, change it in `tools/screenshots.html` and make the pictures again.
+
+The previous screenshots (November 2026) are kept in `docs/screenshots/previous-2026-11/`, in case they are wanted back.
+
+Don't take screenshots in the Xcode simulator: it shows every emoji as a "?" box.
 
 For the in-app purchase's review screenshot, use `docs/screenshots/iap-unlock.png`: the "Unlock the full game" screen with the £3.99 button. `sh tools/make-screenshots.sh unlock` makes it again (the page is `tools/unlock-shot.html`). Only Apple's reviewer sees it; it is not shown in the App Store.
 
 ## Header and search results pictures (optional, iOS 27 and later)
 
-App Store Connect has two newer picture boxes under "Header and Search Results". Both are optional: without them the App Store shows the screenshots, as before.
+App Store Connect has two newer picture boxes under "Header and Search Results". Both are optional: without them the App Store shows the screenshots.
 
 | Box | File | Size |
 |---|---|---|
 | Product page header | `docs/screenshots/store-header.png` | 3840 × 1646 |
 | Search results | `docs/screenshots/store-search.png` | 3840 × 2560 |
 
-Both are drawn with the game's own Bonnie by `sh tools/make-store-art.sh` (the page is `tools/store-art.html`). Apple's rules for them: no prices, web addresses or awards, a short phrase at most, and suitable for a 4+ rating. Apple may trim the edges, so use the Preview button in App Store Connect to check Bonnie and the words aren't cut off or covered.
+Both are drawn with the game's own Bonnie by `sh tools/make-store-art.sh` (the page is `tools/store-art.html`).
+
+**Storybook version, for A/B testing (December 2026).** A second pair in the same style as the redesigned screenshots: the Meadow Maths places (Clock Tower, Number Bonds Burrow, the orchard) on the left, the Meadow Words places (Story Nook, Sentence Meadow, Phonics Forest) on the right, and Bonnie where the two trails meet. Drawn with the game's own drawing kit by `sh tools/make-store-art.sh storybook` (the page is `tools/store-art-storybook.html`). The header has no words. The search picture says "Maths and English, Made Fun" and "Year 2 learning adventures with Bonnie", with no price.
+
+| Box | Original (A) | Storybook (B) |
+|---|---|---|
+| Product page header | `docs/screenshots/store-header.png` | `docs/screenshots/store-header-storybook.png` |
+| Search results | `docs/screenshots/store-search.png` | `docs/screenshots/store-search-storybook.png` | Apple's rules for them: no prices, web addresses or awards, a short phrase at most, and suitable for a 4+ rating. Apple may trim the edges, so use the Preview button in App Store Connect to check Bonnie and the words aren't cut off or covered.
 
 ## Kids category rules to keep true
 
 - No adverts and no third-party analytics. (True.)
-- No links out of the app, and purchases only behind a parental gate. (True: the sum check. Send feedback and Rate the app, added in 1.1, are behind it too.)
+- No links out of the app, and purchases only behind a parental gate. (True: the sum check guards the purchase screen, Send feedback and Rate the app.)
 - A privacy policy URL is required. (Above.)
 - Don't describe the app as "for kids" in the name or subtitle in ways the Made for Kids setting already covers. Words like "Year 2" and "KS1" are fine.
 

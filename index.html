@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="js/first-paint.js"></script><!-- the background at once, then a fade: no blank flash between pages -->
+<script src="js/meadow-look.js"></script><!-- the meadow look: its on/off switch and where its places link -->
 <title>Meadow Clubhouse</title>
 <!-- Install as an app (PWA): works offline from the home screen -->
 <link rel="manifest" href="manifest.json">
@@ -175,6 +176,9 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .player-btn.now{border-color:var(--leaf);box-shadow:0 5px 0 var(--leaf-dark)}
 .player-btn small{font-size:1rem;font-weight:600;color:var(--ink-soft);white-space:nowrap}
 .player-btn.add{justify-content:center;border-style:dashed;font-size:1.25rem}
+.player-btn .bone-i{width:1.5em;height:.9em;vertical-align:-.08em;overflow:visible}
+.ic-paw,.ic-plus{width:1.1em;height:1.1em;vertical-align:-.15em;flex:none}
+.player-btn.add{gap:8px}
 .name-msg{margin:0;min-height:1.3em;color:var(--berry);font-weight:600}
 .name-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
 .shop-link{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit;cursor:pointer}
@@ -233,17 +237,17 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .a2hs .x:active{background:var(--line)}
 @media (max-width:560px){.a2hs{flex-wrap:wrap}.a2hs .txt{flex-basis:calc(100% - 130px)}.a2hs .install{width:100%;order:3}}
 
-/* ---------- Meadow & critters ---------- */
+/* (24 November 2026) The theme's decorations (clouds, snow, stars, embers, bubbles, the strip of meadow along the
+   bottom) belong to the question screens, where they sit behind everything (#app is the layer above them). The
+   illustrated screens (Clubhouse, maps, level maps, shop, grown-ups) draw each theme into their own picture, so there
+   the decorations are off and can never lie over a sign, a button or Bonnie's words. */
+body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.pl-on::before,body.pl-on::after,body.ps-on::before,body.ps-on::after,body.gu-page::before,body.gu-page::after{display:none!important}
+/* ---------- Meadow ---------- */
 .meadow{position:fixed;left:0;right:0;bottom:0;height:90px;z-index:1;pointer-events:none;
   background:radial-gradient(14px 10px at 8% 30%,#F7D96B 40%,transparent 42%),radial-gradient(12px 9px at 27% 45%,#fff 40%,transparent 42%),
    radial-gradient(14px 10px at 61% 35%,#F08A4B 40%,transparent 42%),radial-gradient(12px 9px at 83% 40%,#fff 40%,transparent 42%),
    radial-gradient(14px 10px at 94% 25%,#F7D96B 40%,transparent 42%),linear-gradient(180deg,transparent 0 20%,#9CCB7C 20% 100%);
   border-top-left-radius:50% 30px;border-top-right-radius:50% 30px}
-.butterfly{position:fixed;z-index:1;font-size:1.8rem;pointer-events:none;animation:flutter 18s linear infinite}
-.butterfly span{display:inline-block;animation:flap .35s ease-in-out infinite alternate}
-.frog{position:fixed;bottom:32px;left:-60px;z-index:3;font-size:2.4rem;cursor:pointer;animation:frogTrip 26s linear infinite}
-.frog span{display:inline-block;animation:hopY 1.3s ease-in-out infinite}
-.frog.boing span{animation:bigHop .7s}
 .heart{position:fixed;pointer-events:none;z-index:60;font-size:1.6rem;animation:floatUp 1.2s ease-out forwards}
 
 @keyframes bump{50%{transform:scale(1.25)}}
@@ -257,11 +261,6 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 @media (prefers-reduced-motion:reduce){.bonnie.bonnie-spin{animation:none}}
 @keyframes giggle{0%,100%{transform:rotate(0)}10%,50%{transform:rotate(-10deg) scale(1.05)}30%,70%{transform:rotate(10deg) scale(1.05)}}
 @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-90px) scale(1.2)}}
-@keyframes flutter{0%{transform:translate(-10vw,60vh)}25%{transform:translate(30vw,20vh)}50%{transform:translate(60vw,45vh)}75%{transform:translate(85vw,10vh)}100%{transform:translate(110vw,40vh)}}
-@keyframes flap{to{transform:scaleX(.55)}}
-@keyframes frogTrip{0%{left:-60px}100%{left:calc(100vw + 60px)}}
-@keyframes hopY{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
-@keyframes bigHop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-70px) rotate(-20deg)}}
 @media (max-width:560px){
   .welcome{flex-direction:column;text-align:center}
   .bonnie{width:96px;height:96px}
@@ -307,15 +306,11 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .butterfly,.frog{display:none}
 }
 </style>
 </head>
 <body data-theme="day">
 <div class="meadow" aria-hidden="true"></div>
-<div class="butterfly" style="animation-delay:-2s" aria-hidden="true"><span>🦋</span></div>
-<div class="butterfly" style="animation-delay:-11s;animation-duration:24s" aria-hidden="true"><span>🐝</span></div>
-<div class="frog" id="frog" aria-hidden="true"><span>🐸</span></div>
 
 <div class="wrap">
   <div class="top">
@@ -358,7 +353,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
     <input id="nameIn" maxlength="16" autocapitalize="words" spellcheck="false" placeholder="Type your name">
     <p class="name-msg" id="nameMsg" aria-live="polite"></p>
     <div class="name-btns">
-      <button class="play-btn" type="submit">🐾 Let’s play!</button>
+      <button class="play-btn" type="submit"><svg class="ic-paw" viewBox="-12 -12 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="0" cy="5" rx="6" ry="5"/><circle cx="-7" cy="-2" r="2.6"/><circle cx="-2.6" cy="-7" r="2.6"/><circle cx="2.6" cy="-7" r="2.6"/><circle cx="7" cy="-2" r="2.6"/></svg> Let’s play!</button>
       <button class="btn" type="button" id="nameCancel" hidden>Cancel</button>
     </div>
   </form>
@@ -377,7 +372,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
     <button class="btn" id="soundBtn">🔊 Sound: on</button>
     <button class="btn" id="changeName">✏️ Change name</button>
     <button class="btn" id="switchPlayer" hidden>👥 Switch player</button>
-    <a class="btn" id="grownUps" href="meadow-maths.html#grownups" title="Settings, prizes and progress (with a sum to check you're a grown-up)">🔒 Grown&#8209;ups</a>
+    <a class="btn" id="grownUps" href="grown-ups.html?from=club" title="Settings, prizes and progress (with a sum to check you're a grown-up)">🔒 Grown&#8209;ups</a>
   </div>
   <p class="note">Spend your bones on gear, themes and real prizes in Bonnie's Bone Shop.</p>
 </div>
@@ -398,6 +393,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 <script src="worlds/y2-maths-arrays.js"></script>
 <script src="worlds/y2-maths-sharing.js"></script>
 <script src="worlds/y2-maths-sharing-fractions.js"></script>
+<script src="worlds/y2-maths-money.js"></script>
+<script src="worlds/y2-maths-time.js"></script>
 <script src="worlds/y2-maths-captains-cove.js"></script>
 <script>
 /* =========================================================
@@ -472,6 +469,7 @@ function render() {
   // no name yet (or changing it): show the name card instead of the games
   const naming = !S.hasName || editingName, picking = pickingPlayer && !naming;
   const asking = naming || picking; // a card is showing instead of the games
+  if (naming && document.getElementById('nameCard').hidden) document.getElementById('nameMsg').textContent = ''; // a fresh card: no warning left from the last time
   document.getElementById('nameCard').hidden = !naming;
   document.getElementById('playerCard').hidden = !picking;
   document.getElementById('switchPlayer').hidden = asking || !Meadow.players.on();
@@ -540,13 +538,15 @@ const LINES = {
   who: "Woof! Who's playing today?",
   newName: 'Ooh, a new name? Type it in the box!',
   hello: 'Hi {N}! Welcome to your Meadow Clubhouse! Pick a game to play.',
-  greetBones: ['Welcome back, {N}! Look at all the bones in your bowl! Which game shall we play?', "Woof! Hi {N}! Pick a game and let's earn more bones!"],
-  shop: "Let's go shopping!",
-  walk: "Walkies! Let's go!",
-  greetStart: ['Hello {N}! Welcome to the Meadow Clubhouse! Pick a game to start earning bones.', 'Woof! Hi {N}! Shall we play some maths or some words today?'],
+  greetBones: ['Welcome back, {N}! Look at all the bones in your bowl! Which game shall we play?', "Woof! Hi {N}! Pick a game and let's earn more bones!",
+    'Hi {N}! Where shall we explore today?', "Woof! I've been waiting for you, {N}!"],
+  shop: ["Let's go shopping!", "Let's go and see my shop!"],
+  walk: ["Walkies! Let's go!", 'Ooh, a walk! Come on!'],
+  greetStart: ['Hello {N}! Welcome to the Meadow Clubhouse! Pick a game to start earning bones.', 'Woof! Hi {N}! Shall we play some maths or some words today?',
+    'Hi {N}! Where shall we explore today?', "Woof! I've been waiting for you, {N}!"],
 };
 function clubhouseLines() {
-  return [LINES.askName, LINES.who, LINES.newName, LINES.hello, LINES.shop, LINES.walk, ...LINES.greetBones, ...LINES.greetStart, ...TICKLES,
+  return [LINES.askName, LINES.who, LINES.newName, LINES.hello, ...LINES.shop, ...LINES.walk, ...LINES.greetBones, ...LINES.greetStart, ...TICKLES,
     ...CONFIG.GAMES.filter(g => g.href && !g.soon).map(g => `Let's play ${g.name}!`)].map(fmtN);
 }
 const TICKLES = [...Meadow.LINES.tickles, ...Meadow.LINES.tickleEgg]; // the same tickle lines as the games
@@ -562,7 +562,7 @@ function openNameCard() {
 document.getElementById('nameCard').addEventListener('submit', e => {
   e.preventDefault();
   const v = document.getElementById('nameIn').value.trim().replace(/\s+/g, ' ').slice(0, 16);
-  if (!v) { document.getElementById('nameMsg').textContent = 'Type your name first! 🐾'; document.getElementById('nameIn').focus(); return; }
+  if (!v) { document.getElementById('nameMsg').textContent = 'Type your name first!'; document.getElementById('nameIn').focus(); return; }
   saveName(v); editingName = false; render(); coinUp();
   const t = fmtN(LINES.hello);
   document.getElementById('say').textContent = t; say(t);
@@ -580,8 +580,8 @@ const otherPlayers = () => Meadow.players.list().filter(p => !p.current && p.nam
 function renderPlayers() {
   const list = Meadow.players.list().filter(p => p.name);
   document.getElementById('playerList').innerHTML = list.map(p =>
-    `<button class="player-btn ${p.current ? 'now' : ''}" type="button" data-player="${esc(p.id)}"><span>${esc(p.name)}</span><small>🦴 ${p.bones}</small></button>`).join('') +
-    (list.length < Meadow.players.MAX ? '<button class="player-btn add" type="button" data-player="new">➕ New player</button>' : '');
+    `<button class="player-btn ${p.current ? 'now' : ''}" type="button" data-player="${esc(p.id)}"><span>${esc(p.name)}</span><small>${Meadow.ui.boneSVG()} ${p.bones}<span class="sr"> bones</span></small></button>`).join('') +
+    (list.length < Meadow.players.MAX ? '<button class="player-btn add" type="button" data-player="new"><svg class="ic-plus" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -8 V8 M-8 0 H8" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg> New player</button>' : '');
 }
 function playerPicked() {
   pickingPlayer = false; try { sessionStorage.setItem(PICKED_KEY, '1'); } catch (e) {}
@@ -596,7 +596,7 @@ document.getElementById('playerList').addEventListener('click', e => {
 document.getElementById('playerCancel').addEventListener('click', playerPicked);
 document.getElementById('switchPlayer').addEventListener('click', () => { pickingPlayer = true; render(); say(greet()); });
 document.getElementById('changeName').addEventListener('click', openNameCard);
-document.querySelectorAll('[data-shop]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goTo(a.getAttribute('href'), LINES.shop); }));
+document.querySelectorAll('[data-shop]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goTo(a.getAttribute('href'), rand(LINES.shop)); }));
 
 if (!window.__VOICE_LINES_ONLY__) {
 BonnieVoice.load();
@@ -604,8 +604,16 @@ if (Meadow.players.on() && S.hasName && otherPlayers().length) { try { pickingPl
 render();
 const firstLine = greet();
 if (!S.hasName) setTimeout(() => document.getElementById('nameIn').focus(), 100);
-// Browsers only allow speech after the first tap, so Bonnie says hello then (unless the tap was on Bonnie or a game).
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#bonnie, a.cab, [data-shop], #soundBtn, #nameCard, #playerCard, #switchPlayer, #changeName, #grownUps')) say(document.getElementById('say').textContent); }, { once: true });
+// Browsers only allow speech after the first tap, so Bonnie says hello then: once each time the app is opened (not every
+// time the Clubhouse is come back to), and only when the tap was on the meadow itself, not on something that has its own
+// words or opens something (the journal, a game, a menu). (24 November 2026: a tap on the clubhouse door said the hello,
+// then the journal talked over it; coming back from a game said it all again.)
+const GREETED_KEY = 'meadow-club-greeted';
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('button, a, input, label, select, textarea, [role="button"], #nameCard, #playerCard, #pj')) return;
+  try { if (sessionStorage.getItem(GREETED_KEY)) return; sessionStorage.setItem(GREETED_KEY, '1'); } catch (x) {}
+  say(document.getElementById('say').textContent);
+}, { once: true });
 document.getElementById('bonnie').addEventListener('click', e => {
   const b = e.currentTarget, egg = Meadow.ui.tickleEgg(); // lots of quick tickles: the Easter egg
   const cls = egg ? 'bonnie-spin' : 'giggle'; b.classList.remove('giggle', 'bonnie-spin'); void b.offsetWidth; b.classList.add(cls);
@@ -613,11 +621,7 @@ document.getElementById('bonnie').addEventListener('click', e => {
   else { giggle(); hearts(b); }
   const t = rand(egg ? Meadow.LINES.tickleEgg : Meadow.LINES.tickles).replace('{N}', S.childName); document.getElementById('say').textContent = t; say(t, 1.4);
 });
-document.getElementById('frog').addEventListener('click', e => {
-  const f = e.currentTarget; f.classList.remove('boing'); void f.offsetWidth; f.classList.add('boing');
-  tone(180, .08, 'sawtooth', .08); tone(160, .12, 'sawtooth', .08, .1); hearts(f, '💚', 2);
-});
-document.getElementById('walkBtn').addEventListener('click', e => { e.preventDefault(); goTo('bonnies-walk.html', LINES.walk); });
+document.getElementById('walkBtn').addEventListener('click', e => { e.preventDefault(); goTo('bonnies-walk.html', rand(LINES.walk)); });
 document.getElementById('soundBtn').addEventListener('click', () => {
   soundOn = !soundOn; Meadow.save.mutate(s => { s.clubSound = soundOn; });
   if (!soundOn) BonnieVoice.hush();
@@ -628,5 +632,7 @@ window.addEventListener('storage', e => { if (e.key === Meadow.save.key || e.key
 window.addEventListener('pageshow', e => { if (e.persisted) { render(); greet(); } });
 }
 </script>
+<!-- the meadow look (see js/meadow-look.js) -->
+<script src="js/proto-map-art.js"></script><script src="js/proto-hub-art.js"></script><script src="js/proto-hub.js"></script><script src="js/proto-journal.js"></script>
 </body>
 </html>

@@ -145,11 +145,12 @@ const LINES = {
   praise: ['Pawsome, {N}!', 'Woof! Brilliant!', 'Tail-waggingly good!', 'Super job, {N}!', 'Bone-tastic!', 'Wow! Clever clogs!'],
   watched: 'Well done for watching and learning, {N}!',
   oops: ['Nearly! Have another sniff.', 'Ooh, so close! Try again.', "That's okay — mistakes help our brains grow!", 'Not quite. You can do it, {N}!'],
-  tickles: ['Hee hee! That tickles!', 'Ha ha! Stop it, {N}!', 'Ooh, my ears are ticklish!', 'Hehe! Do it again!', 'Woof! Not my tummy!',
-    'Ha ha! You found my ticklish spot!', 'Ooh, that makes my tail wag!', 'Hee hee! My paws have gone all wiggly!', 'Woof woof! Again, again!',
-    'Ha ha! My whiskers are wobbling!', 'Hee hee! Who taught you to tickle like that?'],
-  // the Easter egg: tickle her lots of times quickly and she does a spinning jump
-  tickleEgg: ['Okay, okay, you win! Watch my super spin!', "So many tickles! Time for a happy dance!", "Woof! You're the tickle champion, {N}!"],
+  // tapping Bonnie: a friendly hello (changed 23 November 2026 from tickling lines, some of which read badly to grown-ups)
+  tickles: ['Woof! Hello, {N}!', 'Boop! You found my nose!', 'High paw, {N}!', 'My ears went all flippy-floppy!', 'Woof! Is it snack time yet?',
+    'Ooh, are we playing a game?', 'Sniff sniff… I smell a clever explorer!', 'Woof! I was just thinking about bones!', 'You make me so happy, {N}!',
+    'Ooh, that makes my tail wag!', 'Hee hee! My paws have gone all wiggly!', 'Ha ha! My whiskers are wobbling!'],
+  // the Easter egg: tap her lots of times quickly and she does a spinning jump
+  tickleEgg: ['Okay, okay! Watch my super spin!', 'So much fun! Time for a happy dance!', "Woof! You're my best buddy, {N}!"],
   finish: { 3: "WOW, {N}! Three stars! You're a superstar!", 2: 'Brilliant work, {N}! Two shiny stars!', 1: 'You did it, {N}! Every try makes you stronger!' },
   already3: 'You already have 3 stars here: great practice!',
   stillBest: { 1: 'Your best here is still 1 star. Great practice!', 2: 'Your best here is still 2 stars. Great practice!' },
@@ -167,10 +168,12 @@ const LINES = {
   paid: 'This level is in the full game. Go and get a grown-up!',
   fullGame: 'Woof! Every world is open now! Thank you!',
   shownAll: "I've shown you the answer, {N}! Now you have a go. 🐾",
-  shopWelcome: 'Welcome to my shop, {N}! Bones from Meadow Maths and Meadow Words all go in the same bone bowl.',
-  hatOn: 'Do I look smart?',
-  hatOff: 'Ahh, that feels breezy!',
-  theme: "Ooh, it's beautiful! Thank you, {N}!",
+  shopWelcome: 'Welcome to my shop, {N}! Bones from Meadow Maths and Meadow Words all go in the same bone bowl.', // until something is bought
+  shopBack: ['Welcome back to my shop, {N}!', 'Ooh, what shall we look at today?', 'Hello again, {N}! Have a look around.'],
+  // the shop's lines come in lists, so a child trying things on doesn't hear the same words every time
+  hatOn: ['Do I look smart?', 'How do I look?', 'Ooh, I like this one!', 'Ta-da! What do you think?', 'Is this me, {N}?', 'Very fancy!'],
+  hatOff: ['Ahh, that feels breezy!', 'Back to plain old me!', "Ahh, that's comfy too!"],
+  theme: ["Ooh, it's beautiful! Thank you, {N}!", 'Wow, my room looks amazing!', 'I love it in here, {N}!'],
   grownUp: 'Go and get a grown-up! They hold the button to say yes.',
   prize: 'Hooray, {N}! Go and tell your grown-up what you unlocked!',
   testVoice: 'Hello {N}! I am Bonnie. Shall we play together?',
@@ -251,6 +254,8 @@ const int = (v, lo = 0, hi = Infinity) => Math.min(hi, Math.max(lo, Math.floor(+
 let KEY = DEFAULT_KEY;
 let S = null; // the save, always re-read before a change
 
+// Bonnie's Treasure Chest: the 6 treasures a dig can find (stable ids, saved in s.treasures; see keepTreasure)
+const TREASURE_IDS = ['golden-bone', 'lost-ball', 'teddy-bear', 'shiny-jewel', 'gold-coin', 'tiny-crown'];
 function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
 function blankSave() {
   return {
@@ -300,6 +305,8 @@ function normalise(raw) {
   if (isObj(wk.days)) Object.entries(wk.days).forEach(([k, v]) => { v = int(v, 0, 999); if (DAY_RE.test(k) && v) wdays[k] = v; });
   s.walks = { days: wdays, last: typeof wk.last === 'string' && DAY_RE.test(wk.last) ? wk.last : null, streak: int(wk.streak, 0, 9999),
     topic: typeof wk.topic === 'string' ? wk.topic : null };
+  // Bonnie's Treasure Chest: { id: how many found }, known ids only (an old save or backup without it has an empty chest)
+  s.treasures = Object.fromEntries(Object.entries(isObj(s.treasures) ? s.treasures : {}).map(([k, v]) => [k, int(v, 0, 9999)]).filter(([k, v]) => TREASURE_IDS.includes(k) && v > 0));
   s.tips = Object.fromEntries(Object.entries(isObj(s.tips) ? s.tips : {}).filter(([k, v]) => TIP_IDS.includes(k) && v === true));
   const st = isObj(s.settings) ? s.settings : {};
   s.settings = { ...st, unlockAll: isObj(st.unlockAll) ? st.unlockAll : {},
@@ -763,7 +770,6 @@ const sfx = {
   coin: () => { tone(988, .07, 'square', .07); tone(1319, .14, 'square', .07, 0, .06); },
   fanfare: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .16, 0, i * .12)),
   giggle: () => [800, 1000, 850, 1100, 900].forEach((f, i) => tone(f, .07, 'sine', .12, 120, i * .08)),
-  ribbit: () => { tone(180, .08, 'sawtooth', .08, 60); tone(160, .12, 'sawtooth', .08, 80, .1); },
   streak: () => [659, 880, 1175, 1568].forEach((f, i) => tone(f, .12, 'square', .07, 0, i * .06)),
   woof: () => { tone(260, .07, 'sawtooth', .05, -70); tone(280, .07, 'sawtooth', .05, -80, .2); },
 };
@@ -829,6 +835,13 @@ function faceSVG(id) {
 }
 /* One drawing of Bonnie for every game.
    look: leave out for what she is wearing, 'none' for nothing, or one item id (a shop picture). */
+/* The bone: the game's money, drawn the same everywhere it is counted (the top bars, the Bone Shop, the level and walk
+   totals, the grown-ups area). js/proto-map-art.js draws its bones with this too. 42 × 24 around 0,0. */
+const BONE_D = 'M-8.1 -4.5 H8.1 A6.5 6.5 0 1 1 18 0 A6.5 6.5 0 1 1 8.1 4.5 H-8.1 A6.5 6.5 0 1 1 -18 0 A6.5 6.5 0 1 1 -8.1 -4.5 Z';
+function bonePath(fill = '#FFF6E2', stroke = '#C9A777') {
+  return `<path d="${BONE_D}" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/><path d="M-7 -1.6 H7" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>`;
+}
+const boneSVG = () => `<svg class="bone-i" viewBox="-22 -14 44 28" aria-hidden="true">${bonePath()}</svg>`;
 function bonnieSVG(look) {
   let hat, face, neck;
   if (look === undefined) ({ hat, face, neck } = S || {});
@@ -903,7 +916,7 @@ function addBones(n, fromEl, label, also) {
       setTimeout(() => { b.style.transform = `translate(${t.left - r.left - r.width / 2 + 20}px, ${t.top - r.top - r.height / 2}px) scale(.6) rotate(360deg)`; b.style.opacity = '.3'; }, 30 + i * 70);
       setTimeout(() => { b.remove(); animate(chip, 'bump', 450); sfx.coin(); }, 850 + i * 70);
     }
-    const f = document.createElement('div'); f.className = 'float-plus'; f.textContent = `+${n} 🦴${label ? ' ' + label : ''}`;
+    const f = document.createElement('div'); f.className = 'float-plus'; f.innerHTML = `+${n} ${boneSVG()}${label ? ' ' + esc(label) : ''}`;
     f.style.left = (r.left + r.width / 2 - 30) + 'px'; f.style.top = (r.top - 10) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1100);
   } else { animate(chip, 'bump', 450); sfx.coin(); }
 }
@@ -1009,6 +1022,12 @@ function wireHold(root, onDone) {
 /* =========================================================
    HOME (pick a world) and WORLD MAP (pick a level)
    ========================================================= */
+/* The shop's hello: the bone bowl explained until something has been bought, then a shorter one (the same all visit) */
+let shopHi = null;
+function shopHello() {
+  const s = S || load(), fresh = !s.redeemed.length && !s.owned.hats.length && s.owned.themes.length < 2 && s.owned.coats.length < 2;
+  return fresh ? LINES.shopWelcome : (shopHi = shopHi || rand(LINES.shopBack));
+}
 function shopTip() {
   setTimeout(() => { if (!G && tipAt('shop', $('#shopBtn'))) whenQuiet(() => { if (!G) say(LINES.tipShop); }); }, 400);
 }
@@ -1045,7 +1064,7 @@ function homeScreen() {
   hb.onclick = () => { const t = tickle(hb); $('#homeSay').textContent = t; say(t, { pitch: 1.4 }); };
   $$('.world-card').forEach(b => b.onclick = () => { sfx.pop(); worldScreen(b.dataset.w); });
   $('#goShop').onclick = () => shopScreen({ welcome: true });
-  $('#goParent').onclick = () => { parentFromClub = false; parentGate(); };
+  $('#goParent').onclick = () => openGrownUps();
   setTimeout(() => say(greet), 250);
 }
 
@@ -1254,9 +1273,9 @@ function correct(el, opts = {}) {
   const praise = opts.praise != null ? fmt(opts.praise) : wasHelped ? fmt(LINES.watched) : fmt(rand(G.w.praise || LINES.praise));
   bubble(esc(praise), false);
   say((opts.sayFirst ? opts.sayFirst + '! ' : '') + praise);
-  if (opts.auto !== false) { // move on once Bonnie has finished her well-done (and at least 1.6s)
+  if (opts.auto !== false) { // move on once Bonnie has finished her well-done (and at least 1.6s, or opts.hold: a dig's treasure stays a little longer)
     const round = G, i = G.i, t0 = Date.now();
-    whenQuiet(() => setTimeout(() => { if (G === round && G.i === i) next(); }, Math.max(500, 1600 - (Date.now() - t0))));
+    whenQuiet(() => setTimeout(() => { if (G === round && G.i === i) next(); }, Math.max(500, (opts.hold || 1600) - (Date.now() - t0))));
   }
   return true;
 }
@@ -1301,7 +1320,7 @@ function finishLevel() {
     <div class="stars-big" aria-label="${plural(stars, 'star')}">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : 'off'}" style="animation-delay:${.2 + i * .25}s">${i < stars ? '⭐' : '☆'}</span>`).join('')}</div>
     <p>${esc(msg)}</p>
     ${extra ? `<p class="kind">${esc(extra)}</p>` : ''}
-    <p class="earned"><b>🦴 ${total} bones</b> earned this level!</p>
+    <p class="earned"><b>${boneSVG()} ${total} bones</b> earned this level!</p>
     <p class="note">${parts.join(' · ')}</p>
     <div class="btns">
       ${hasNext ? '<button class="btn green" data-a="next">Next level →</button>' : ''}
@@ -1400,7 +1419,12 @@ const DIG = {
   intro: ["Sniff sniff! I can smell treasure, {N}! Which mound should I dig?", "Ooh, wait! Something's buried here! Let's go off the path!", "Woof! A secret dig spot! Help me pick the right mound, {N}!"],
   ask: 'Dig the mound with the answer!',
   rhymeAsk: w => `Which mound rhymes with ${w}?`,
-  treasure: [['🦴', 'a golden bone'], ['🎾', 'my lost ball'], ['🧸', 'a teddy bear'], ['💎', 'a shiny jewel'], ['🪙', 'a gold coin'], ['👑', 'a tiny crown']],
+  // [emoji (the plain look), what Bonnie calls it, its treasure id (Bonnie's Treasure Chest: never change an id), its name on the chest]
+  treasure: [['🦴', 'a golden bone', 'golden-bone', 'Golden bone'], ['🎾', 'my lost ball', 'lost-ball', 'Lost ball'], ['🧸', 'a teddy bear', 'teddy-bear', 'Teddy bear'],
+    ['💎', 'a shiny jewel', 'shiny-jewel', 'Shiny jewel'], ['🪙', 'a gold coin', 'gold-coin', 'Gold coin'], ['👑', 'a tiny crown', 'tiny-crown', 'Tiny crown']],
+  // said after "We found …!": a first find, or one already in the chest
+  newFind: 'It’s new! I’ll put it in my treasure chest!',
+  again: 'Another one for my treasure chest!',
   junk: [['🧦', 'an old sock'], ['🥾', 'a muddy boot'], ['🪱', 'a wiggly worm'], ['🍂', 'some soggy leaves']],
   found: name => `We found ${name}! Brilliant digging, {N}!`,
   oops: name => `Ha! Just ${name}!`,
@@ -1441,7 +1465,7 @@ function playDig(q) {
     <p class="dig-q">${q.text}</p>
     <div class="dig-field">${q.opts.map((v, i) => `<button class="mound" type="button" data-i="${i}" aria-label="Dig here: ${esc(String(v))}">
       <span class="heap" aria-hidden="true"></span><span class="find" aria-hidden="true"></span><span class="stake">${esc(String(v))}</span></button>`).join('')}</div>
-    <p class="dig-tip">Tap a mound to dig!</p>
+    <p class="dig-tip" role="status">Tap a mound to dig!</p>
   </div>`;
   const mounds = $$('.mound', area), rightAt = q.opts.indexOf(q.answer);
   function dig(m, right) {
@@ -1459,7 +1483,19 @@ function playDig(q) {
   mounds.forEach((m, i) => { m.onclick = () => {
     if (isBusy() || m.disabled) return;
     const right = i === rightAt, item = dig(m, right);
-    if (right) { mounds.forEach(x => x.classList.remove('glow')); correct(m, { praise: DIG.found(item[1]) }); }
+    if (right) {
+      mounds.forEach(x => x.classList.remove('glow'));
+      const find = keepTreasure(item[2]), extra = find.first ? DIG.newFind : DIG.again;
+      // the discovery: in the dig's own tip line, so it never covers anything or holds up the walk
+      const tip = $('.dig-tip', area), t = TREASURES.find(x => x.id === find.id);
+      if (tip && t) { tip.classList.add('found', find.first ? 'new' : 'again');
+        tip.innerHTML = find.first ? `<b>New treasure!</b> ${esc(t.name)} is in Bonnie's chest. <span class="dig-tally">${find.found} of ${TREASURES.length} found</span>`
+          : `<b>${esc(t.name)} again!</b> That's ${find.count} in Bonnie's chest.`;
+        try { tip.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } catch (e) {} }
+      // the chest line joins the praise only where Bonnie can say all of it (in the app, a line with an unrecorded
+      // sentence would be silent, and the found line is recorded): the discovery card shows it either way
+      correct(m, { praise: DIG.found(item[1]) + (canSayAll(extra) ? ' ' + extra : ''), hold: 3200 });
+    }
     else wrong(null, { lead: DIG.oops(item[1]) });
   }; });
   ctx().hints([
@@ -1470,13 +1506,34 @@ function playDig(q) {
   bubble(esc(fmt(rand(DIG.intro))));
   later(() => say(q.ask), 200);
 }
+/* ---------- Bonnie's Treasure Chest ----------
+   Every treasure a dig finds is kept, per player, in the save as treasures: { id: count } (ids from DIG.treasure),
+   the moment it is found. The chest (on the journal's Walks page) shows which of the 6 have turned up and how many.
+   It's a keepsake only: no bones, no extra digs, and the dig itself (how often, its bones) is unchanged. Resetting
+   stars keeps it; deleting a player deletes it with their save; a backup has it because it's part of the save. */
+const TREASURES = DIG.treasure.map(([emoji, said, id, name]) => ({ id, name, said, emoji }));
+function keepTreasure(id) {
+  if (!TREASURE_IDS.includes(id)) return { id, first: false, count: 0 };
+  const before = (load().treasures || {})[id] || 0;
+  mutate(s => { s.treasures = { ...s.treasures, [id]: before + 1 }; });
+  const find = { id, first: !before, count: before + 1, found: TREASURE_IDS.filter(t => S.treasures[t]).length };
+  if (G && G.dig) G.dig.find = find;
+  try { document.dispatchEvent(new CustomEvent('meadow:treasure', { detail: find })); } catch (e) {}
+  return find;
+}
+// whether Bonnie can say a line out loud: always on the website (the device voice), in the app only with every sentence recorded
+function canSayAll(text) {
+  if (!inApp()) return true;
+  const V = window.BonnieVoice; if (!V || !V.pack || !V.pack.clips) return false;
+  return V.sentences(text).every(p => { const c = V.cleanPiece(p.raw); return !V.hasWords(c) || !!V.pack.clips[V.pieceKey(c)]; });
+}
 const DIG_WORLD = { id: 'walk-dig', subject: 'walk', name: 'Secret dig', icon: '🕳️', hintNames: DIG.names, praise: [], play: playDig };
 const DIG_LEVEL = { id: 'dig', name: 'Secret dig' };
 /* Every line the dig can say (for tools/make-voice.mjs) */
 function digLines() {
   // the help: a clue (1), digging up a wrong mound (2), the glow (3); "Name text" from Ask Bonnie, "Name. text" after a wrong mound
   const tiers = [Object.values(DIG.clue), [DIG.dug], [DIG.glow]];
-  return [...DIG.intro, DIG.ask, ...Object.keys(RHYMES).map(DIG.rhymeAsk), ...DIG.treasure.map(x => DIG.found(x[1])), ...DIG.junk.map(x => DIG.oops(x[1])),
+  return [...DIG.intro, DIG.ask, DIG.newFind, DIG.again, ...Object.keys(RHYMES).map(DIG.rhymeAsk), ...DIG.treasure.map(x => DIG.found(x[1])), ...DIG.junk.map(x => DIG.oops(x[1])),
     ...DIG.names.flatMap((n, i) => tiers[i].flatMap(c => [`${n} ${c}`, `${n}. ${c}`]))];
 }
 function startWalk() {
@@ -1551,6 +1608,7 @@ function renderPath() {
 }
 /* Show the next stop's question in its own world's screen; the path stays put. */
 function walkStep() {
+  if (!$('#walkQ')) return; // the walk's screen has gone (a late move-on after leaving it)
   if (G.i >= G.count) return finishWalk();
   questionShown();
   G.inDig = !!(G.dig && !G.dig.done && G.i === G.dig.at);
@@ -1607,7 +1665,7 @@ function finishWalk() {
     <h2>Walk done!</h2>
     <p>${esc(msg)}</p>
     ${up ? `<p class="kind">🐾 ${days} days in a row!</p>` : ''}
-    <p class="earned"><b>🦴 ${total} bones</b> on our walk!</p>
+    <p class="earned"><b>${boneSVG()} ${total} bones</b> on our walk!</p>
     <p class="note">${parts.join(' · ')}</p>
     <div class="btns">
       <button class="btn green" data-a="home">🏠 Back to the Clubhouse</button>
@@ -1675,7 +1733,7 @@ function shopScreen(opts = {}) {
       </div>
       <div class="shop-hello">
         ${bonnieHTML('', 'shopBonnie')}
-        <p class="shop-say" id="shopSay">${esc(fmt(LINES.shopWelcome))}</p>
+        <p class="shop-say" id="shopSay">${esc(fmt(shopHello()))}</p>
       </div>
       <div class="tabs" role="group" aria-label="Shop sections">${Object.entries(tabs).map(([k, v]) => `<button class="tab ${shopTab === k ? 'on' : ''}" data-tab="${k}" aria-pressed="${shopTab === k}">${v}</button>`).join('')}</div>
       ${shopTab === 'prizes' ? `<p class="note">Real prizes are set by your grown-up. When you swap, a grown-up holds a button to say yes!</p>
@@ -1684,15 +1742,14 @@ function shopScreen(opts = {}) {
     </div>`);
   const shopSay = text => { $('#shopSay').textContent = fmt(text); say(text); };
   $('#back').onclick = () => { if (shopFromClub) location.href = GAME.homeHref; else homeScreen(); };
-  if (opts.welcome) setTimeout(() => say(LINES.shopWelcome), 250);
+  if (opts.welcome) setTimeout(() => say(shopHello()), 250);
   const sb = $('#shopBonnie'); sb.onclick = () => { const t = tickle(sb); $('#shopSay').textContent = t; say(t, { pitch: 1.4 }); };
   $$('[data-tab]').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; sfx.pop(); shopScreen(); });
-  if ($('#editPrizes')) $('#editPrizes').onclick = () => { parentFromClub = false; parentGate(() => { parentOpen.add('prizes'); parentScreen();
-    const f = $('[data-fold="prizes"]'); if (f) f.scrollIntoView({ block: 'start' }); }, 'change the prizes'); };
+  if ($('#editPrizes')) $('#editPrizes').onclick = () => openGrownUps('rewards', 'change the prizes', 'prizes');
   const dressed = line => setTimeout(() => { animate($('#shopBonnie'), 'happy', 550); shopSay(line); }, 50);
-  $$('[data-wear]').forEach(b => b.onclick = () => { const id = b.dataset.wear; mutate(s => { s[slotKey(id)] = id; }); sfx.pop(); shopScreen(); dressed(LINES.hatOn); });
-  $$('[data-off]').forEach(b => b.onclick = () => { mutate(s => { s[b.dataset.off] = null; }); sfx.pop(); shopScreen(); dressed(LINES.hatOff); });
-  $$('[data-coat]').forEach(b => b.onclick = () => { mutate(s => { s.coat = b.dataset.coat; }); applyTheme(); sfx.pop(); shopScreen(); dressed(LINES.hatOn); });
+  $$('[data-wear]').forEach(b => b.onclick = () => { const id = b.dataset.wear; mutate(s => { s[slotKey(id)] = id; }); sfx.pop(); shopScreen(); dressed(rand(LINES.hatOn)); });
+  $$('[data-off]').forEach(b => b.onclick = () => { mutate(s => { s[b.dataset.off] = null; }); sfx.pop(); shopScreen(); dressed(rand(LINES.hatOff)); });
+  $$('[data-coat]').forEach(b => b.onclick = () => { mutate(s => { s.coat = b.dataset.coat; }); applyTheme(); sfx.pop(); shopScreen(); dressed(rand(LINES.hatOn)); });
   $$('[data-usetheme]').forEach(b => b.onclick = () => { mutate(s => { s.theme = b.dataset.usetheme; }); applyTheme(); sfx.pop(); shopScreen(); });
   $$('[data-buy]').forEach(b => b.onclick = () => { sfx.tap(); confirmBuy(...b.dataset.buy.split(':')); });
   $$('[data-prize]').forEach(b => b.onclick = () => { sfx.tap(); confirmPrize(b.dataset.prize); });
@@ -1712,7 +1769,7 @@ function confirmBuy(tab, id) {
       s.redeemed.push({ title: (tab === 'hats' ? 'Bonnie’s ' : tab === 'coats' ? 'Bonnie’s coat: ' : 'Theme: ') + it.name, cost: it.cost, when: todayGB() });
     });
     applyTheme(); sfx.fanfare(); confetti(20); shopScreen();
-    setTimeout(() => { animate($('#shopBonnie'), 'happy', 550); const m = tab === 'hats' ? `Thank you {N}! I love my ${it.name}!` : tab === 'coats' ? `Thank you {N}! I love my ${it.line}!` : LINES.theme; $('#shopSay').textContent = fmt(m); say(m); }, 50);
+    setTimeout(() => { animate($('#shopBonnie'), 'happy', 550); const m = tab === 'hats' ? `Thank you {N}! I love my ${it.name}!` : tab === 'coats' ? `Thank you {N}! I love my ${it.line}!` : rand(LINES.theme); $('#shopSay').textContent = fmt(m); say(m); }, 50);
   });
 }
 function confirmPrize(id) {
@@ -1753,7 +1810,7 @@ function parentGate(then = parentScreen, what = 'open settings') {
     <p style="font-size:2rem;font-weight:700">${a} × ${b} = ?</p>
     <input type="number" inputmode="numeric" id="gateAns" aria-label="Answer"><p class="note" id="gateMsg" aria-live="polite"></p>
     <div class="btns"><button class="btn green" data-a="ok">Unlock</button><button class="btn ghost" data-a="cancel">Cancel</button></div>`, act => {
-    if (act === 'cancel') { if (parentFromClub) location.href = GAME.homeHref; return; }
+    if (act === 'cancel') { if (GAME.grownUpsPage) leaveParent(); else if (parentFromClub) location.href = GAME.homeHref; return; }
     if (+$('#gateAns').value === a * b) { gatePassed(); then(); askReminders(); return; }
     $('#gateMsg').textContent = 'Not quite — please try again.'; $('#gateAns').value = ''; sfx.wrong(); return true;
   });
@@ -1787,7 +1844,7 @@ function unlockScreen() {
   const buy = $('#buyBtn'), restore = $('#restoreBtn'), msg = t => { const m = $('#buyMsg'); if (m) m.textContent = t; };
   const busy = on => { buy.disabled = on; restore.disabled = on; };
   let ready = false;
-  $('#back').onclick = homeScreen;
+  $('#back').onclick = GAME.grownUpsPage ? parentScreen : homeScreen;
   const check = async () => {
     busy(true); buy.textContent = 'Checking the price…'; msg('');
     try {
@@ -1920,36 +1977,135 @@ function grownUpsTip() {
     a => { if (a !== 'prizes') return; parentOpen.add('prizes'); parentScreen();
       const f = $('[data-fold="prizes"]'); if (f) { f.open = true; f.scrollIntoView({ block: 'start' }); ringOn($('summary', f)); } });
 }
+/* The grown-ups area: one place for the whole game (24 November 2026). It used to be drawn separately inside Meadow
+   Maths and Meadow Words, each with half the settings, and moving between them loaded the other game (so Bonnie said
+   hello and the frog hopped about). Now it is its own page, grown-ups.html, with every world loaded, and its settings
+   in five sections, one on screen at a time:
+     General   sound and voice, school years, Bonnie's Walk, reminders, the full game, back-ups, feedback
+     Players   the child's name, the other players, and this week's numbers
+     Maths     Meadow Maths progress: open all levels, warm-ups, stars, reset, how each answer was reached
+     Words     the same for Meadow Words
+     Rewards   the bone balance, the real-life prizes, and the bones spent
+   Meadow.grownUps() still opens it inside whatever page calls it (the tests use that); the game's own buttons go to
+   grown-ups.html (openGrownUps). Every setting is saved exactly where it always was. */
+const GU_TABS = [
+  { id: 'general', label: 'General', title: 'General' },
+  { id: 'players', label: 'Players', title: 'Players and progress' },
+  { id: 'maths', label: 'Maths', title: 'Meadow Maths', subject: 'maths' },
+  { id: 'words', label: 'Words', title: 'Meadow Words', subject: 'english' },
+  { id: 'rewards', label: 'Rewards', title: 'Bones and prizes' },
+];
+const GU_TAB_KEY = 'meadow-grownups-tab';
+let guTab = null;
+const guTabs = () => GU_TABS.filter(t => !t.subject || subjectWorlds(t.subject).length);
+function guStartTab() {
+  const want = new URLSearchParams(location.search).get('tab');
+  let t = want; if (!t) { try { t = sessionStorage.getItem(GU_TAB_KEY); } catch (e) {} }
+  return guTabs().some(x => x.id === t) ? t : 'general';
+}
+/* The game's own Grown-ups buttons: the sum (over the screen the grown-up is on), then the grown-ups page. */
+function openGrownUps(tab, what, open) {
+  if (GAME.grownUpsPage) { if (tab) guTab = tab; if (open) parentOpen.add(open); parentGate(parentScreen, what); return; }
+  parentGate(() => {
+    hush();
+    const from = GAME.subject === 'english' ? 'words' : GAME.subject === 'maths' ? 'maths' : 'club';
+    location.href = `${GAME.assetBase || ''}grown-ups.html?from=${from}${tab ? '&tab=' + tab : ''}${open ? '&open=' + open : ''}`;
+  }, what);
+}
+/* Leaving the grown-ups area: back to where the grown-up came from. */
+function leaveParent() {
+  hush();
+  if (GAME.grownUpsPage) location.href = GAME.backHref || GAME.homeHref;
+  else if (parentFromClub) location.href = GAME.homeHref;
+  else homeScreen();
+}
+const GU_ICONS = {
+  general: '<path d="M0 -9 a9 9 0 1 1 0 18 a9 9 0 1 1 0 -18 M0 -4 a4 4 0 1 0 0 8 a4 4 0 1 0 0 -8" fill-rule="evenodd"/><path d="M-1.8 -12 h3.6 v4 h-3.6z M-1.8 8 h3.6 v4 h-3.6z M-12 -1.8 v3.6 h4 v-3.6z M8 -1.8 v3.6 h4 v-3.6z"/>',
+  players: '<circle cx="-4" cy="-4" r="4.2"/><path d="M-12 9 a8 7 0 0 1 16 0z"/><circle cx="6" cy="-2" r="3.4"/><path d="M1 9 a6.5 6 0 0 1 12 0z"/>',
+  maths: '<path d="M-9 -2.2 h18 v4.4 h-18z M-2.2 -9 h4.4 v18 h-4.4z"/>',
+  words: '<path d="M-10 -8 q5 -2 10 1 q5 -3 10 -1 v16 q-5 -2 -10 1 q-5 -3 -10 -1z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -7 v15" stroke="currentColor" stroke-width="2"/>',
+  rewards: '<path d="M-10 -3 h20 v5 h-20z M-8 2 h16 v9 h-16z"/><path d="M0 -3 v14" stroke="#FFF6E2" stroke-width="2.4"/><path d="M0 -3 q-8 -9 -8 -3 q0 3 8 3 q8 0 8 -3 q0 -6 -8 3" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+};
+const guIcon = id => `<svg viewBox="-13 -13 26 26" aria-hidden="true" fill="currentColor">${GU_ICONS[id]}</svg>`;
+
 function parentScreen() {
   const redraw = !!$('.parent'), scrollY = redraw ? window.scrollY : 0; // a redraw stays where the grown-up was
-  if (!redraw) parentOpen.clear();
+  if (!redraw) { parentOpen.clear(); const o = new URLSearchParams(location.search).get('open'); if (o === 'prizes') parentOpen.add(o); }
   G = null; S = load();
-  const subj = GAME.subject, sworlds = subjectWorlds(subj);
+  const tabs = guTabs();
+  if (!guTab || !tabs.some(t => t.id === guTab)) guTab = guStartTab();
   const history = S.redeemed.slice().reverse().slice(0, 20);
   const allYears = yearsWithWorlds(), chosen = S.settings.years;
   const V = window.BonnieVoice, players = playerList();
+  const anyReadAloud = subjectWorlds('maths').length > 0; // "read every question aloud" is the maths questions' option
   const fold = (id, title, count, body) => `<details data-fold="${id}" ${parentOpen.has(id) || (id === 'prizes' && !S.settings.prizesEdited) ? 'open' : ''}><summary><h3>${title}</h3>${count ? `<span class="note">${count}</span>` : ''}</summary>${body}</details>`;
-  const logs = sworlds.map(w => [w, logTable(w)]).filter(x => x[1]);
-  const others = GAME.otherGames || [];
-  show(`
-    <div class="card parent">
-      <div class="map-head"><button class="icon-btn" id="back">${parentFromClub ? '← Clubhouse' : '← Home'}</button><h2>⚙️ Grown-up Settings</h2></div>
-      <div class="group"><h3>For every game</h3><p class="note">Bones, prizes, sound and Bonnie's Walk are the same in every Meadow game${inApp() && players.length > 1 ? `. Everything here is for ${esc(nameOf())} only` : ''}.</p></div>
-      <section><h3>${inApp() ? 'Players' : 'Child'}</h3>
+  const shownNow = () => tabs.filter(t => t.subject).map(t => `${t.title}: ${shownYears(t.subject).map(y => 'Year ' + y).join(' + ')}`).join('. ');
+  const backTo = GAME.grownUpsPage ? (GAME.backLabel || 'Clubhouse') : parentFromClub ? 'Clubhouse' : 'Back';
+  const bone = boneSVG();
+
+  const general = `
+      <section><h3>Sound and voice</h3>
+        <label class="tick"><input type="checkbox" id="pSfx" ${S.sound ? 'checked' : ''}><span>Sound effects</span></label>
+        <label class="tick"><input type="checkbox" id="pVoice" ${S.voice ? 'checked' : ''}><span>Bonnie talks</span></label>
+        ${anyReadAloud ? `<label class="tick"><input type="checkbox" id="pRead" ${S.readAloud ? 'checked' : ''}><span>Read every maths question aloud</span></label>` : ''}
+        ${inApp() ? `<div class="row-btns" style="justify-content:flex-start"><button class="btn small ghost" id="testVoice" type="button">Test voice</button></div>`
+          : `<label>Reading speed <input type="range" id="pRate" min="0.6" max="1.2" step="0.05" value="${S.voiceRate}"> <span id="rateVal">${S.voiceRate}</span>
+          <button class="btn small ghost" id="testVoice" type="button">Test voice</button></label>
+        <p class="note">${V && V.pack ? `Recorded Bonnie voice: on (${Object.keys(V.pack.clips || {}).length} clips). Reading speed only changes the device voice.` : 'Recorded Bonnie voice: not loaded, so Bonnie uses the device voice.'}</p>`}</section>
+      ${allYears.length > 1 ? `<section><h3>School years</h3>
+        <p class="note">Choose which years' worlds show in every game. With none ticked, the highest year that has worlds shows (now: Year ${allYears[allYears.length - 1]}). Stars, bones, hats and prizes carry over between years.</p>
+        ${allYears.map(y => `<label class="tick"><input type="checkbox" data-year="${y}" ${chosen && chosen.includes(y) ? 'checked' : ''}><span>Year ${y}</span></label>`).join('')}
+        <p class="note" id="yearsNow">Showing now: ${esc(shownNow())}</p></section>` : ''}
+      <section><h3>Bonnie's Walk</h3>
+        <p class="note">Five quick questions from the Clubhouse, mixing English and easy maths. Nothing can be failed. Choose the mix:</p>
+        ${Object.entries(WALK_MIX_NAMES).map(([k, v]) => `<label class="tick"><input type="radio" name="walkMix" value="${k}" ${S.settings.walkMix === k ? 'checked' : ''}><span>${esc(v)}</span></label>`).join('')}
+        <p class="note">Walk streak: ${plural(walkInfo().streak, 'day')} in a row.</p>
+        <label class="tick"><input type="checkbox" id="pTeach" ${S.settings.teachBonnie ? 'checked' : ''}><span>Teach Bonnie questions</span></label>
+        <p class="note">Now and then Bonnie has a go at a maths question and ${esc(fmt('{N}'))} checks her answer: once in a walk from the second walk on, and in about half of maths levels.</p></section>
+      ${remindersHTML()}
+      ${inApp() ? `<section><h3>Full game</h3>${hasFullGame()
+        ? '<p>The full game is unlocked. Every world is open.</p>'
+        : `<p>This is the free game: Bonnie's Walk and the first level of every world.</p>
+          <div class="row-btns" style="justify-content:flex-start"><button class="btn small green" id="pFull">Unlock the full game, or restore a purchase</button></div>`}</section>` : ''}
+      <section><h3>Back up progress</h3>
+        <p class="note">Keeps a copy of everything on this device (${inApp() ? "every player's " : ''}bones, stars, hats, themes and prizes) as a file or a code, to restore on this or another device.</p>
+        <div class="row-btns" style="justify-content:flex-start"><button class="btn small green" id="backupBtn" ${window.MeadowBackup ? '' : 'disabled'}>Back up or restore</button></div></section>
+      <section><h3>Tell us what you think</h3>
+        <p class="note">Meadow Clubhouse collects nothing about how it's used, so the only way to hear what works, and what doesn't, is from you.</p>
+        <div class="row-btns" style="justify-content:flex-start">
+          <a class="btn small green" id="feedbackBtn" href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Meadow Clubhouse feedback')}">Send feedback</a>
+          ${inApp() && APP_STORE_ID ? `<a class="btn small ghost" id="rateBtn" href="https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review">Rate the app</a>` : ''}</div>
+        <p class="note">Or email ${SUPPORT_EMAIL}.</p></section>`;
+
+  const playersPanel = `
+      <section><h3>${inApp() ? 'Who is playing' : 'Child'}</h3>
         <form class="row-btns" id="nameForm" style="justify-content:flex-start" autocomplete="off">
           <label for="pName" style="margin:0">Playing as</label>
           <input type="text" id="pName" value="${esc(S.name || '')}" maxlength="30" autocapitalize="words" autocorrect="off" spellcheck="false" aria-label="Child's name">
           <button class="btn small" type="submit">Save name</button><span class="note" id="nameOk" aria-live="polite"></span></form>
         <p class="note" id="nameSay" aria-live="polite"></p>
         ${inApp() ? `${players.map(p => `<div class="redeem"><span><b>${esc(p.name || 'New player')}</b>${p.current ? ' (playing now)' : ''}</span>
-          <span class="note">${p.bones}🦴 ${players.length > 1 ? `<button class="btn small ghost" data-rmplayer="${esc(p.id)}" data-name="${esc(p.name || 'New player')}">Remove</button>` : ''}</span></div>`).join('')}
-        <p class="note">Up to ${MAX_PLAYERS} children can each have their own name, bones, stars and Bonnie outfit. To add a player or swap, use <b>Switch player</b> on the Clubhouse page.</p>` : ''}</section>
-      ${inApp() ? `<section><h3>Full game</h3>${hasFullGame()
-        ? '<p>✓ The full game is unlocked. Every world is open.</p>'
-        : `<p>This is the free game: Bonnie's Walk and the first level of every world.</p>
-          <div class="row-btns" style="justify-content:flex-start"><button class="btn small green" id="pFull">Unlock the full game, or restore a purchase</button></div>`}</section>` : ''}
-      ${weekPanelHTML()}
-      <section><h3>Bones 🦴 <span class="chip bones" style="display:inline-flex" id="pBones">${S.bones}</span></h3>
+          <span class="note gu-n">${bone}${p.bones} ${players.length > 1 ? `<button class="btn small ghost" data-rmplayer="${esc(p.id)}" data-name="${esc(p.name || 'New player')}">Remove</button>` : ''}</span></div>`).join('')}
+        <p class="note">Up to ${MAX_PLAYERS} children can each have their own name, bones, stars and Bonnie outfit. To add a player or swap, tap the name at the top of the Clubhouse.${players.length > 1 ? ` Everything in the grown-ups area is for ${esc(nameOf())} only.` : ''}</p>` : ''}</section>
+      ${weekPanelHTML()}`;
+
+  const subjectPanel = t => {
+    const subj = t.subject, sworlds = subjectWorlds(subj), logs = sworlds.map(w => [w, logTable(w)]).filter(x => x[1]);
+    return `
+      <section><h3>Progress in ${esc(t.title)}</h3>
+        <label class="tick"><input type="checkbox" id="pUnlock-${subj}" data-unlock="${subj}" ${S.settings.unlockAll[subj] ? 'checked' : ''}><span>Open all levels in ${esc(t.title)}</span></label>
+        ${sworlds.some(w => w.warmUps) ? `<label class="tick"><input type="checkbox" id="pWarm" ${S.settings.warmUps ? 'checked' : ''}><span>Maths warm-ups: each level starts with 2 easy questions that don't count for stars</span></label>` : ''}
+        <ul class="gu-worlds">${sworlds.map(w => `<li><span>${esc(w.name)} <small>Year ${w.year}</small></span><b>${worldStars(w)} / ${w.levels.length * 3} stars</b></li>`).join('')}</ul>
+        <div class="row-btns" style="justify-content:flex-start;margin-top:10px"><button class="btn small berry" data-reset="${subj}" id="resetProg-${subj}">Reset ${esc(t.title)} stars</button></div>
+        <p class="note">Resetting clears this game's stars only. Bones, hats, prizes, Bonnie's treasures and the other game are kept.</p></section>
+      <section>${fold('logs-' + subj, 'How each answer was reached', logs.length ? plural(logs.length, 'world') + ' played' : 'Nothing yet', `
+        <p class="note">Counts from the last play of each level: how far Bonnie's help went on each question. <b>Made easier</b> counts questions the game quietly simplified after two answers in a row needed a lot of help.</p>
+        ${logs.length ? logs.map(([w, tb]) => `<h4>${esc(w.name)}</h4>${tb}`).join('') : `<p class="note">Nothing yet. A world shows here once one of its levels has been finished.</p>`}`)}</section>
+      ${sworlds.filter(w => w.grownUps).map(w => `<section><h3>${esc(w.name)}</h3>${w.grownUps({ stars: L => starsOf(w, L), log: L => S.logs[keyOf(w, L)] || null })}</section>`).join('')}`;
+  };
+
+  const rewards = `
+      <section><h3 class="gu-n">Bones ${bone}<span class="chip bones" style="display:inline-flex" id="pBones">${S.bones}</span></h3>
         <div class="row-btns" style="justify-content:flex-start">
           <button class="btn small ghost" data-bone="-10">−10</button><button class="btn small ghost" data-bone="-1">−1</button>
           <button class="btn small ghost" data-bone="1">+1</button><button class="btn small ghost" data-bone="10">+10</button></div>
@@ -1958,9 +2114,6 @@ function parentScreen() {
           <button class="btn small" type="submit">Set balance</button><span class="note" id="boneOk" aria-live="polite"></span></form>
         <details class="how" data-fold="bonesHow" ${parentOpen.has('bonesHow') ? 'open' : ''}><summary>How bones are earned</summary>
           <p class="note">In each level, the first 2 plays each day pay 1 bone for each right answer. Plays after that on the same day are extra practice: no bones per answer, but 3 bonus bones for finishing. Asking Bonnie for help pays 1 bone once per play, in any play. Each new best star pays 3 bones (only stars better than the best so far). Practice is never limited, and five different levels in a day all pay normally.</p></details></section>
-      <section>${fold('spent', 'Bones spent', history.length ? plural(S.redeemed.length, 'prize') + ' claimed' : 'Nothing swapped yet',
-        history.length ? history.map(r => `<div class="redeem"><span><b>${esc(r.title)}</b></span><span class="note">${int(r.cost)}🦴 · ${esc(r.when || '')}</span></div>`).join('') : '<p class="note">Nothing swapped yet.</p>')}
-      </section>
       <section>${fold('prizes', 'Real-life prizes', plural(S.rewards.length, 'prize'), `
         ${S.settings.prizesEdited ? '' : '<p class="prize-start">These are starter prizes. Change them to suit your family.</p>'}
         <p class="note">These show in the Bone Shop. Changes save as you type. Claiming a prize needs a grown-up to hold a button for 3 seconds.</p>
@@ -1973,50 +2126,35 @@ function parentScreen() {
         <div class="row-btns" style="justify-content:flex-start;margin-top:8px">
           <button class="btn small" id="addPrize">+ Add prize</button>
           <button class="btn small ghost" id="resetPrizes">Use the starter prize list</button><span class="note" id="prizeOk" aria-live="polite"></span></div>`)}</section>
-      <section><h3>🐾 Bonnie's Walk</h3>
-        <p class="note">Five quick questions from the Clubhouse, mixing English and easy maths. Nothing can be failed. Choose the mix:</p>
-        ${Object.entries(WALK_MIX_NAMES).map(([k, v]) => `<label class="tick"><input type="radio" name="walkMix" value="${k}" ${S.settings.walkMix === k ? 'checked' : ''}><span>${esc(v)}</span></label>`).join('')}
-        <p class="note">Walk streak: ${plural(walkInfo().streak, 'day')} in a row.</p>
-        <label class="tick"><input type="checkbox" id="pTeach" ${S.settings.teachBonnie ? 'checked' : ''}><span>Teach Bonnie questions</span></label>
-        <p class="note">Now and then Bonnie has a go at a maths question and ${esc(fmt('{N}'))} checks her answer: once in a walk from the second walk on, and in about half of maths levels.</p></section>
-      <section><h3>Sound & voice</h3>
-        <label class="tick"><input type="checkbox" id="pSfx" ${S.sound ? 'checked' : ''}><span>Sound effects</span></label>
-        <label class="tick"><input type="checkbox" id="pVoice" ${S.voice ? 'checked' : ''}><span>Bonnie talks</span></label>
-        ${GAME.readAloudOption ? `<label class="tick"><input type="checkbox" id="pRead" ${S.readAloud ? 'checked' : ''}><span>Read every question aloud</span></label>` : ''}
-        ${inApp() ? `<div class="row-btns" style="justify-content:flex-start"><button class="btn small ghost" id="testVoice" type="button">Test voice</button></div>`
-          : `<label>Reading speed <input type="range" id="pRate" min="0.6" max="1.2" step="0.05" value="${S.voiceRate}"> <span id="rateVal">${S.voiceRate}</span>
-          <button class="btn small ghost" id="testVoice" type="button">Test voice</button></label>
-        <p class="note">${V && V.pack ? `Recorded Bonnie voice: on (${Object.keys(V.pack.clips || {}).length} clips). Reading speed only changes the device voice.` : 'Recorded Bonnie voice: not loaded, so Bonnie uses the device voice.'}</p>`}</section>
-      ${allYears.length > 1 ? `<section><h3>School years</h3>
-        <p class="note">Choose which years' worlds show in every game. With none ticked, the highest year that has worlds shows (now: Year ${allYears[allYears.length - 1]}). Stars, bones, hats and prizes carry over between years.</p>
-        ${allYears.map(y => `<label class="tick"><input type="checkbox" data-year="${y}" ${chosen && chosen.includes(y) ? 'checked' : ''}><span>Year ${y}</span></label>`).join('')}
-        <p class="note" id="yearsNow">Showing in ${esc(GAME.title)}: ${shownYears(subj).map(y => 'Year ' + y).join(' + ')}</p></section>` : ''}
-      ${remindersHTML()}
-      <section><h3>Back up progress</h3>
-        <p class="note">Keeps a copy of everything on this device (${inApp() ? "every player's " : ''}bones, stars, hats, themes and prizes) as a file or a code, to restore on this or another device.</p>
-        <div class="row-btns" style="justify-content:flex-start"><button class="btn small green" id="backupBtn" ${window.MeadowBackup ? '' : 'disabled'}>💾 Back up or restore</button></div></section>
-      <section><h3>Tell us what you think</h3>
-        <p class="note">Meadow Clubhouse collects nothing about how it's used, so the only way to hear what works, and what doesn't, is from you.</p>
-        <div class="row-btns" style="justify-content:flex-start">
-          <a class="btn small green" id="feedbackBtn" href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Meadow Clubhouse feedback')}">✉️ Send feedback</a>
-          ${inApp() && APP_STORE_ID ? `<a class="btn small ghost" id="rateBtn" href="https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review">⭐ Rate the app</a>` : ''}</div>
-        <p class="note">Or email ${SUPPORT_EMAIL}.</p></section>
-      <div class="group"><h3>${esc(GAME.title)} only</h3>
-        ${others.length ? `<p class="note">Each game keeps its own stars and progress. ${others.length > 1 ? 'The other games have theirs' : esc(others[0].title) + ' has its own'} here:</p>
-          <div class="row-btns" style="justify-content:flex-start">${others.map(g => `<a class="btn small ghost" href="${esc(g.href)}#grownups">${esc(g.icon || '')} ${esc(g.title)} progress →</a>`).join('')}</div>` : ''}</div>
-      <section><h3>Progress in ${esc(GAME.title)}</h3>
-        <label class="tick"><input type="checkbox" id="pUnlock" ${S.settings.unlockAll[subj] ? 'checked' : ''}><span>Open all levels in ${esc(GAME.title)}</span></label>
-        ${sworlds.some(w => w.warmUps) ? `<label class="tick"><input type="checkbox" id="pWarm" ${S.settings.warmUps ? 'checked' : ''}><span>Maths warm-ups: each level starts with 2 easy questions that don't count for stars</span></label>` : ''}
-        ${sworlds.map(w => `<div class="note">${w.icon || ''} ${esc(w.name)} (Year ${w.year}): ⭐ ${worldStars(w)} / ${w.levels.length * 3}</div>`).join('')}
-        <div class="row-btns" style="justify-content:flex-start;margin-top:10px"><button class="btn small berry" id="resetProg">Reset ${esc(GAME.title)} stars</button></div>
-        <p class="note">Resetting clears this game's stars only. Bones, hats, prizes and the other games are kept.</p></section>
-      <section>${fold('logs', 'How each answer was reached', logs.length ? plural(logs.length, 'world') + ' played' : 'Nothing yet', `
-        <p class="note">Counts from the last play of each level: how far Bonnie's help went on each question. <b>Made easier</b> counts questions the game quietly simplified after two answers in a row needed a lot of help.</p>
-        ${logs.length ? logs.map(([w, t]) => `<h4>${esc(w.name)}</h4>${t}`).join('') : `<p class="note">Nothing yet. A world shows here once one of its levels has been finished.</p>`}`)}</section>
-      ${sworlds.filter(w => w.grownUps).map(w => `<section><h3>${esc(w.name)}</h3>${w.grownUps({ stars: L => starsOf(w, L), log: L => S.logs[keyOf(w, L)] || null })}</section>`).join('')}
+      <section>${fold('spent', 'Bones spent', history.length ? plural(S.redeemed.length, 'prize') + ' claimed' : 'Nothing swapped yet',
+        history.length ? history.map(r => `<div class="redeem"><span><b>${esc(r.title)}</b></span><span class="note gu-n">${bone}${int(r.cost)} · ${esc(r.when || '')}</span></div>`).join('') : '<p class="note">Nothing swapped yet.</p>')}
+      </section>`;
+
+  const panel = t => t.id === 'general' ? general : t.id === 'players' ? playersPanel : t.id === 'rewards' ? rewards : subjectPanel(t);
+  show(`
+    <div class="card parent gu">
+      <div class="gu-top">
+        <button class="gu-back" id="back" aria-label="Back to the ${esc(backTo === 'Back' ? 'game' : backTo)}"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M5 -8 L-4 0 L5 8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(backTo)}</span></button>
+        <h2>Grown-ups</h2>
+      </div>
+      <div class="gu-tabs" role="tablist" aria-label="Grown-ups sections">${tabs.map(t => `<button type="button" role="tab" class="gu-tab" id="guTab-${t.id}" data-tab="${t.id}" aria-controls="guPanel-${t.id}" aria-selected="${t.id === guTab}" tabindex="${t.id === guTab ? 0 : -1}">${guIcon(t.id)}<span>${t.label}</span></button>`).join('')}</div>
+      ${tabs.map(t => `<div class="gu-panel" role="tabpanel" id="guPanel-${t.id}" aria-labelledby="guTab-${t.id}" ${t.id === guTab ? '' : 'hidden'}><h2 class="gu-h">${esc(t.title)}</h2>${panel(t)}</div>`).join('')}
     </div>`);
   if (redraw) window.scrollTo(0, scrollY);
   else grownUpsTip();
+  // the sections: switching is immediate (every section is already drawn), and remembered while the app is open
+  const pick = (id, focus) => {
+    guTab = id; try { sessionStorage.setItem(GU_TAB_KEY, id); } catch (e) {}
+    $$('.gu-tab').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    $$('.gu-panel').forEach(p => { p.hidden = p.id !== 'guPanel-' + id; });
+    window.scrollTo(0, 0);
+  };
+  $$('.gu-tab').forEach(b => b.onclick = () => { if (b.dataset.tab !== guTab) { sfx.pop(); pick(b.dataset.tab); } });
+  $('.gu-tabs').addEventListener('keydown', e => {
+    const ids = tabs.map(t => t.id), i = ids.indexOf(guTab);
+    const n = e.key === 'ArrowRight' ? ids[(i + 1) % ids.length] : e.key === 'ArrowLeft' ? ids[(i - 1 + ids.length) % ids.length] : e.key === 'Home' ? ids[0] : e.key === 'End' ? ids[ids.length - 1] : null;
+    if (n) { e.preventDefault(); pick(n, true); }
+  });
   $$('.parent details[data-fold]').forEach(d => d.addEventListener('toggle', () => { if (d.open) parentOpen.add(d.dataset.fold); else parentOpen.delete(d.dataset.fold); }));
   // Bonnie only says a name she has a recording of; for any other name she says the same lines without it.
   const nameSay = () => {
@@ -2031,11 +2169,11 @@ function parentScreen() {
     if (!v) { $('#pName').value = S.name || ''; $('#nameOk').textContent = 'A name is needed.'; return; }
     mutate(s => { s.name = v; }); parentScreen(); $('#nameOk').textContent = 'Saved ✓';
   };
-  $('#back').onclick = () => { if (parentFromClub) location.href = GAME.homeHref; else homeScreen(); };
+  $('#back').onclick = leaveParent;
   if ($('#pFull')) $('#pFull').onclick = unlockScreen;
   remindersWire();
   $$('[data-rmplayer]').forEach(b => b.onclick = () => modal(`<h2>Remove ${esc(b.dataset.name)}?</h2>
-    <p>${esc(b.dataset.name)}'s bones, stars, outfits and prizes will be deleted from this iPad. This can't be undone.</p>
+    <p>${esc(b.dataset.name)}'s bones, stars, outfits and prizes will be deleted from this device. This can't be undone.</p>
     <div class="btns"><button class="btn berry" data-a="yes">Remove</button><button class="btn ghost" data-a="no">Keep</button></div>`,
     a => { if (a === 'yes') { removePlayer(b.dataset.rmplayer); S = load(); parentScreen(); } }));
   $$('[data-bone]').forEach(b => b.onclick = () => { mutate(s => { s.bones = Math.max(0, s.bones + +b.dataset.bone); }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; });
@@ -2077,19 +2215,22 @@ function parentScreen() {
   $$('[data-year]').forEach(b => b.onchange = () => {
     const ys = $$('[data-year]').filter(x => x.checked).map(x => +x.dataset.year);
     mutate(s => { s.settings.years = ys.length ? ys : null; });
-    if ($('#yearsNow')) $('#yearsNow').textContent = `Showing in ${GAME.title}: ${shownYears(subj).map(y => 'Year ' + y).join(' + ')}`;
+    if ($('#yearsNow')) $('#yearsNow').textContent = `Showing now: ${shownNow()}`;
   });
-  $('#pUnlock').onchange = e => mutate(s => { s.settings.unlockAll[subj] = e.target.checked; });
+  $$('[data-unlock]').forEach(b => b.onchange = () => mutate(s => { s.settings.unlockAll[b.dataset.unlock] = b.checked; }));
   if ($('#pWarm')) $('#pWarm').onchange = e => mutate(s => { s.settings.warmUps = e.target.checked; });
   if ($('#pTeach')) $('#pTeach').onchange = e => mutate(s => { s.settings.teachBonnie = e.target.checked; });
   $('#backupBtn').onclick = () => window.MeadowBackup && window.MeadowBackup.open();
-  $('#resetProg').onclick = () => modal(`<h2>Reset ${esc(GAME.title)} stars?</h2><p>All stars in ${esc(GAME.title)} will be cleared. Bones and prizes are kept.</p>
+  $$('[data-reset]').forEach(btn => btn.onclick = () => {
+    const t = GU_TABS.find(x => x.subject === btn.dataset.reset), sworlds = subjectWorlds(t.subject);
+    modal(`<h2>Reset ${esc(t.title)} stars?</h2><p>All stars in ${esc(t.title)} will be cleared. Bones and prizes are kept.</p>
     <div class="btns"><button class="btn berry" data-a="yes">Reset</button><button class="btn ghost" data-a="no">Cancel</button></div>`, a => {
-    if (a !== 'yes') return;
-    const prefixes = sworlds.map(w => w.id + '/');
-    mutate(s => { [s.stars, s.logs].forEach(o => Object.keys(o).forEach(k => { if (prefixes.some(p => k.startsWith(p))) delete o[k]; }));
-      s.starLog = s.starLog.filter(e => !prefixes.some(p => e.key.startsWith(p))); });
-    parentScreen();
+      if (a !== 'yes') return;
+      const prefixes = sworlds.map(w => w.id + '/');
+      mutate(s => { [s.stars, s.logs].forEach(o => Object.keys(o).forEach(k => { if (prefixes.some(p => k.startsWith(p))) delete o[k]; }));
+        s.starLog = s.starLog.filter(e => !prefixes.some(p => e.key.startsWith(p))); });
+      parentScreen();
+    });
   });
 }
 
@@ -2102,7 +2243,7 @@ function spokenLines(game = GAME) {
   add(LINES.extraPractice, LINES.extraDone, LINES.warmUp, ...LINES.walkStart, ...LINES.walkOops, ...LINES.walkDone, LINES.walkStop);
   if (!game || game.walk) add(...digLines());
   add(...LINES.praise, LINES.watched, ...LINES.oops, ...LINES.tickles, ...LINES.tickleEgg, ...Object.values(LINES.finish), LINES.already3, ...Object.values(LINES.stillBest),
-    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, LINES.hatOn, LINES.hatOff, LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
+    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
   [1, 2, 3].forEach(st => [1, 2].forEach(p => { if (st <= p) add(fmt(LINES.finish[st]) + ' ' + LINES.stillBest[p]); }));
   [1, 2, 3].forEach(st => add(fmt(LINES.finish[st]) + ' ' + LINES.already3));
   HATS.filter(h => h.cost > 0).forEach(h => add(`Thank you {N}! I love my ${h.name}!`));
@@ -2175,6 +2316,11 @@ body[data-theme="volcano"]::before{content:'';position:fixed;left:0;right:0;poin
 body[data-theme="volcano"] .meadow{background:radial-gradient(16px 6px at 20% 50%,#FF8A3D 40%,transparent 46%),radial-gradient(10px 5px at 55% 65%,#FFC14D 40%,transparent 46%),radial-gradient(18px 6px at 85% 45%,#FF8A3D 40%,transparent 46%),linear-gradient(180deg,transparent 0 20%,#4A2F28 20% 100%)}
 @media (prefers-reduced-motion:reduce){body[data-theme="pixel"]::before,body[data-theme="space"]::before,body[data-theme="volcano"]::before{animation:none}}
 @media (prefers-reduced-motion:reduce){body[data-theme="christmas"]::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='48' ><path d='M0 5 Q40 29 80 5 Q120 29 160 5' fill='none' stroke='%23203026' stroke-width='2'/><circle cx='20' cy='26' r='11' fill='%23FF5A4E' opacity='.28'></circle><rect x='17' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='20' cy='25' rx='5' ry='7' fill='%23FF5A4E'/><ellipse cx='18.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='60' cy='26' r='11' fill='%23FFD24A' opacity='.28'></circle><rect x='57' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='60' cy='25' rx='5' ry='7' fill='%23FFD24A'/><ellipse cx='58.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='100' cy='26' r='11' fill='%236EDB7A' opacity='.28'></circle><rect x='97' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='100' cy='25' rx='5' ry='7' fill='%236EDB7A'/><ellipse cx='98.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='140' cy='26' r='11' fill='%236AB8FF' opacity='.28'></circle><rect x='137' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='140' cy='25' rx='5' ry='7' fill='%236AB8FF'/><ellipse cx='138.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/></svg>")}body[data-theme="christmas"]::after,body[data-theme="sea"]::before{animation:none}}
+/* (24 November 2026) The theme's decorations (clouds, snow, stars, embers, bubbles, the strip of meadow along the
+   bottom) belong to the question screens, where they sit behind everything (#app is the layer above them). The
+   illustrated screens (Clubhouse, maps, level maps, shop, grown-ups) draw each theme into their own picture, so there
+   the decorations are off and can never lie over a sign, a button or Bonnie's words. */
+body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.pl-on::before,body.pl-on::after,body.ps-on::before,body.ps-on::after,body.gu-page::before,body.gu-page::after{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 /* never fake bold or italics: the fonts have their own bold, and Safari's fake one smudges the letters */
@@ -2188,6 +2334,7 @@ button{font-family:inherit;font-size:100%;color:inherit;cursor:pointer;border:no
 .hud .title{font-weight:700;font-size:1.25rem;color:var(--on-bg);display:flex;align-items:center;gap:8px;margin-right:auto;cursor:pointer;min-height:44px}
 .chip{background:var(--card);border:2px solid var(--card-edge);border-radius:999px;padding:6px 14px;font-weight:600;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(74,59,44,.12)}
 .chip.bones{font-size:1.15rem}
+.bone-i{display:inline-block;width:1.5em;height:.9em;vertical-align:-.08em;flex:none;overflow:visible}
 .chip.bones.bump{animation:bump .45s}
 .chip.streak{transition:all .25s}
 .chip.streak.hot{background:linear-gradient(180deg,#FFE7A8,#F2C14E);border-color:#D9A22F}
@@ -2345,6 +2492,9 @@ body[data-theme="pixel"] .walk-sky .h1{background:#63C74D}body[data-theme="pixel
 .mound.glow .heap{box-shadow:0 0 0 7px rgba(242,193,78,.75),inset 0 -8px 0 rgba(0,0,0,.12)}
 .mound .clod{position:absolute;left:50%;bottom:40%;width:10px;height:9px;border-radius:40%;background:#8A5D34;z-index:3;animation:clod .8s ease-out forwards}
 .dig-tip{margin:2px 0 0;color:var(--ink-soft);font-family:var(--font-read)}
+.dig-tip.found{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;margin-top:8px;padding:8px 14px;border-radius:14px;background:#FFF3C4;border:2px solid var(--gold);color:var(--ink);font-size:1.1rem;animation:snap .4s cubic-bezier(.3,1.6,.5,1)}
+.dig-tip .dig-tally{font-weight:700;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.dig-tip.found{animation:none}}
 @keyframes clod{0%{transform:translate(0,0) scale(1);opacity:1}60%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.6) rotate(90deg);opacity:0}}
 @keyframes treasure{from{transform:translate(-50%,0) rotate(-6deg)}to{transform:translate(-50%,-6px) rotate(6deg)}}
 .paw-stamp{font-size:3.2rem;line-height:1;margin:4px auto 0;width:84px;height:84px;display:grid;place-items:center;border-radius:50%;border:4px dashed var(--leaf);transform:rotate(-12deg);animation:stamp .5s ease-out}
@@ -2412,6 +2562,36 @@ body[data-theme="pixel"] .walk-sky .h1{background:#63C74D}body[data-theme="pixel
 .parent details.how{margin-top:8px}.parent details.how summary{font-weight:600;font-size:.95rem;justify-content:flex-start}.parent details.how summary::after{margin-left:0}
 .parent input[type=text],.parent input[type=number],.parent select{font-family:inherit;font-size:1rem;padding:8px 10px;min-height:44px;border-radius:10px;border:2px solid var(--card-edge);background:#fff;color:var(--ink)}
 .parent .remind-when label{display:inline-flex;align-items:center;gap:8px;margin:0}
+/* the grown-ups area (24 November 2026): one page for the whole game, its sections behind wooden tabs, in the meadow look */
+.gu-page .hud,.gu-page .meadow{display:none!important}
+.gu-page #app{max-width:820px;padding-top:10px} /* (the page itself already starts below the status bar) */
+@media (max-width:520px){.gu-page #app{padding-left:8px;padding-right:8px}.parent.gu{padding:14px 12px 24px}}
+.parent.gu{padding:16px 18px 26px;gap:14px}
+.gu-top{display:flex;align-items:center;gap:12px;min-width:0}
+.gu-top h2{margin:0;font:700 clamp(22px,6vw,28px) Fredoka,var(--font-ui),sans-serif;color:#5C3D1E}
+.gu-back{display:inline-flex;align-items:center;gap:6px;min-height:46px;min-width:46px;padding:0 14px 0 20px;border:0;cursor:pointer;flex:none;
+  font:700 18px Fredoka,var(--font-ui),sans-serif;color:#5C3D1E;background:#EDC994;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);
+  box-shadow:inset 0 -4px 0 rgba(154,106,58,.55)}
+.gu-back svg{width:20px;height:20px;flex:none}
+.gu-back:focus-visible{outline:3px solid #B88A1E;outline-offset:2px}
+.gu-tabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;margin:0 -4px;padding:8px 4px;background:var(--card)}
+.gu-page .gu-tabs{top:env(safe-area-inset-top)}
+.gu-tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:60px;min-width:0;padding:6px 2px;border-radius:12px;border:2px solid #E2CFA8;background:#FFF6E2;
+  color:#5C3D1E;font:700 clamp(13px,3.9vw,17px)/1.1 Fredoka,var(--font-ui),sans-serif;cursor:pointer;box-shadow:0 2px 0 #E2CFA8}
+.gu-tab svg{width:24px;height:24px;color:#9A6A3A}
+.gu-tab span{white-space:nowrap} /* a section name never breaks in the middle of a word */
+.gu-tab[aria-selected="true"]{background:#EDC994;border-color:#9A6A3A;box-shadow:inset 0 -3px 0 rgba(154,106,58,.45),0 2px 0 #9A6A3A}
+.gu-tab[aria-selected="true"] svg{color:#5C3D1E}
+.gu-tab:focus-visible{outline:3px solid #B88A1E;outline-offset:2px}
+.gu-panel{display:flex;flex-direction:column;gap:14px}
+.gu-panel[hidden]{display:none}
+.gu-h{margin:2px 0 0;font:700 22px Fredoka,var(--font-ui),sans-serif;color:#5C3D1E}
+.gu-panel>section:first-of-type{border-top:0;padding-top:0}
+.gu-n{display:inline-flex;align-items:center;gap:4px}
+.gu-worlds{list-style:none;margin:8px 0 0;padding:0}
+.gu-worlds li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.gu-worlds small{color:var(--ink-soft);margin-left:4px;white-space:nowrap}
+.gu-worlds b{white-space:nowrap}
 .prize-row{display:grid;grid-template-columns:40px 1fr 90px auto;gap:8px;align-items:center;margin:10px 0}
 .prize-row input{width:100%}
 .prize-row .pe{font-size:1.6rem;text-align:center}
@@ -2446,11 +2626,6 @@ ${TIP_CSS}
 .float-plus{position:fixed;z-index:92;pointer-events:none;font-weight:700;font-size:1.5rem;color:var(--leaf-dark);animation:floatUp 1s ease-out forwards;text-shadow:0 2px 0 #fff}
 .drag-ghost{position:fixed!important;z-index:100;pointer-events:none;transform:scale(1.12) rotate(-4deg);box-shadow:0 18px 30px rgba(0,0,0,.25)!important;margin:0!important}
 .meadow{position:fixed;left:0;right:0;bottom:0;height:90px;z-index:1;pointer-events:none;background:radial-gradient(14px 10px at 8% 30%,#F7D96B 40%,transparent 42%),radial-gradient(12px 9px at 27% 45%,#fff 40%,transparent 42%),radial-gradient(14px 10px at 61% 35%,#F08A4B 40%,transparent 42%),radial-gradient(12px 9px at 83% 40%,#fff 40%,transparent 42%),radial-gradient(14px 10px at 94% 25%,#F7D96B 40%,transparent 42%),linear-gradient(180deg,transparent 0 20%,#9CCB7C 20% 100%);border-top-left-radius:50% 30px;border-top-right-radius:50% 30px}
-.butterfly{position:fixed;z-index:1;font-size:1.8rem;pointer-events:none;animation:flutter 18s linear infinite}
-.butterfly span{display:inline-block;animation:flap .35s ease-in-out infinite alternate}
-.frog{position:fixed;bottom:32px;left:-60px;z-index:4;font-size:2.4rem;cursor:pointer;animation:frogTrip 26s linear infinite}
-.frog span{display:inline-block;animation:hopY 1.3s ease-in-out infinite}
-.frog.boing span{animation:bigHop .7s}
 @keyframes bump{50%{transform:scale(1.25)}}
 @keyframes pop{0%{transform:scale(.85);opacity:.4}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
@@ -2468,11 +2643,6 @@ ${TIP_CSS}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @keyframes bannerIn{0%{transform:translate(-50%,-30px) scale(.6);opacity:0}12%{transform:translate(-50%,0) scale(1.08);opacity:1}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
 @keyframes screenShake{0%,100%{transform:translate(0)}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(3px,2px)}}
-@keyframes flutter{0%{transform:translate(-10vw,60vh)}25%{transform:translate(30vw,20vh)}50%{transform:translate(60vw,45vh)}75%{transform:translate(85vw,10vh)}100%{transform:translate(110vw,40vh)}}
-@keyframes flap{to{transform:scaleX(.55)}}
-@keyframes frogTrip{0%{left:-60px}100%{left:calc(100vw + 60px)}}
-@keyframes hopY{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
-@keyframes bigHop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-70px) rotate(-20deg)}}
 @media (hover:hover){.world-card:hover{transform:translateY(-3px) rotate(-.4deg)}.stone:not(.locked):hover{transform:scale(1.02)}}
 @media (max-width:820px){
   .game-main{grid-template-columns:minmax(0,1fr)}
@@ -2511,8 +2681,6 @@ ${TIP_CSS}
   .dock .bubble{grid-column:2 / span 2;grid-row:1;min-width:0;width:auto;min-height:0;padding:8px 12px;font-size:1.1rem}
   .dock #askBtn{grid-column:1 / span 2;grid-row:2;justify-self:start}
   .dock .ladder{grid-column:3;grid-row:2}
-  /* the hopping frog stays out of levels on a phone: there it would hop across the number keys and the tiles at the bottom */
-  body:has(.play-card) .frog{display:none}
   /* the Bone Shop: Bonnie beside her words, the three tabs on one row, and two things to a row */
   .card.shop{padding:14px!important}
   .shop-hello{flex-wrap:nowrap;gap:10px}
@@ -2547,7 +2715,6 @@ ${TIP_CSS}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .butterfly,.frog{display:none}
 }`;
 
 /* =========================================================
@@ -2563,6 +2730,13 @@ function startGame(opts = {}) {
   if (opts.saveKey) KEY = opts.saveKey;
   S = load();
   if (GAME.needName && !S.name) { location.replace(GAME.homeHref); return; }
+  // an old link to a game's own grown-ups area (game.html#grownups): the grown-ups page, without loading the game
+  if (!GAME.grownUpsPage && !GAME.walk && location.hash === '#grownups') { location.replace(`${GAME.assetBase || ''}grown-ups.html?from=${GAME.subject === 'english' ? 'words' : 'maths'}`); return; }
+  if (GAME.grownUpsPage) { // grown-ups.html: back to where the grown-up came from (only ever one of the game's own pages)
+    const from = new URLSearchParams(location.search).get('from'), B = { club: ['index.html', 'Clubhouse'], maths: ['meadow-maths.html', 'Maths'], words: ['meadow-words.html', 'Words'] }[from] || ['index.html', 'Clubhouse'];
+    GAME.backHref = (GAME.assetBase || '') + B[0]; GAME.backLabel = B[1];
+    document.body.classList.add('gu-page');
+  }
   addStyle(CSS, 'meadow-core-css');
   if (!$('link[href*="fonts/fonts.css"]')) {
     const l = document.createElement('link'); l.rel = 'stylesheet';
@@ -2571,15 +2745,12 @@ function startGame(opts = {}) {
   }
   document.body.insertAdjacentHTML('afterbegin', `
     <div class="meadow" aria-hidden="true"></div>
-    <div class="butterfly" style="animation-delay:-2s" aria-hidden="true"><span>🦋</span></div>
-    <div class="butterfly" style="animation-delay:-11s;animation-duration:24s" aria-hidden="true"><span>🐝</span></div>
-    <div class="frog" id="frog" title="Ribbit!" aria-hidden="true"><span>🐸</span></div>
     <div id="app">
       <header class="hud">
         <a class="icon-btn" href="${esc(GAME.homeHref)}" title="Back to the Clubhouse" aria-label="Clubhouse"><span aria-hidden="true">🏠</span><span class="lbl"> Clubhouse</span></a>
         <div class="title" id="homeLink" role="button" tabindex="0"><span aria-hidden="true">${GAME.icon}</span> <span id="appTitle"></span></div>
         <div class="chip streak" id="streakChip" title="Right answers in a row"><span aria-hidden="true">🔥</span> <span id="streakNum">0</span><span class="sr"> right in a row</span></div>
-        <div class="chip bones" id="boneChip" title="Your bones"><span aria-hidden="true">🦴</span> <span id="boneNum">0</span><span class="sr"> bones</span></div>
+        <div class="chip bones" id="boneChip" title="Your bones">${boneSVG()} <span id="boneNum">0</span><span class="sr"> bones</span></div>
         <button class="icon-btn" id="shopBtn" aria-label="Bone Shop"><span aria-hidden="true">🛒</span><span class="lbl"> Bone Shop</span></button>
       </header>
       <main id="screen"></main>
@@ -2592,7 +2763,6 @@ function startGame(opts = {}) {
     $('#homeLink').onclick = () => { shopFromClub = false; homeScreen(); };
     $('#shopBtn').onclick = () => { sfx.pop(); shopScreen({ welcome: true }); };
   }
-  $('#frog').addEventListener('click', e => { const f = e.currentTarget; animate(f, 'boing', 700); sfx.ribbit(); hearts(f, '💚', 2); });
   document.addEventListener('pointerdown', () => ac(), { once: true });
   if (GAME.walk) window.addEventListener('resize', () => { if (G && G.walk) renderPath(); });
   window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { S = load(); renderHud(); applyTheme(); } });
@@ -2600,6 +2770,7 @@ function startGame(opts = {}) {
   // game.html#shop opens the Bone Shop straight away (the Clubhouse links there)
   // game.html#grownups opens the grown-ups area (after the sum check): the Clubhouse links there
   if (GAME.walk) startWalk();
+  else if (GAME.grownUpsPage) parentGate(parentScreen); // nothing of the games here: no hello from Bonnie, no map
   else if (location.hash === '#shop') { shopFromClub = true; shopScreen({ welcome: true }); }
   else if (location.hash === '#grownups') { parentFromClub = true; homeScreen(); parentGate(); }
   else homeScreen();
@@ -2617,12 +2788,13 @@ window.Meadow = {
   weekReport, weekPanel: () => weekPanelHTML(), // the grown-ups "this week" numbers, and the panel
   startWalk, walkInfo, walk: { MIXES: WALK_MIXES, KEY: WALK_KEY, BONUS: WALK_BONUS, walkable, plan: () => { S = load(); return planWalk(); }, stop: stopWalk,
     skipHello: () => { if (G && G.walk && !G.done && !$('#area')) walkStep(); }, // tests: show the first question now
-    dig: DIG, makeDig, digLines }, // the surprise dig (tests set dig.chance)
+    dig: DIG, makeDig, digLines, treasures: TREASURES }, // the surprise dig (tests set dig.chance)
   // save
   save: { get key() { return KEY; }, load: () => (S = load()), get: () => S, mutate, migrate, readOld, normalise, catchUp, oldPrint },
   stars: (worldId, levelId) => { if (!S) S = load(); return S.stars[worldId + '/' + levelId] || 0; },
   // screens
   home: () => homeScreen(), worldMap: id => worldScreen(id), shop: opts => shopScreen(opts || {}), grownUps: () => parentGate(),
+  openGrownUps, // the game's Grown-ups buttons: the sum, then grown-ups.html (tab: 'general', 'players', 'maths', 'words' or 'rewards')
   // the App Store app's free taster and unlock
   players: { MAX: MAX_PLAYERS, KEY: PLAYERS_KEY, on: () => inApp(), list: playerList, add: addPlayer, switchTo: switchPlayer, remove: removePlayer },
   fullGame: { FREE_LEVELS, KEY: FULL_KEY, has: hasFullGame, paid: paidLevel, unlock: unlockScreen, check: checkFullGame },
@@ -2633,7 +2805,7 @@ window.Meadow = {
     settings: reminderSettings, set: saveReminderSettings, dates: reminderDates, schedule: scheduleReminders, ask: askReminders },
   // UI kit for world files
   ui: { $, $$, esc, fmt, rand, randInt, shuffle, wait, plural, reduceMotion, say, hush, whenQuiet, sfx, tone, ac, animate, hearts, banner, confetti,
-    shakeScreen, tickle, tickleEgg, revealOnPhone, addBones, draggable, modal, bonnieSVG, bonnieHTML, hatSVG, refreshBonnies, show,
+    shakeScreen, tickle, tickleEgg, revealOnPhone, addBones, draggable, modal, bonnieSVG, bonePath, boneSVG, bonnieHTML, hatSVG, refreshBonnies, show,
     applyTheme }, // the theme and Bonnie's coat colour
   spokenLines, hostLines, numberLines,
   // the children in the questions and stories: [{ name, pronoun, their }], and one picked at random

@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- The two App Store pictures (iOS 27 and later), storybook version (December 2026), to A/B test against the
+     original tools/store-art.html. Same sizes:
+       ?art=header  1920 x 823, saved at 2x as docs/screenshots/store-header-storybook.png (3840 x 1646). No words.
+       ?art=search  1920 x 1280, saved at 2x as docs/screenshots/store-search-storybook.png (3840 x 2560). A short phrase.
+     Made by:  sh tools/make-store-art.sh storybook
+     Drawn with the game's own drawing kit (js/proto-map-art.js, window.ProtoArt) and the game's own Bonnie, taken
+     from the Clubhouse page in a hidden frame, like tools/screenshots.html. The Meadow Maths places are on the left,
+     the Meadow Words places on the right, and Bonnie stands in the middle where the trails meet.
+     Apple may trim the edges, so Bonnie and the words stay near the middle.
+     Apple's rules: no prices, web addresses or awards in these pictures, and a short phrase at most.
+     It must be opened through a web server (the script starts one), not as a file. -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Meadow Clubhouse store pictures (storybook)</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  #art { position: relative; width: 1920px; overflow: hidden; font-family: 'Fredoka', system-ui, sans-serif; color: #4A3B2C;
+    --fur: #9a6440; --fur-dk: #74472a; --fur-lt: #c99568; /* Bonnie's own coat (as on the game pages) */ }
+  #art svg { position: absolute; left: 0; top: 0; }
+  #words { position: absolute; left: 160px; right: 160px; text-align: center; }
+  #words h1 { margin: 0; font-weight: 700; font-size: 112px; line-height: 1.02; letter-spacing: -.012em; }
+  #words p { margin: 22px 0 0; font-weight: 500; font-size: 50px; color: #6A563F; }
+</style>
+</head>
+<body>
+<div id="art"><svg id="bg"></svg><svg id="fg"></svg><div id="words" hidden><h1>Maths and English, Made Fun</h1><p>Year 2 learning adventures with Bonnie</p></div></div>
+<iframe id="kit" src="../index.html" title="" aria-hidden="true" style="position:absolute;left:-3000px;top:0;width:440px;height:956px;border:0"></iframe>
+<script>
+const ART = new URLSearchParams(location.search).get('art') === 'search' ? 'search' : 'header';
+const W = 1920, H = ART === 'search' ? 1280 : 823;
+/* Where things go (points on the 1920-wide picture). hills: the tops of the far, middle and near hills.
+   places: [name, x, y (its foot), size]; Maths on the left, Words on the right. bonnie: [x, feet y, size]. */
+const LAYOUT = {
+  header: { hills: [330, 420, 540], sun: [1530, 150], bonnie: [960, 768, 3.9], trail: 'M960 790 C 940 740 700 700 520 640 S 260 560 120 540 M960 790 C 980 740 1220 700 1400 640 S 1660 560 1800 540',
+    places: [['clockTower', 300, 520, 1.05], ['burrow', 640, 700, 1.0], ['orchard', 120, 720, .95], ['storyNook', 1600, 540, 1.05], ['sentenceMeadow', 1300, 720, .95], ['forest', 1820, 740, .9]],
+    trees: [[470, 430, 1.2, 'round', 1], [1440, 430, 1.1, 'pine', 2], [1470, 445, .9, 'pine', 3], [760, 430, .8, 'blossom', 4], [1180, 440, .9, 'round', 5]] },
+  search: { hills: [640, 740, 870], sun: [1560, 420], bonnie: [960, 1205, 4.3], trail: 'M960 1225 C 940 1170 700 1110 520 1040 S 260 950 120 930 M960 1225 C 980 1170 1220 1110 1400 1040 S 1660 950 1800 930',
+    places: [['clockTower', 300, 860, 1.1], ['burrow', 650, 1120, 1.05], ['orchard', 110, 1140, 1.0], ['storyNook', 1610, 870, 1.1], ['sentenceMeadow', 1300, 1140, 1.0], ['forest', 1830, 1160, .95]],
+    trees: [[480, 740, 1.2, 'round', 1], [1440, 740, 1.1, 'pine', 2], [1470, 755, .9, 'pine', 3], [760, 742, .8, 'blossom', 4], [1180, 750, .9, 'round', 5]],
+    words: 120 },
+};
+
+function hill(y, amp, n, phase, fill) {
+  const step = (W + 80) / n; let d = `M-40 ${H + 40} L-40 ${y}`;
+  for (let i = 0; i < n; i++) { const x0 = -40 + i * step, up = amp * (i % 2 ? -.55 : 1) * (.75 + .25 * Math.sin(i * 1.7 + phase)); d += ` Q${(x0 + step / 2).toFixed(1)} ${(y - up).toFixed(1)} ${(x0 + step).toFixed(1)} ${y}`; }
+  return `<path d="${d} L${W + 40} ${H + 40} Z" fill="${fill}"/>`;
+}
+function place(A, s, name, x, y, k) {
+  const p = new A.Scene(W, H); A.places[name](p, x, y);
+  s.add(y, `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">${p.render()}</g>`);
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const L = LAYOUT[ART], art = document.getElementById('art');
+  art.style.height = H + 'px';
+  if (L.words) { const w = document.getElementById('words'); w.hidden = false; w.style.top = L.words + 'px'; }
+  let A = null;
+  for (let i = 0; i < 100 && !A; i++) { await wait(100); try { const k = document.getElementById('kit').contentWindow; if (k.ProtoArt && k.Meadow && k.Meadow.ui) A = k.ProtoArt; } catch (e) {} }
+  const C = A.C, s = new A.Scene(W, H), [h1, h2, h3] = L.hills;
+  s.defs.push(`<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.sky1}"/><stop offset="${(h1 / H).toFixed(2)}" stop-color="${C.sky2}"/></linearGradient>`);
+  s.g(`<rect width="${W}" height="${H}" fill="url(#sky)"/>`);
+  s.g(`<circle cx="${L.sun[0]}" cy="${L.sun[1]}" r="78" fill="#FFE08A"/><circle cx="${L.sun[0]}" cy="${L.sun[1]}" r="118" fill="#FFE08A" opacity=".28"/>`);
+  s.g(A.cloud(330, h1 - 190, 2.4) + A.cloud(760, h1 - 250, 1.6) + A.cloud(1250, h1 - 170, 2.0) + A.cloud(1780, h1 - 240, 1.5));
+  s.g(hill(h1, 60, 5, .4, C.farHill) + hill(h2, 50, 6, 1.3, C.midHill) + hill(h3, 44, 5, 2.1, C.meadow));
+  A.path(s, L.trail, 62);
+  L.trees.forEach(([x, y, k, kind, seed]) => A.tree(s, x, y, k, kind, seed));
+  L.places.forEach(([name, x, y, k]) => place(A, s, name, x, y, k));
+  for (let i = 0; i < 16; i++) A.tuft(s, (i * .137 + .04) % 1 * W, h3 + 40 + (i * 53) % (H - h3 - 40), 2);
+  A.flowers(s, 760, H - 40, 9, 7, 70); A.flowers(s, 1180, H - 30, 9, 8, 70);
+  const [bx, by, bk] = L.bonnie;
+  const bg = document.getElementById('bg'), fg = document.getElementById('fg');
+  [bg, fg].forEach(svg => { svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H); });
+  bg.innerHTML = s.render();
+  fg.innerHTML = A.bonnie(bx, by, bk);
+  await document.fonts.ready;
+  document.title = 'ready';
+})();
+</script>
+</body>
+</html>
