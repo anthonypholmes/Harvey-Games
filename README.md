@@ -10,4 +10,12 @@ The website for the Meadow Clubhouse app, served by GitHub Pages from this branc
 - `sw.js`: a retired service worker. It clears the old offline copy of the games from devices that saved it to the Home Screen. Keep it published.
 - `404.html`: sends old game links (meadow-maths.html and so on) to the home page.
 
-The games themselves are not on the website. The app's code is on the `app-store` branch.
+The games themselves are not on the website. Never merge app code into `main`, or the games come back on the website.
+
+## Where the app lives
+
+- `app-store`: the app's home branch (Capacitor iOS app, `ios/` and `app-www/`). New app work branches from here and merges back here.
+- Tags mark the exact code sent to App Review:
+  - `v1.0-build4`: version 1.0, build 4 (13 November 2026).
+  - `v1.1-build8`: version 1.1, build 8, the build that shipped as 1.1 (24 November 2026).
+- `main`: this website only.
