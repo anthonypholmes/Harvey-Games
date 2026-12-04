@@ -227,7 +227,7 @@ Every player has a rank that goes up with **every bone they have ever earned**: 
 - **Players who update from 1.1** get their rank straight away, from the balance plus every bone spent (each purchase and prize is in the save with its cost), and see its card at the end of their next level or walk.
 - **Grown-ups:** the Rewards page shows each player's rank and the bones earned in all. Bones a grown-up adds there count towards the rank.
 - The steps are `RANK_AT` in `js/meadow-core.js` (see RANKS there). Changing them later never takes a rank away. The tests are in `tests/ranks-test.html`.
-- **Bonnie's rank lines** are in `LINES.rankUp`, `LINES.rankNow` and `LINES.rankTop`. Until they're recorded, the app shows the words and Bonnie stays quiet (as for any line without a clip). The steps are said as words ("Ranger two"), so each is a recorded line.
+- **Bonnie's rank lines** are in `LINES.rankUp`, `LINES.rankNow` and `LINES.rankTop`. They are recorded (60 clips, 4 December 2026), so Bonnie says them in her usual voice. The steps are said as words ("Ranger two"), so each is a recorded line.
 
 ## Little extras
 
