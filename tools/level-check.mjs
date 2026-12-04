@@ -84,7 +84,7 @@ try {
             await go(base + 'index.html'); await evaluate(MAKE_SAM);
             await evaluate(`localStorage.setItem('phone-check-full', '1'); localStorage.setItem('meadow-full-game', '1')`);
             await go(base + page);
-            await evaluate(`Meadow.startLevel('${w.id}', Meadow.world('${w.id}').levels[${n}].id)`);
+            await evaluate(`Meadow.boss && (Meadow.boss.intro = false); Meadow.startLevel('${w.id}', Meadow.world('${w.id}').levels[${n}].id)`);
             await sleep(2200);
             await evaluate('scrollTo(0, 0)');
             r = await evaluate(MEASURE);

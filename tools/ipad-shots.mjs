@@ -16,6 +16,7 @@ if (!fs.existsSync(CHROME)) { console.error('Google Chrome is needed: ' + CHROME
 const W = +(process.env.W || 768), H = +(process.env.H || 1024);
 const PICK = `window.pick = (wid, lid, ok) => { const L = Meadow.world(wid).levels.find(L => L.id === lid);
   if (!L.__wrapped) { const p = L.play; L.play = (q, c) => { window.__item = q; return p(q, c); }; L.__wrapped = true; }
+  if (Meadow.boss) Meadow.boss.intro = false; // no challenge card before Captain Croak's showdowns
   for (let t = 0; t < 300; t++) { Meadow.startLevel(wid, lid); if (!ok || ok(window.__item)) return window.__item; } throw new Error('no question like that'); };
   window.$1 = s => document.querySelector(s); window.$all = s => [...document.querySelectorAll(s)];`;
 /* [name, page, steps] */
