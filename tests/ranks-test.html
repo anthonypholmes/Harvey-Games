@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ranks Test</title>
+<style>
+  #report { position: relative; z-index: 500; max-width: 900px; margin: 16px auto 140px; padding: 16px; font-family: system-ui, sans-serif; background: #FDFBF7; border: 2px solid #EADFCB; border-radius: 18px; color: #3E2F27; }
+  #report h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  #report p { margin: 0 0 12px; color: #7A6A5E; }
+  #result { font-size: 1.25rem; font-weight: 700; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; }
+  #result.pass { background: #E4F2E7; color: #3F8B5C; }
+  #result.fail { background: #FBE3E3; color: #A93E4F; }
+  #report li { margin: 4px 0; }
+  #report li.bad { color: #A93E4F; font-weight: 700; }
+  #badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  #badges figure { margin: 0; width: 92px; text-align: center; font-size: .85rem; }
+  #badges svg { width: 84px; height: 84px; }
+</style>
+</head>
+<body>
+<script>
+/* Ranks (1.2): Pup, Explorer, Ranger and Legend, from every bone ever earned (js/meadow-core.js, RANKS).
+   Players use the real save names, so everything saved on this page's address is set aside first and put back at the end. */
+window.MEADOW_IN_APP = true; // players are an App Store app feature
+window.__kept = {};
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(meadow|harvey)/.test(k)) window.__kept[k] = localStorage.getItem(k); }
+Object.keys(window.__kept).forEach(k => localStorage.removeItem(k));
+localStorage.setItem('meadow-full-game', '1'); // every level open (the free taster has its own test)
+</script>
+<script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-core.js"></script>
+<script src="../worlds/y2-english-phonics.js"></script>
+<script src="../worlds/y2-maths-kit.js"></script>
+<script src="../worlds/y2-maths-partitioning.js"></script>
+<script>
+(async () => {
+  const results = [], check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const R = Meadow.ranks, W = 'test-ranks';
+  Meadow.registerWorld({
+    id: W, subject: 'test', year: 2, name: 'Rank Test Meadow', icon: '🦴', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
+    levels: ['a', 'b', 'c', 'd', 'e', 'f'].map(id => ({ id, name: id, count: 10, make: () => ({}) })),
+  });
+  Meadow.startGame({ subject: 'test', title: 'Ranks Test', icon: '🦴', homeHref: '../index.html', assetBase: '../', needName: false });
+  const quiet = s => { s.sound = false; s.voice = false; };
+  const save = () => Meadow.save.load();
+  const closeModals = () => document.querySelectorAll('.modal-bg').forEach(m => m.remove());
+  // (oldSeen: the save has already caught up with the old games' saves, so its bones are used as they are)
+  const fresh = (raw = {}) => { localStorage.setItem(Meadow.save.key, JSON.stringify({ version: 1, name: 'Sam', oldSeen: { print: Meadow.save.oldPrint(), bones: 0 }, ...raw })); const s = Meadow.save.load(); Meadow.save.mutate(quiet); return s; };
+  function play(lvl = 'a', n = 10) { closeModals(); Meadow.startLevel(W, lvl); for (let i = 0; i < n; i++) { Meadow.correct(null, { auto: false }); Meadow.next(); } }
+
+  // 1. the steps
+  const L = R.LIST;
+  check('12 ranks: Pup, Explorer, Ranger and Legend, 1 to 3 each', L.length === 12 && L.map(r => r.label).join() === 'Pup 1,Pup 2,Pup 3,Explorer 1,Explorer 2,Explorer 3,Ranger 1,Ranger 2,Ranger 3,Legend 1,Legend 2,Legend 3', L.map(r => r.label).join(', '));
+  check('Every step needs more bones than the one before, and Pup 1 is where everyone starts', L[0].at === 0 && L.every((r, i) => !i || r.at > L[i - 1].at), R.AT.join(', '));
+  check('Each step is a bigger jump than the one before (Legend takes months)', L.every((r, i) => i < 2 || r.at - L[i - 1].at >= L[i - 1].at - L[i - 2].at), R.AT.map((a, i) => i ? a - R.AT[i - 1] : 0).join(', '));
+  const edges = [[0, 'Pup 1'], [49, 'Pup 1'], [50, 'Pup 2'], [199, 'Pup 3'], [200, 'Explorer 1'], [700, 'Ranger 1'], [1599, 'Ranger 3'], [1600, 'Legend 1'], [2700, 'Legend 3'], [99999, 'Legend 3']];
+  check('The rank for a number of bones, at the edges', edges.every(([n, lab]) => L[R.forEarned(n)].label === lab), edges.map(([n, lab]) => `${n}: ${L[R.forEarned(n)].label}${L[R.forEarned(n)].label === lab ? '' : ' (wanted ' + lab + ')'}`).join(', '));
+
+  // 2. a new player
+  let s = fresh();
+  check('A new player is a Pup 1, with nothing earned and no card due', R.of(s).label === 'Pup 1' && s.earned === 0 && !R.due(), JSON.stringify([s.earned, s.rankBest, s.rankSeen]));
+
+  // 3. an old save (from before 1.2): its rank straight away, from the balance plus everything spent
+  s = fresh({ bones: 140, redeemed: [{ title: 'Bonnie’s Party Hat', cost: 75, when: '1 Nov' }, { title: 'Choose the after-school snack', cost: 30, when: '2 Nov' }] });
+  check('An old save starts from the balance plus every bone spent (140 + 75 + 30 = 245)', s.earned === 245 && R.of(s).label === 'Explorer 1', `${s.earned}, ${R.of(s).label}`);
+  check('…and its rank card is due (shown at the end of the next level or walk)', !!R.due() && R.due().label === 'Explorer 1');
+  s = fresh({ bones: 'lots', redeemed: [{ cost: -5 }, 'junk', { cost: 'x' }] });
+  check('A damaged save is tidied: no bones, a Pup 1', s.earned === 0 && R.of(s).label === 'Pup 1', JSON.stringify([s.bones, s.earned]));
+
+  // 4. earning, spending, the grown-ups' balance
+  s = fresh({ bones: 40 });
+  Meadow.ui.addBones(15);
+  check('Earning bones adds to both the balance and the bones earned', save().bones === 55 && save().earned === 55 && R.of().label === 'Pup 2', JSON.stringify([save().bones, save().earned]));
+  Meadow.save.mutate(x => { x.bones -= 50; x.redeemed.push({ title: 'Bonnie’s Red Collar', cost: 30, when: 'today' }, { title: 'Stay up 10 mins late', cost: 20, when: 'today' }); });
+  check('Spending bones in the shop or on prizes never lowers the rank', save().bones === 5 && save().earned === 55 && R.of().label === 'Pup 2', JSON.stringify([save().bones, save().earned, R.of().label]));
+  Meadow.save.mutate(x => { x.bones = 0; });
+  check('A grown-up lowering the balance never lowers the rank', save().earned === 55 && R.of().label === 'Pup 2', JSON.stringify([save().bones, save().earned]));
+  Meadow.ui.addBones(10);
+  check('…and bones earned after that still count (the count doesn\'t stall)', save().earned === 65, save().earned);
+  Meadow.save.mutate(x => { x.bones = 300; });
+  check('Bones a grown-up adds count towards the rank (balance + spent = 350)', save().earned === 350 && R.of().label === 'Explorer 2', JSON.stringify([save().earned, R.of().label]));
+  Meadow.save.mutate(x => { x.stars = {}; x.starLog = []; });
+  check('Resetting stars doesn\'t touch the rank', R.of().label === 'Explorer 2');
+  Meadow.save.mutate(x => { x.earned = 10; x.redeemed = []; x.bones = 0; });
+  check('Even a save whose count went down somehow keeps its best rank', R.of().label === 'Explorer 2' && save().rankBest === 4, JSON.stringify([save().earned, save().rankBest]));
+
+  // 5. a backup restored, or a save copied, keeps it all
+  const copy = Meadow.save.normalise(JSON.parse(JSON.stringify(save())));
+  check('A copy of the save (a backup) keeps the rank', copy.rankBest === 4 && R.of(copy).label === 'Explorer 2');
+
+  // 6. the rank card: at the end of a level, once, never in the middle of a question
+  s = fresh({ bones: 45 }); // Pup 1, 5 from Pup 2
+  Meadow.save.mutate(x => { x.rankSeen = R.of(x).i; });
+  closeModals(); Meadow.startLevel(W, 'a'); for (let i = 0; i < 6; i++) { Meadow.correct(null, { auto: false }); Meadow.next(); }
+  await wait(1400);
+  check('Going up mid-level shows no card while questions are still coming', R.of().label === 'Pup 2' && !document.querySelector('.rank-bg') && Meadow.round() && !Meadow.round().busy, R.of().label);
+  for (let i = 0; i < 4; i++) { Meadow.correct(null, { auto: false }); Meadow.next(); }
+  await wait(1600);
+  const card = document.querySelector('.rank-bg');
+  check('At the end of the level the rank card shows', !!card && /New rank!/.test(card.textContent) && /Pup 2/.test(card.textContent), card ? card.textContent.replace(/\s+/g, ' ').trim() : 'no card');
+  check('…with Bonnie, her line, the badge and how far to the next rank', !!card && !!card.querySelector('#rankBonnie') && card.textContent.includes(Meadow.ui.fmt(Meadow.LINES.rankUp[1])) && !!card.querySelector('svg.rank-big') && /more bones to Pup 3/.test(card.textContent));
+  check('…on top of the level-complete box', !!card && +getComputedStyle(card).zIndex > +getComputedStyle(document.querySelector('.modal-bg:not(.rank-bg)')).zIndex);
+  check('…the card is a dialog VoiceOver names "New rank!"', !!card && card.querySelector('[role=dialog]') && /New rank/.test(document.getElementById(card.querySelector('[role=dialog]').getAttribute('aria-labelledby')).textContent));
+  check('It counts as seen: no card next time', save().rankSeen === 1 && !R.due(), save().rankSeen);
+  if (card) card.querySelector('[data-a=ok]').click();
+  play('b'); await wait(1600);
+  check('Another level with no new rank: no card', !document.querySelector('.rank-bg'));
+  // a level started before the card had its moment: the card waits for that level's end
+  s = fresh({ bones: 118 }); Meadow.save.mutate(x => { x.rankSeen = R.of(x).i; });
+  play('a'); closeModals(); Meadow.startLevel(W, 'b'); await wait(1600);
+  check('A new level started straight away: the card waits (never in the middle of a question)', !document.querySelector('.rank-bg') && !!R.due(), R.of().label);
+  for (let i = 0; i < 10; i++) { Meadow.correct(null, { auto: false }); Meadow.next(); }
+  await wait(1600);
+  check('…and shows at the end of that level instead', !!document.querySelector('.rank-bg') && !R.due());
+  // two ranks at once (an update from before 1.2): one card, the newest rank
+  closeModals(); s = fresh({ bones: 990 }); play('c'); await wait(1600);
+  const cards = document.querySelectorAll('.rank-bg');
+  check('Several ranks at once: one card, for the rank reached', cards.length === 1 && /Ranger 2/.test(cards[0].textContent) && save().rankSeen === 7, cards.length + ' ' + save().rankSeen);
+
+  // 7. the walk ends with the card too
+  closeModals(); s = fresh({ bones: 196 }); Meadow.save.mutate(x => { x.rankSeen = R.of(x).i; });
+  Meadow.startGame({ subject: 'walk', title: "Bonnie's Walk", icon: '🐾', homeHref: '../index.html', assetBase: '../', walk: true, needName: false });
+  Meadow.walk.dig.chance = 0;
+  Meadow.startWalk(); Meadow.walk.skipHello(); await wait(20);
+  for (let i = 0; i < 20 && Meadow.round() && !document.querySelector('.paw-stamp'); i++) { Meadow.correct(null, { auto: false }); Meadow.next(); await wait(20); }
+  await wait(1800);
+  const wc = document.querySelector('.rank-bg');
+  check('At the end of a walk the rank card shows', !!document.querySelector('.paw-stamp') && !!wc && /Explorer 1/.test(wc.textContent), `${R.of().label}, walk box ${!!document.querySelector('.paw-stamp')}`);
+
+  // 8. Reduce Motion keeps the card still (the CSS rule is there)
+  const css = document.getElementById('rank-css');
+  check('Reduce Motion: the badge doesn\'t spin in', !!css && /prefers-reduced-motion:reduce\)\{\.rank-card\.up \.rank-big\{animation:none\}/.test(css.textContent));
+
+  // 9. the badge and the card when tapped (the maps)
+  closeModals(); s = fresh({ bones: 2800 });
+  const top = R.card();
+  check('Legend 3, the top: the card says so, with no next rank', /Legend 3/.test(top.textContent) && /very top/.test(top.textContent) && !top.querySelector('.rank-bar'));
+  closeModals(); s = fresh({ bones: 300 });
+  const info = R.card();
+  check('The rank card when the badge is tapped: rank, bar, and Bonnie says how far to go', /Explorer 1/.test(info.textContent) && !!info.querySelector('.rank-bar') && info.textContent.includes(R.nowLine(R.of())) && /20 more bones to Explorer 2/.test(info.textContent), info.textContent.replace(/\s+/g, ' ').trim());
+  closeModals();
+  check('VoiceOver reads the rank with the name', R.label() === 'Sam, Explorer 1', R.label());
+  const badges = L.map(r => R.badge(r.i));
+  check('Each rank has a drawn badge (no emoji), the tiers in their own colours', badges.every(b => /^<svg/.test(b) && !/\p{Extended_Pictographic}/u.test(b)) && new Set(badges).size === 12 && new Set(['pup', 'explorer', 'ranger', 'legend'].map(t => R.badge(L.find(r => r.tier === t).i).match(/fill="(#[0-9A-F]{6})"/)[1])).size === 4);
+
+  // 10. Bonnie's lines are all listed for recording
+  const spoken = Meadow.spokenLines(), nums = Meadow.numberLines();
+  check('Every rank-up line, and the top rank\'s, is in the lines to record', Meadow.LINES.rankUp.slice(1).every(l => spoken.includes(Meadow.ui.fmt(l))) && spoken.includes(Meadow.LINES.rankTop) && Meadow.LINES.rankUp.length === 12);
+  check('"How far to the next rank" is in the number lines for every rank', L.slice(0, -1).every(r => nums.includes(Meadow.LINES.rankNow(r.said, 12, L[r.i + 1].said))));
+  check('Bonnie\'s lines say the steps as words ("Ranger two"), never digits', [...Meadow.LINES.rankUp.slice(1), Meadow.LINES.rankTop].every(l => !/\d/.test(l)));
+
+  // 11. several players: each has their own rank
+  closeModals();
+  const P = Meadow.players;
+  fresh({ bones: 500 });
+  P.add(); Meadow.save.mutate(x => { x.name = 'Alaya'; quiet(x); });
+  check('A new player starts as a Pup 1, whatever the others have', R.of().label === 'Pup 1' && save().earned === 0, R.of().label);
+  Meadow.ui.addBones(60);
+  P.switchTo('p1');
+  check('Switching back: the first player still has their own rank', R.of().label === 'Explorer 3' && save().earned === 500, R.of().label);
+  P.switchTo('p2');
+  check('…and the second player theirs', R.of().label === 'Pup 2' && save().earned === 60, R.of().label);
+  P.switchTo('p1');
+
+  // the badges, for a look
+  const strip = `<div id="badges">${L.map(r => `<figure>${R.badge(r.i)}<figcaption>${r.label}<br>${r.at}</figcaption></figure>`).join('')}<figure>${R.badge(5, { got: false })}<figcaption>not yet</figcaption></figure></div>`;
+
+  // put everything back
+  closeModals();
+  const mine = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(meadow|harvey)/.test(k)) mine.push(k); }
+  mine.forEach(k => localStorage.removeItem(k));
+  Object.entries(window.__kept).forEach(([k, v]) => localStorage.setItem(k, v));
+
+  const failed = results.filter(r => !r.ok);
+  document.body.insertAdjacentHTML('beforeend', `<div id="report"><h1>Ranks: Pup, Explorer, Ranger and Legend</h1>
+    <p>Pretends to be the App Store app. Sets aside whatever was saved on this address, and puts it back at the end.</p>
+    <div id="result" class="${failed.length ? 'fail' : 'pass'}">${failed.length ? `✗ ${failed.length} of ${results.length} checks failed` : `✓ All ${results.length} checks passed`}</div>
+    ${strip}
+    <ul>${results.map(r => `<li class="${r.ok ? '' : 'bad'}">${r.ok ? '✓' : '✗'} ${r.name} <small>(${r.detail})</small></li>`).join('')}</ul></div>`);
+  window.TEST_RESULT = { passed: results.length - failed.length, failed: failed.length, results };
+})();
+</script>
+</body>
+</html>

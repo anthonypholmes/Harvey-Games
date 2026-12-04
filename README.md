@@ -209,6 +209,26 @@ If an earlier starter list was never edited, the game swaps in this list automat
 
 Hats and themes are bought once and kept. He can swap between the ones he owns for free. Purchases appear in the grown-ups list of prizes claimed.
 
+## Ranks (1.2)
+
+Every player has a rank that goes up with **every bone they have ever earned**: Pup, Explorer, Ranger and Legend, each in three steps (Pup 1 to Legend 3). Spending bones in the shop or on prizes never lowers it, and neither does a grown-up lowering the balance or resetting stars, so a rank never goes down.
+
+| Rank | 1 | 2 | 3 |
+|---|---|---|---|
+| Pup | 0 | 50 | 120 |
+| Explorer | 200 | 320 | 480 |
+| Ranger | 700 | 950 | 1,250 |
+| Legend | 1,600 | 2,100 | 2,700 |
+
+(Bones earned in all. At about 30 to 40 bones on a day of steady play: Explorer in the first week or so, Ranger in about a month, Legend after two or three months.)
+
+- **Where it shows:** a badge and the rank under the player's name on the Clubhouse (tap it for the journal's Ranks page), a badge in the top bar of the maps and level maps (tap it to see how far to the next rank), and a **Ranks** page in the explorer's journal with a stamp for every rank. VoiceOver reads the rank with the name ("Sam, Ranger 2").
+- **Going up:** at the end of a level or a walk (never in the middle of a question), a card with the new badge, Bonnie, a fanfare and her line ("Wow, Sam! You're a Ranger now!"). Reduce Motion keeps the badge still and leaves out the confetti. If a new level starts before the card has its moment, it waits for the end of that level.
+- **Players who update from 1.1** get their rank straight away, from the balance plus every bone spent (each purchase and prize is in the save with its cost), and see its card at the end of their next level or walk.
+- **Grown-ups:** the Rewards page shows each player's rank and the bones earned in all. Bones a grown-up adds there count towards the rank.
+- The steps are `RANK_AT` in `js/meadow-core.js` (see RANKS there). Changing them later never takes a rank away. The tests are in `tests/ranks-test.html`.
+- **Bonnie's rank lines** are in `LINES.rankUp`, `LINES.rankNow` and `LINES.rankTop`. Until they're recorded, the app shows the words and Bonnie stays quiet (as for any line without a clip). The steps are said as words ("Ranger two"), so each is a recorded line.
+
 ## Little extras
 
 - A correct answer shakes the card a little, sends glowing bones and the answer's numbers popping out, and plays a bone rattle.

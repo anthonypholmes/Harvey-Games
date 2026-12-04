@@ -102,6 +102,13 @@
   .ph-tag:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(154,106,58,.55)}
   .ph-tag:focus-visible{outline:3px solid ${C.goldDk};outline-offset:2px}
   @media (min-width:700px){.ph-bar{padding:calc(12px + env(safe-area-inset-top)) 14px 0}.ph-bar>div{gap:8px}.ph-tag{min-height:54px;font-size:20px;gap:7px}.ph-tag svg{width:28px;height:28px}.ph-tag svg.caret{width:13px;height:9px}}
+  /* Ranks (1.2): the badge and rank, hanging under the name */
+  .ph-rank{position:absolute;top:calc(100% + 6px);left:4px;z-index:6;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:2px 12px 2px 4px;border:2px solid ${C.woodDk};border-radius:999px;
+    background:${C.paper};box-shadow:0 2px 0 rgba(94,59,32,.3);font:700 16px Fredoka,system-ui,sans-serif;color:${C.woodInk};white-space:nowrap;cursor:pointer}
+  .ph-rank svg{width:36px;height:36px;flex:none}
+  .ph-rank:active{transform:translateY(2px)}
+  .ph-rank:focus-visible{outline:3px solid ${C.goldDk};outline-offset:2px}
+  @media (min-width:700px){.ph-rank{font-size:19px;top:calc(100% + 8px)}.ph-rank svg{width:44px;height:44px}}
   .ph-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:8;display:grid;gap:6px;padding:8px;border-radius:12px;background:${C.paper};border:2px solid ${C.woodDk};box-shadow:0 4px 0 rgba(94,59,32,.3);min-width:200px}
   .ph-menu[hidden]{display:none}
   .ph-menu button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:0;border-radius:9px;background:${C.woodLt};box-shadow:inset 0 -3px 0 rgba(154,106,58,.45);font:700 17px Fredoka,system-ui,sans-serif;color:${C.woodInk};cursor:pointer;text-align:left}
@@ -209,11 +216,13 @@
     const gameLabel = id => { const g = games[PLACES[id].game]; return `Play ${g.name}: ${g.sub}.${pg[id] ? ' ' + pg[id].say : ''}`; };
     const walkLabel = `Bonnie's Walk: ${walk.walkedToday ? 'another walk?' : '5 quick questions.'}${walk.streak >= 2 ? ` ${walk.streak} days in a row!` : ''}`;
     const players = !$('switchPlayer').hidden;
+    const rank = S.hasName && M.ranks ? M.ranks.of(M.save.load()) : null; // Ranks (1.2): shown under the name
     root.innerHTML = `
       <div class="ph-bar">
         <div><button class="ph-tag" id="phSound" aria-label="${soundOn ? 'Sound is on. Turn it off' : 'Sound is off. Turn it on'}">${icons[soundOn ? 'soundOn' : 'soundOff']}<span aria-hidden="true">${soundOn ? 'On' : 'Off'}</span></button></div>
         <div>
           <button class="ph-tag" id="phMe" aria-haspopup="true" aria-expanded="false" aria-controls="phMenu" aria-label="${esc(S.childName)}: change name${players ? ' or switch player' : ''}">${icons[players ? 'players' : 'person']}<span class="nm" aria-hidden="true">${esc(S.childName)}</span>${icons.caret}</button>
+          ${rank ? `<button class="ph-rank" id="phRank" aria-label="${esc(M.ranks.label())}. Open your ranks in the journal">${M.ranks.badge(rank.i)}<span aria-hidden="true">${esc(rank.label)}</span></button>` : ''}
           <button class="ph-tag" id="phGrown" aria-label="Grown-ups: settings, prizes and progress">${icons.lock}<span aria-hidden="true">Grown-ups</span></button>
           <div class="ph-menu" id="phMenu" hidden>
             <button id="phRename">${icons.pencil}Change name</button>
@@ -300,7 +309,8 @@
     $('phRename').onclick = () => { closeMenu(); $('changeName').click(); };
     if ($('phPlayers')) $('phPlayers').onclick = () => { closeMenu(); $('switchPlayer').click(); };
     $('phBonnieBtn').onclick = tickle;
-    $('phHouse').onclick = visitHouse;
+    $('phHouse').onclick = () => visitHouse();
+    if ($('phRank')) $('phRank').onclick = () => visitHouse('ranks'); // the rank under the name opens the journal's Ranks page
     const lines = { maths: `Let's play ${CONFIG.GAMES[0].name}!`, words: `Let's play ${CONFIG.GAMES[1].name}!`, walk: LINES.walk, shop: LINES.shop };
     document.querySelectorAll('.ph-hit.place').forEach(btn => {
       const id = btn.dataset.place, art = () => $('art-' + id);
@@ -322,7 +332,7 @@
   /* The clubhouse holds the explorer's journal: tap it and Bonnie trots to the door, it swings open, and the journal
      opens (js/proto-journal.js). Closing the journal brings her back to her patch, with her words as they were. */
   let houseTimer = 0;
-  function visitHouse() {
+  function visitHouse(page) {
     if (busy) return; busy = true;
     const bon = $('phBonnie'), d = $('art-door'), t = $('say').textContent, step = [AT.house[0] - 30, AT.house[1] + 22];
     d.classList.add('open'); tone(520, .08, 'triangle', .08); tone(660, .1, 'triangle', .08, .08);
@@ -331,7 +341,7 @@
     clearTimeout(houseTimer);
     const back = () => { d.classList.remove('open'); bon.classList.remove('hop'); bon.style.transform = bonnieAt(AT.bonnie); $('phSay').classList.remove('away'); bubble(t); busy = false; };
     if (!window.ProtoJournal) { say(t); bubble(t); houseTimer = setTimeout(back, 2200); return; } // (the journal not loaded: as before)
-    houseTimer = setTimeout(() => window.ProtoJournal.open({ onClose: back }), reduce() ? 0 : 800);
+    houseTimer = setTimeout(() => window.ProtoJournal.open({ onClose: back, page }), reduce() ? 0 : 800);
   }
   function wiggle(cls) {
     const g = $('phBonnie'); if (!g || reduce()) return;

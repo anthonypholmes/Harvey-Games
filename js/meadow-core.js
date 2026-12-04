@@ -181,6 +181,15 @@ const LINES = {
   tipWalk: 'Start here! Come for a walk with me.',
   tipAsk: "Stuck? Tap Ask Bonnie and we'll do it together.",
   tipShop: "You've got bones! Come and see my shop.",
+  // Ranks (1.2): a new rank, at the end of a level or walk. One for each rank from Pup 2 (index 1) to Legend 3 (index 11).
+  // The steps are said as words ("Ranger two"), so each is one recorded line; the badge shows "Ranger 2".
+  rankUp: [null, "Woof! You're Pup two now, {N}!", "Woof woof! You're Pup three now, {N}!",
+    "Hooray, {N}! You're an Explorer now!", "Brilliant, {N}! You're Explorer two now!", "Super, {N}! You're Explorer three now!",
+    "Wow, {N}! You're a Ranger now!", "Amazing, {N}! You're Ranger two now!", "Fantastic, {N}! You're Ranger three now!",
+    "WOW, {N}! You're a Legend now! My tail can't stop wagging!", "Legendary, {N}! You're Legend two now!", "The very top, {N}! You're Legend three! A true meadow Legend!"],
+  // the rank badge (the maps) and the journal's Ranks page: where you are and how far to the next (cut at the number)
+  rankNow: (rank, n, next) => `You're ${rank}! ${n} more ${n === 1 ? 'bone' : 'bones'} to ${next}.`,
+  rankTop: "You're Legend three, the very top rank! A true meadow Legend!",
 };
 const TIP_IDS = ['walk', 'ask', 'shop']; // Bonnie's first-time help (see BONNIE'S FIRST-TIME HELP)
 const DEFAULT_HINTS = ['Sniff Clue', 'Scout Tip!', 'Paw Help', 'Watch Me!'];
@@ -268,6 +277,7 @@ function blankSave() {
     daily: { day: null, normalRuns: {} }, // Bones v1.1: normal runs per level today (local date)
     starLog: [], // each time a level's best stars went up: { key, from, to, day }
     walks: { days: {}, last: null, streak: 0, topic: null }, // Bonnie's Walk: finished walks per day, the streak, the last walk's first maths world
+    earned: 0, rankBest: 0, rankSeen: 0, // Ranks (1.2): every bone ever earned, the highest rank reached, the highest already celebrated (see RANKS)
   };
 }
 const cleanPrize = (r, i) => ({ id: String(r.id || 'p' + i), title: String(r.title || 'Prize').slice(0, 60), desc: String(r.desc || '').slice(0, 120), cost: int(r.cost, 1, 9999) || 1 });
@@ -308,6 +318,11 @@ function normalise(raw) {
   // Bonnie's Treasure Chest: { id: how many found }, known ids only (an old save or backup without it has an empty chest)
   s.treasures = Object.fromEntries(Object.entries(isObj(s.treasures) ? s.treasures : {}).map(([k, v]) => [k, int(v, 0, 9999)]).filter(([k, v]) => TREASURE_IDS.includes(k) && v > 0));
   s.tips = Object.fromEntries(Object.entries(isObj(s.tips) ? s.tips : {}).filter(([k, v]) => TIP_IDS.includes(k) && v === true));
+  // Ranks (1.2): never less than the balance plus everything spent, so a save from before 1.2 starts with what it has
+  // already earned; never lower than before, so a rank never goes down (see RANKS)
+  s.earned = Math.max(int(s.earned, 0, 9999999), Math.min(9999999, s.bones + spentOf(s)));
+  s.rankBest = Math.max(int(s.rankBest, 0, RANKS.length - 1), rankFor(s.earned));
+  s.rankSeen = int(s.rankSeen, 0, RANKS.length - 1);
   const st = isObj(s.settings) ? s.settings : {};
   s.settings = { ...st, unlockAll: isObj(st.unlockAll) ? st.unlockAll : {},
     years: Array.isArray(st.years) && st.years.length ? [...new Set(st.years.map(Number).filter(Number.isFinite))] : null,
@@ -508,6 +523,123 @@ function tipAt(id, el) {
 const TIP_CSS = `.tip-ring{outline:4px solid #F2B53A;outline-offset:4px;animation:tipRing 1.4s ease-in-out infinite}
 @keyframes tipRing{50%{outline-offset:9px;outline-color:rgba(242,181,58,.55)}}
 @media (prefers-reduced-motion:reduce){.tip-ring{animation:none}}`;
+
+/* =========================================================
+   RANKS (1.2, December 2026)
+   Pup, Explorer, Ranger and Legend, each in 3 steps (Pup 1 … Legend 3), from every bone ever earned: s.earned.
+   Spending bones (the shop, real prizes) never lowers it, nor does a grown-up lowering the balance or resetting
+   stars, so a rank never goes down. s.earned goes up with every bone added (addBones). A save from before 1.2 starts
+   from what it has already earned: the balance plus every bone spent (s.redeemed keeps each purchase and prize with
+   its cost); normalise() keeps s.earned at least that much, which also counts bones a grown-up adds or an old game
+   adds. s.rankBest is the highest rank reached (kept even if the steps below change one day) and s.rankSeen the
+   highest one already celebrated: when a level or a walk ends above it, the rank card shows (fanfare, Bonnie, her
+   line), never in the middle of a question.
+   Steps: about 30 to 40 bones a day of steady play, so Explorer in the first week or so, Ranger in about a month,
+   Legend after two or three months, Legend 3 after about five. Check against real saves (the grown-ups Rewards page
+   shows "bones earned in all") and change RANK_AT if they're too quick or too slow: a rank already reached is kept.
+   ========================================================= */
+const RANK_TIERS = [
+  { id: 'pup', name: 'Pup', a: 'a' }, { id: 'explorer', name: 'Explorer', a: 'an' },
+  { id: 'ranger', name: 'Ranger', a: 'a' }, { id: 'legend', name: 'Legend', a: 'a' },
+];
+const RANK_AT = [0, 50, 120, 200, 320, 480, 700, 950, 1250, 1600, 2100, 2700]; // bones earned in all, for Pup 1 … Legend 3
+const STEP_WORDS = ['one', 'two', 'three']; // Bonnie says "Ranger two" (a recorded line), the badge shows "Ranger 2"
+const RANKS = RANK_AT.map((at, i) => {
+  const tier = RANK_TIERS[Math.floor(i / 3)], step = i % 3 + 1;
+  return { i, id: tier.id + '-' + step, tier: tier.id, name: tier.name, step, at, label: `${tier.name} ${step}`, said: `${tier.name} ${STEP_WORDS[step - 1]}` };
+});
+const spentOf = s => (Array.isArray(s.redeemed) ? s.redeemed : []).reduce((n, r) => n + (isObj(r) ? int(r.cost, 0, 99999) : 0), 0);
+const rankFor = earned => { let i = 0; while (i + 1 < RANKS.length && earned >= RANKS[i + 1].at) i++; return i; };
+/* The player's rank now: { ...the rank, earned, next (the rank after, or null), toNext (bones still to earn) } */
+function rankOf(s = S || load()) {
+  const r = RANKS[Math.max(int(s.rankBest, 0, RANKS.length - 1), rankFor(int(s.earned)))], next = RANKS[r.i + 1] || null;
+  return { ...r, earned: int(s.earned), next, toNext: next ? Math.max(1, next.at - int(s.earned)) : 0 };
+}
+/* What VoiceOver says with the name: "Sam, Ranger 2" */
+const rankLabel = (s = S || load()) => (s.name ? `${s.name}, ` : '') + rankOf(s).label;
+
+/* ---------- the badge: a round wooden seal in the meadow style, its tier's picture, and a star for each step ---------- */
+const RANK_LOOK = {
+  pup: { rim: '#9A6440', dk: '#6E4428', face: '#F6E7CC', ink: '#7A4E2E' },
+  explorer: { rim: '#4C7E4A', dk: '#2F5530', face: '#E6F1D8', ink: '#2F5530' },
+  ranger: { rim: '#2F6F86', dk: '#1E4B5C', face: '#DCEEF3', ink: '#1E4B5C' },
+  legend: { rim: '#D9A425', dk: '#A8771A', face: '#FFF3C9', ink: '#8A5C0E' },
+};
+const starPath = (x, y, r) => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; d += (k ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+function rankEmblem(tier, c) {
+  if (tier === 'pup') return `<g fill="${c.ink}"><ellipse cx="0" cy="6" rx="12" ry="10"/><ellipse cx="-14" cy="-8" rx="5" ry="6.5" transform="rotate(-20 -14 -8)"/><ellipse cx="-5" cy="-16" rx="5" ry="6.5" transform="rotate(-6 -5 -16)"/><ellipse cx="5" cy="-16" rx="5" ry="6.5" transform="rotate(6 5 -16)"/><ellipse cx="14" cy="-8" rx="5" ry="6.5" transform="rotate(20 14 -8)"/></g>`;
+  if (tier === 'explorer') return `<circle r="20" fill="#fff" stroke="${c.ink}" stroke-width="3.5"/>${[0, 90, 180, 270].map(a => `<path d="M0 -20 V-15" stroke="${c.ink}" stroke-width="3" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}
+    <g transform="rotate(35)"><path d="M0 -15 L5 0 L-5 0 Z" fill="#D2473B"/><path d="M0 15 L5 0 L-5 0 Z" fill="${c.ink}"/></g><circle r="2.6" fill="#fff" stroke="${c.ink}" stroke-width="1.6"/>`;
+  if (tier === 'ranger') return `<g transform="translate(0 2)"><rect x="-3" y="12" width="6" height="9" rx="1" fill="#7A4E2E"/><path d="M0 -24 L12 -8 H6 L16 4 H8 L19 15 H-19 L-8 4 H-16 L-6 -8 H-12 Z" fill="${c.ink}" stroke="${c.ink}" stroke-width="2" stroke-linejoin="round"/></g>`;
+  return `<path d="M-20 10 L-23 -12 L-11 -1 L0 -20 L11 -1 L23 -12 L20 10 Z" fill="#F2C14E" stroke="${c.ink}" stroke-width="3" stroke-linejoin="round"/><rect x="-21" y="9" width="42" height="8" rx="3" fill="#F2C14E" stroke="${c.ink}" stroke-width="3"/>
+    <circle cx="0" cy="-3" r="3.6" fill="#D2473B"/><circle cx="-12" cy="4" r="2.6" fill="#4FA3C0"/><circle cx="12" cy="4" r="2.6" fill="#4FA3C0"/>`;
+}
+/* The badge for rank i (a Pup 1 to Legend 3). got false: still to win (pale and dashed, like a stamp not yet stamped). */
+function rankBadgeSVG(i, { got = true, cls = 'rank-badge' } = {}) {
+  const r = RANKS[i] || RANKS[0], c = got ? RANK_LOOK[r.tier] : { rim: '#CBBDA3', dk: '#A8977C', face: '#F6F0E2', ink: '#BBAA8C' };
+  const bumps = Array.from({ length: 16 }, (_, k) => { const a = k * Math.PI / 8; return `<circle cx="${(44 * Math.cos(a)).toFixed(1)}" cy="${(44 * Math.sin(a)).toFixed(1)}" r="8"/>`; }).join('');
+  const stars = [0, 1, 2].map(k => { const x = (k - 1) * 13, on = k < r.step; return `<path d="${starPath(x, 31, on ? 6.2 : 5)}" fill="${on ? (got ? '#F2C14E' : '#E8DDC6') : 'none'}" stroke="${on ? c.dk : c.rim}" stroke-width="${on ? 1.6 : 1.4}" stroke-linejoin="round"${on ? '' : ' opacity=".55"'}/>`; }).join('');
+  return `<svg class="${cls}" viewBox="-56 -56 112 112" aria-hidden="true">
+    <g fill="${c.rim}">${bumps}<circle r="45"/></g>
+    <circle r="38" fill="${c.face}" stroke="${c.dk}" stroke-width="3"${got ? '' : ' stroke-dasharray="6 5"'}/>
+    <circle r="32" fill="none" stroke="${c.rim}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".7"/>
+    <g transform="translate(0 -6) scale(.92)"${got ? '' : ' opacity=".55"'}>${rankEmblem(r.tier, c)}</g>
+    <path d="M-27 24 Q0 34 27 24 L25 38 Q0 46 -25 38 Z" fill="${c.face}" stroke="${c.dk}" stroke-width="2"/>${stars}</svg>`;
+}
+
+/* ---------- the rank card ----------
+   up: a new rank (fanfare, confetti, Bonnie's line); otherwise the player's rank and how far to the next (the maps' badge). */
+const RANK_CSS = `.modal-bg.rank-bg{z-index:120}
+.rank-card .rank-top{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 4px}
+.rank-card .rank-big{width:150px;height:150px;flex:none}
+.rank-card .bonnie.small{width:96px;height:96px;flex:none;margin:0}
+.rank-card h2{margin:2px 0 0}
+.rank-card .rank-name{display:block;font:700 2rem/1.15 var(--font-ui,Fredoka,system-ui,sans-serif);color:var(--wood-dark,#7A4E2E);margin:2px 0 6px}
+.rank-card .rank-bar{display:block;height:16px;border-radius:99px;background:#EFE5D0;overflow:hidden;margin:8px auto 4px;max-width:300px;border:2px solid #E3D6BB}
+.rank-card .rank-bar i{display:block;height:100%;background:#6FAE5F;border-radius:99px}
+.rank-card .rank-next{font-family:var(--font-ui,Fredoka,system-ui,sans-serif);font-size:1rem;color:var(--ink-soft,#7A6A5E);margin:2px 0}
+.rank-card.up .rank-big{animation:rankIn .8s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes rankIn{0%{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.1) rotate(4deg);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.rank-card.up .rank-big{animation:none}}`;
+function rankCSS() {
+  if (typeof document === 'undefined' || document.getElementById('rank-css')) return;
+  const st = document.createElement('style'); st.id = 'rank-css'; st.textContent = RANK_CSS; document.head.appendChild(st);
+}
+const rankUpLine = r => fmt(LINES.rankUp[r.i] || LINES.rankUp[LINES.rankUp.length - 1]);
+const rankNowLine = r => fmt(r.next ? LINES.rankNow(r.said, r.toNext, r.next.said) : LINES.rankTop);
+function rankFanfare() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i > 4 ? .34 : .2, 'triangle', .16, 0, i * .13)); }
+function showRankCard({ up = false, onClose } = {}) {
+  rankCSS();
+  const s = S || load(), r = rankOf(s), from = r.next ? RANKS[r.i].at : 0;
+  const pct = r.next ? Math.round(100 * (r.earned - from) / (r.next.at - from)) : 100, line = up ? rankUpLine(r) : rankNowLine(r);
+  const bg = modal(`<div class="rank-card${up ? ' up' : ''}">
+      <div class="rank-top">${rankBadgeSVG(r.i, { cls: 'rank-big' })}${up ? bonnieHTML('small', 'rankBonnie') : ''}</div>
+      <h2>${up ? 'New rank!' : `${esc(s.name || 'Your')}${s.name ? '’s' : ''} rank`}</h2>
+      <span class="rank-name">${esc(r.label)}</span>
+      <p>${esc(line)}</p>
+      ${r.next ? `<span class="rank-bar" role="img" aria-label="${esc(`${r.earned - from} of ${r.next.at - from} bones to ${r.next.label}`)}"><i style="width:${Math.max(4, Math.min(100, pct))}%"></i></span>
+      <p class="rank-next">${plural(r.toNext, 'more bone')} to ${esc(r.next.label)}</p>` : '<p class="rank-next">The very top rank!</p>'}
+      <div class="btns"><button class="btn green" data-a="ok">${up ? 'Hooray!' : 'OK'}</button></div></div>`, () => { if (onClose) onClose(); });
+  bg.classList.add('rank-bg');
+  if (up) {
+    rankFanfare(); confetti(30);
+    const rb = $('#rankBonnie'); if (rb) animate(rb, 'happy', 600);
+  }
+  say(line);
+  return bg;
+}
+/* At the end of a level or a walk: a new rank since the last card? Show it once Bonnie has finished her words, unless
+   a new level or walk has started by then (it waits for the next ending). */
+function rankUpDue() { const s = S || load(); return rankOf(s).i > int(s.rankSeen) ? rankOf(s) : null; }
+function rankCheck() {
+  if (!rankUpDue()) return;
+  const g = G;
+  setTimeout(() => whenQuiet(() => {
+    if (G !== g || (G && !G.done) || !rankUpDue() || $('.rank-bg')) return;
+    const r = rankOf(); mutate(s => { s.rankSeen = r.i; s.rankBest = Math.max(int(s.rankBest), r.i); });
+    showRankCard({ up: true });
+  }), 900);
+}
 
 /* =========================================================
    WORLDS
@@ -907,7 +1039,7 @@ function confetti(n = 40) {
    also(save) makes another change in the same save, so the two can never be split by a refresh. */
 function addBones(n, fromEl, label, also) {
   if (n <= 0) return;
-  mutate(s => { s.bones += n; if (also) also(s); });
+  mutate(s => { s.bones += n; s.earned = int(s.earned) + n; if (also) also(s); });
   const chip = $('#boneChip'); if (!chip) return;
   if (fromEl && !reduceMotion()) {
     const r = fromEl.getBoundingClientRect(), t = chip.getBoundingClientRect();
@@ -1336,6 +1468,7 @@ function finishLevel() {
   });
   const eb = $('#endBonnie'); eb.style.margin = '0 auto'; animate(eb, 'happy', 600);
   say([msg, extra, G.extra ? LINES.extraDone : ''].filter(Boolean).join(' '));
+  rankCheck(); // a new rank: its card once Bonnie has finished
 }
 
 /* =========================================================
@@ -1676,6 +1809,7 @@ function finishWalk() {
     </div>`, a => { if (a === 'again') startWalk(); else location.href = GAME.homeHref; });
   const eb = $('#endBonnie'); eb.style.margin = '0 auto'; animate(eb, 'happy', 600);
   say([msg, G.extra ? LINES.extraDone : ''].filter(Boolean).join(' '));
+  rankCheck(); // a new rank: its card once Bonnie has finished
 }
 /* Leaving part-way: Bonnie checks first. Bones already earned are kept. */
 function stopWalk(href) {
@@ -2111,6 +2245,7 @@ function parentScreen() {
 
   const rewards = `
       <section><h3 class="gu-n">Bones ${bone}<span class="chip bones" style="display:inline-flex" id="pBones">${S.bones}</span></h3>
+        <p class="note gu-rank" id="pRank">Rank: <b>${esc(rankOf(S).label)}</b> · ${plural(S.earned, 'bone')} earned in all. Spending bones or lowering the balance never lowers a rank; bones added here count towards it.</p>
         <div class="row-btns" style="justify-content:flex-start">
           <button class="btn small ghost" data-bone="-10">−10</button><button class="btn small ghost" data-bone="-1">−1</button>
           <button class="btn small ghost" data-bone="1">+1</button><button class="btn small ghost" data-bone="10">+10</button></div>
@@ -2181,8 +2316,9 @@ function parentScreen() {
     <p>${esc(b.dataset.name)}'s bones, stars, outfits and prizes will be deleted from this device. This can't be undone.</p>
     <div class="btns"><button class="btn berry" data-a="yes">Remove</button><button class="btn ghost" data-a="no">Keep</button></div>`,
     a => { if (a === 'yes') { removePlayer(b.dataset.rmplayer); S = load(); parentScreen(); } }));
-  $$('[data-bone]').forEach(b => b.onclick = () => { mutate(s => { s.bones = Math.max(0, s.bones + +b.dataset.bone); }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; });
-  $('#boneForm').onsubmit = e => { e.preventDefault(); const v = int($('#boneSet').value, 0, 99999); mutate(s => { s.bones = v; }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; $('#boneOk').textContent = 'Saved ✓'; };
+  const showRank = () => { const r = $('#pRank'); if (r) r.innerHTML = `Rank: <b>${esc(rankOf(S).label)}</b> · ${plural(S.earned, 'bone')} earned in all. Spending bones or lowering the balance never lowers a rank; bones added here count towards it.`; };
+  $$('[data-bone]').forEach(b => b.onclick = () => { mutate(s => { s.bones = Math.max(0, s.bones + +b.dataset.bone); }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; showRank(); });
+  $('#boneForm').onsubmit = e => { e.preventDefault(); const v = int($('#boneSet').value, 0, 99999); mutate(s => { s.bones = v; }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; showRank(); $('#boneOk').textContent = 'Saved ✓'; };
   // prizes save as you type
   const prizeOk = () => { $('#prizeOk').textContent = 'Saved ✓'; };
   $('#prizeList').addEventListener('input', e => {
@@ -2255,6 +2391,7 @@ function spokenLines(game = GAME) {
   HATS.filter(h => h.cost > 0).forEach(h => add(`Thank you {N}! I love my ${h.name}!`));
   COATS.filter(c => c.cost > 0).forEach(c => add(`Thank you {N}! I love my ${c.line}!`));
   STARTER_PRIZES.forEach(p => add(`Hooray, {N}! Tell your grown-up you unlocked: ${p.title}!`));
+  add(...LINES.rankUp, LINES.rankTop); // Ranks (1.2)
   if (game) add(...(game.greets || []));
   WORLDS.filter(w => !game || w.subject === game.subject).forEach(w => {
     add(...(w.praise || []));
@@ -2266,6 +2403,7 @@ function spokenLines(game = GAME) {
    records the words in between, so Bonnie's voice can join them up with number clips. */
 function numberLines(game = GAME) {
   const out = new Set();
+  RANKS.slice(0, -1).forEach(r => [12, 1].forEach(n => out.add(fmt(LINES.rankNow(r.said, n, RANKS[r.i + 1].said))))); // Ranks (1.2)
   WORLDS.filter(w => !game || w.subject === game.subject).forEach(w => { if (w.numberLines) (w.numberLines() || []).forEach(x => x && out.add(fmt(x))); });
   return [...out];
 }
@@ -2806,6 +2944,9 @@ window.Meadow = {
   // the App Store app's free taster and unlock
   players: { MAX: MAX_PLAYERS, KEY: PLAYERS_KEY, on: () => inApp(), list: playerList, add: addPlayer, switchTo: switchPlayer, remove: removePlayer },
   fullGame: { FREE_LEVELS, KEY: FULL_KEY, has: hasFullGame, paid: paidLevel, unlock: unlockScreen, check: checkFullGame },
+  // Ranks (1.2): the steps, the player's rank, the badge and the card (see RANKS)
+  ranks: { LIST: RANKS, TIERS: RANK_TIERS, AT: RANK_AT, of: rankOf, label: rankLabel, forEarned: rankFor, spent: spentOf, badge: rankBadgeSVG,
+    card: showRankCard, due: rankUpDue, check: rankCheck, nowLine: rankNowLine, upLine: rankUpLine },
   // Bonnie's first-time help (the Clubhouse uses at() for the walk and the shop)
   tips: { IDS: TIP_IDS, GROWNUPS_KEY: GROWNUPS_TIP_KEY, due: tipDue, at: tipAt, CSS: TIP_CSS },
   // the App Store app's weekly reminders (for the tests)

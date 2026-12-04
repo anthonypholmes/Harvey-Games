@@ -276,7 +276,8 @@
           <button class="pm-tag" id="plBack" aria-label="Back to the meadow"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Meadow</span></button>
           <button class="pm-tag" id="plGrown" aria-label="Grown-ups"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -1 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="${C.woodInk}" stroke-width="2.6"/><rect x="-9" y="-1" width="18" height="13" rx="3" fill="${C.woodInk}"/><circle cx="0" cy="5" r="2" fill="${C.woodLt}"/></svg></button>
         </div>
-        <button class="pm-tag" id="plBones" aria-label="${bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${bones}</span></button>
+        <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="plRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}</button>` : ''}
+          <button class="pm-tag" id="plBones" aria-label="${bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${bones}</span></button></div>
       </div>
       <div class="pl-head" style="height:${(HEAD_H * view.k).toFixed(0)}px">
         <svg viewBox="${vb(HEAD_H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${scenes[sk].head}${A.tint(theme, W + 2 * BLEED, HEAD_H, -BLEED)}</svg>
@@ -309,6 +310,7 @@
     ui.$('#plBack').onclick = () => { const back = ui.$('#back'); leave(); if (back) back.click(); else M.home(); };
     ui.$('#plGrown').onclick = () => M.openGrownUps(); // the sum over the level map, then the grown-ups page
     ui.$('#plBones').onclick = () => { leave(); M.shop({ welcome: true }); };
+    if (ui.$('#plRank')) ui.$('#plRank').onclick = () => M.ranks.card(); // Ranks (1.2): the rank, and how far to the next
     // Bonnie's first-time help (js/meadow-core.js): once there are bones, the ring goes on the bones tag and she says so (once per player)
     const shopTip = !!(M.tips && M.tips.due('shop') && M.tips.at('shop', ui.$('#plBones')));
     // scroll only when the next level isn't already on the first screen (so its name sign stays in view when it can)
