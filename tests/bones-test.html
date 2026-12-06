@@ -31,6 +31,7 @@
   });
   localStorage.removeItem(TEST_KEY);
   Meadow.startGame({ subject: 'test', title: 'Bones Test', icon: '🦴', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.streak.opts.pays = false; // streak bones (1.2) have their own page, tests/streaks-test.html
   Meadow.save.mutate(s => { s.sound = false; s.voice = false; });
 
   const day = d => () => new Date(2026, 10, d, 10, 0, 0);   // 10am on the dth of November 2026
