@@ -75,10 +75,12 @@ localStorage.setItem('meadow-full-game', '1');
   check('A wrong answer never puts one back', notches() === 7 && B.left() === 7);
   Meadow.askedBonnie();
   check('Bonnie still helps (and still pays her bone for asking)', save().bones === 2, save().bones);
-  answer(3);
+  answer(2); Meadow.correct(null, { auto: false }); // the 4th right answer: his words show now, and go when the next question appears
   check('Half way: Captain Croak says so in his speech bubble (his line stays on screen even with no recording)', !$('#bossSay').hidden && B.LINES.half.includes($('#bossSay').textContent), $('#bossSay').textContent);
-  answer(3);
+  Meadow.next(); answer(2); Meadow.correct(null, { auto: false });
   check('One notch left: he has a line for that too', B.left() === 1 && B.LINES.last.includes($('#bossSay').textContent), $('#bossSay').textContent);
+  Meadow.next();
+  check('His words go when the next question appears', $('#bossSay').hidden);
   const before = save().bones;
   answer(1); await wait(20);
   const end = $('.modal-bg');
