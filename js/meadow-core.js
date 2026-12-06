@@ -37,6 +37,9 @@ const RULES = {
   BONES_PER_NEW_STAR: 3,  // level complete: 3 bones for each star better than the best so far (any run)
   NORMAL_RUNS_PER_DAY: 2, // per level, per day
   EXTRA_RUN_BONES: 3,     // finishing an extra practice run
+  // Bigger streaks (1.2): extra bones for right answers in a row without Bonnie's help, in normal runs and walks only
+  // (extra practice pays none, so replaying an easy level can't farm them). 5 in a row: 2; 10, 15, 20…: 3 each.
+  streakBones: n => (n === 5 ? 2 : n >= 10 && n % 5 === 0 ? 3 : 0),
   starsFor: ({ mistakes, helps }) => (mistakes <= 1 && helps === 0 ? 3 : mistakes <= 4 && helps <= 1 ? 2 : 1),
   starBonus: (stars, prevBest) => RULES.BONES_PER_NEW_STAR * Math.max(0, stars - prevBest),
 };
@@ -1094,7 +1097,15 @@ const sfx = {
   coin: () => { tone(988, .07, 'square', .07); tone(1319, .14, 'square', .07, 0, .06); },
   fanfare: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .16, 0, i * .12)),
   giggle: () => [800, 1000, 850, 1100, 900].forEach((f, i) => tone(f, .07, 'sine', .12, 120, i * .08)),
-  streak: () => [659, 880, 1175, 1568].forEach((f, i) => tone(f, .12, 'square', .07, 0, i * .06)),
+  // Bigger streaks (1.2): heat 1 at 3 in a row, 2 at 5, 3 at 10 and every 5 after; each one bigger than the last
+  streak: (heat = 1) => {
+    tone(150, .18, 'sine', .2, -90); // a thump underneath
+    const run = [659, 880, 1175, 1568, 1976, 2349].slice(0, 3 + heat);
+    run.forEach((f, i) => { tone(f, .12, 'square', .07, 0, i * .055); tone(f / 2, .12, 'triangle', .08, 0, i * .055); });
+    const top = run.length * .055;
+    if (heat >= 2) [2093, 2637].forEach((f, i) => tone(f, .18, 'sine', .08, 200, top + i * .08)); // a sparkle
+    if (heat >= 3) [1047, 1319, 1568].forEach(f => tone(f, .45, 'triangle', .1, 0, top + .18)); // and a big chord to finish
+  },
   woof: () => { tone(260, .07, 'sawtooth', .05, -70); tone(280, .07, 'sawtooth', .05, -80, .2); },
 };
 const Voice = () => window.BonnieVoice || { say: () => {}, hush: () => {}, whenQuiet: fn => fn(), hasClips: () => false, load: () => {} };
@@ -1292,7 +1303,10 @@ function draggable(el, { onTap, onDrop, dropSel, ignore }) {
    ========================================================= */
 let GAME = null;   // the game this page is showing (from startGame)
 let G = null;      // the level being played
-let streak = 0;    // a treat to watch; it pays nothing extra
+let streak = 0;    // right answers in a row without Bonnie's help; 5, 10, 15… pay streak bones (RULES.streakBones)
+/* How hot the streak is: 0 below 3 in a row, 1 from 3, 2 from 5, 3 from 10. The top bar's 🔥 grows with it. */
+const heatOf = n => (n >= 10 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0);
+const STREAK = { pays: true }; // the older bones tests set pays = false, so they check the v1.1 rules on their own
 
 function addStyle(css, id) {
   if (id && document.getElementById(id)) return;
@@ -1306,7 +1320,8 @@ function renderHud() {
   // the player's name is its own part, so a phone can leave it out of the slim top bar
   $('#appTitle').innerHTML = GAME.walk ? esc(title) : `<span class="who">${esc(nameOf())}'s </span>${esc(GAME.title).replace(/^Meadow /, '<span class="mw">Meadow </span>')}`; document.title = title;
   $('#streakNum').textContent = streak;
-  $('#streakChip').classList.toggle('hot', streak >= 3);
+  const chip = $('#streakChip'), heat = heatOf(streak);
+  chip.classList.toggle('hot', heat > 0); chip.dataset.heat = heat;
 }
 function applyTheme() {
   document.body.dataset.theme = (S && S.theme) || 'day';
@@ -1449,7 +1464,7 @@ function startLevel(worldId, levelId, via = 'map') {
   const extra = runsToday(S, key) >= RULES.NORMAL_RUNS_PER_DAY;
   G = { w, L, li, key, i: 0, count, items: L.items ? shuffle(L.items).slice(0, count) : null,
     mistakes: 0, helps: 0, answerBones: 0, askBones: 0, asked: false, tiers: tierNames(w).map(() => 0), eased: 0, done: false,
-    extra, counted: false, extraBones: 0, boss: isBoss(w, li) ? { left: 0 } : null };
+    extra, counted: false, extraBones: 0, streakBones: 0, boss: isBoss(w, li) ? { left: 0 } : null };
   G.count = G.items ? G.items.length : count;
   if (G.boss) G.boss.left = G.count; // Boss levels (1.2): one notch on Captain Croak's bar for each question
   // maths warm-ups: 2 easy questions of this level's own types first; they don't count for stars
@@ -1586,11 +1601,15 @@ function correct(el, opts = {}) {
     learner.note(wasHelped);
   }
   sfx.correct(); shakeScreen();
-  if (!wasHelped) {
+  let streakBones = 0;
+  if (!wasHelped) { // Bigger streaks (1.2): a banner and a sound at 3, 5, 10, 15…, and streak bones from 5 (not in extra practice)
     streak++;
-    if (streak === 3) { banner('🔥 3 in a row!'); sfx.streak(); }
-    else if (streak === 5) { banner('🌟 5 in a row! Super streak!'); sfx.streak(); }
-    else if (streak > 5 && streak % 5 === 0) { banner(`🚀 ${streak} in a row! Unstoppable!`); sfx.streak(); }
+    streakBones = G.extra || !STREAK.pays ? 0 : RULES.streakBones(streak);
+    const plus = streakBones ? ` <span class="banner-plus">+${streakBones} ${boneSVG()}</span>` : '';
+    if (streak === 3) { banner('🔥 3 in a row!'); sfx.streak(1); }
+    else if (streak === 5) { banner(`🌟 5 in a row! Super streak!${plus}`); sfx.streak(2); }
+    else if (streak > 5 && streak % 5 === 0) { banner(`🚀 ${streak} in a row! Unstoppable!${plus}`); sfx.streak(3); }
+    if (streak >= 3 && (streak === 3 || streak === 5 || streak % 5 === 0)) { const f = $('#streakChip .flame'); if (f) animate(f, 'flare', 700); }
   }
   if (!G.extra) { // extra practice runs pay at the end instead
     const first = !G.counted, key = G.key;
@@ -1599,6 +1618,7 @@ function correct(el, opts = {}) {
     // the first answer bone uses up one of today's normal runs, in the same save as the bone
     addBones(RULES.ANSWER_BONES, el || $('#area'), '', first ? s => { const d = rollDay(s); d.normalRuns[key] = (d.normalRuns[key] || 0) + 1; } : null);
   }
+  if (streakBones) { G.streakBones = (G.streakBones || 0) + streakBones; addBones(streakBones, $('#streakChip') || el || $('#area'), 'streak!'); }
   renderHud();
   const bon = $('#gameBonnie'); animate(bon, 'happy', 550); hearts(bon, '⭐', 3);
   const praise = opts.praise != null ? fmt(opts.praise) : wasHelped ? fmt(LINES.watched) : fmt(rand(G.w.praise || LINES.praise));
@@ -1646,8 +1666,9 @@ function finishLevel() {
   const hasNext = li < w.levels.length - 1;
   const msg = fmt(LINES.finish[stars]);
   const extra = bonus ? '' : prev >= 3 ? LINES.already3 : LINES.stillBest[prev] || '';
-  const total = G.answerBones + G.askBones + G.extraBones + bonus + (boss ? boss.bones : 0);
+  const total = G.answerBones + (G.streakBones || 0) + G.askBones + G.extraBones + bonus + (boss ? boss.bones : 0);
   const parts = [G.extra ? `${G.extraBones} extra practice bones` : `${G.answerBones} for answers`];
+  if (G.streakBones) parts.push(`${G.streakBones} streak bonus`);
   if (G.askBones) parts.push(`${G.askBones} for asking Bonnie`);
   parts.push(bonus ? `${bonus} star bonus (${plural(newStars, 'new star')})` : 'no star bonus this time');
   if (boss && boss.bones) parts.push(`${boss.bones} for beating ${CROAK}`);
@@ -1890,7 +1911,7 @@ function startWalk() {
   const extra = runsToday(S, WALK_KEY) >= RULES.NORMAL_RUNS_PER_DAY;
   G = { walk: true, plan, w: plan[0].w, L: plan[0].L, li: 0, key: WALK_KEY, i: 0, count: plan.length, items: null,
     mistakes: 0, helps: 0, answerBones: 0, askBones: 0, asked: false, tiers: [0, 0, 0, 0, 0], eased: 0, done: false,
-    extra, counted: false, extraBones: 0, walkBones: 0, warmN: 0, warm: 0, tier: 0, qTier: 0, hints: [], busy: false,
+    extra, counted: false, extraBones: 0, streakBones: 0, walkBones: 0, warmN: 0, warm: 0, tier: 0, qTier: 0, hints: [], busy: false,
     // the surprise dig: before stop 2 to 5, from the second walk on (the very first walk stays simple)
     dig: plan.length > 1 && walkedBefore() && Math.random() < DIG.chance ? { at: 1 + Math.floor(Math.random() * (plan.length - 1)), q: makeDig(), done: false } : null, inDig: false };
   show(`
@@ -2000,8 +2021,9 @@ function finishWalk() {
   const days = S.walks.streak, up = days > before && days >= 2;
   confetti(); sfx.fanfare();
   const msg = fmt(rand(LINES.walkDone));
-  const total = G.answerBones + G.askBones + G.extraBones + G.walkBones;
+  const total = G.answerBones + (G.streakBones || 0) + G.askBones + G.extraBones + G.walkBones;
   const parts = [G.extra ? `${G.extraBones} extra walk bones` : `${G.answerBones} for answers`];
+  if (G.streakBones) parts.push(`${G.streakBones} streak bonus`);
   if (G.walkBones) parts.push(`${G.walkBones} walk bonus`);
   if (G.askBones) parts.push(`${G.askBones} for asking Bonnie`);
   modal(`
@@ -2462,7 +2484,7 @@ function parentScreen() {
           <input type="number" inputmode="numeric" min="0" max="99999" id="boneSet" value="${S.bones}" aria-label="Bone balance">
           <button class="btn small" type="submit">Set balance</button><span class="note" id="boneOk" aria-live="polite"></span></form>
         <details class="how" data-fold="bonesHow" ${parentOpen.has('bonesHow') ? 'open' : ''}><summary>How bones are earned</summary>
-          <p class="note">In each level, the first 2 plays each day pay 1 bone for each right answer. Plays after that on the same day are extra practice: no bones per answer, but 3 bonus bones for finishing. Asking Bonnie for help pays 1 bone once per play, in any play. Each new best star pays 3 bones (only stars better than the best so far). Practice is never limited, and five different levels in a day all pay normally.</p></details></section>
+          <p class="note">In each level, the first 2 plays each day pay 1 bone for each right answer. Plays after that on the same day are extra practice: no bones per answer, but 3 bonus bones for finishing. Asking Bonnie for help pays 1 bone once per play, in any play. Each new best star pays 3 bones (only stars better than the best so far). Right answers in a row without Bonnie's help pay a streak bonus in those first 2 plays and in walks: 2 bones at 5 in a row, then 3 at 10, 15, 20 and so on. Practice is never limited, and five different levels in a day all pay normally.</p></details></section>
       <section>${fold('prizes', 'Real-life prizes', plural(S.rewards.length, 'prize'), `
         ${S.settings.prizesEdited ? '' : '<p class="prize-start">These are starter prizes. Change them to suit your family.</p>'}
         <p class="note">These show in the Bone Shop. Changes save as you type. Claiming a prize needs a grown-up to hold a button for 3 seconds.</p>
@@ -2691,6 +2713,17 @@ button{font-family:inherit;font-size:100%;color:inherit;cursor:pointer;border:no
 .chip.bones.bump{animation:bump .45s}
 .chip.streak{transition:all .25s}
 .chip.streak.hot{background:linear-gradient(180deg,#FFE7A8,#F2C14E);border-color:#D9A22F}
+/* Bigger streaks (1.2): the 🔥 grows with the streak (transform only, so the slim top bar never changes size) */
+.chip.streak .flame{display:inline-block;transform-origin:50% 85%;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.chip.streak[data-heat="1"] .flame{transform:scale(1.15)}
+.chip.streak[data-heat="2"] .flame{transform:scale(1.32)}
+.chip.streak[data-heat="3"] .flame{transform:scale(1.5);animation:flicker 1.1s ease-in-out infinite}
+.chip.streak[data-heat="3"],.hud .chip.streak[data-heat="3"],.wood-chips .chip.streak[data-heat="3"]{background:linear-gradient(180deg,#FFD68A,#F29A3E);border-color:#D9772F}
+.chip.streak .flame.flare{animation:flare .7s ease-out}
+@keyframes flicker{0%,100%{transform:scale(1.5) rotate(-3deg)}50%{transform:scale(1.58) rotate(3deg)}}
+@keyframes flare{0%{transform:scale(1)}40%{transform:scale(2.1) rotate(-8deg)}70%{transform:scale(1.4) rotate(4deg)}100%{transform:scale(1.4)}}
+.banner-plus{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.banner-plus svg{width:1em;height:1em}
+@media (prefers-reduced-motion:reduce){.chip.streak .flame,.chip.streak[data-heat] .flame{animation:none!important;transition:none}}
 .icon-btn{text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--card-edge);border-radius:14px;padding:8px 12px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:1rem;box-shadow:0 3px 0 rgba(74,59,44,.12)}
 .icon-btn:active{transform:translateY(2px);box-shadow:none}
 .card{background:var(--card);border:2px solid var(--card-edge);border-radius:var(--radius);box-shadow:var(--shadow);position:relative}
@@ -3102,7 +3135,7 @@ function startGame(opts = {}) {
       <header class="hud">
         <a class="icon-btn" href="${esc(GAME.homeHref)}" title="Back to the Clubhouse" aria-label="Clubhouse"><span aria-hidden="true">🏠</span><span class="lbl"> Clubhouse</span></a>
         <div class="title" id="homeLink" role="button" tabindex="0"><span aria-hidden="true">${GAME.icon}</span> <span id="appTitle"></span></div>
-        <div class="chip streak" id="streakChip" title="Right answers in a row"><span aria-hidden="true">🔥</span> <span id="streakNum">0</span><span class="sr"> right in a row</span></div>
+        <div class="chip streak" id="streakChip" title="Right answers in a row"><span class="flame" aria-hidden="true">🔥</span> <span id="streakNum">0</span><span class="sr"> right in a row</span></div>
         <div class="chip bones" id="boneChip" title="Your bones">${boneSVG()} <span id="boneNum">0</span><span class="sr"> bones</span></div>
         <button class="icon-btn" id="shopBtn" aria-label="Bone Shop"><span aria-hidden="true">🛒</span><span class="lbl"> Bone Shop</span></button>
       </header>
@@ -3138,6 +3171,7 @@ window.Meadow = {
   registerWorld, addLevels, worlds: subjectWorlds, world: worldById, visibleWorlds, shownYears, levelUnlocked, starSummary, starsThisWeek, weekStart,
   // play
   startGame, startLevel, correct, wrong, helped, askedBonnie, next, finishLevel, bubble, later, learner, isBusy, round,
+  streak: { get: () => streak, set: n => { streak = n; renderHud(); }, heat: heatOf, opts: STREAK }, // Bigger streaks (1.2), for the tests
   teach: { at: teachAt, CHANCE: TEACH_LEVEL_CHANCE }, // Teach Bonnie (for the tests)
   nameCase, // "harvey" → "Harvey"
   weekReport, weekPanel: () => weekPanelHTML(), // the grown-ups "this week" numbers, and the panel
