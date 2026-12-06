@@ -14,7 +14,7 @@ Then it prints the loop points for TRACKS in js/meadow-music.js.
 
 The loop points were found on 4 December 2026 by comparing the sound (chroma and mel spectrum) of every possible join,
 and keeping the best match whose length is a whole number of bars: Clubhouse 26 bars at 92 BPM, Maths 28 bars at
-96 BPM, Words 28 bars at 84 BPM. Beat tracking across the joins showed no stumble. A new track needs new loop points.
+96 BPM, Words 34 bars at 92 BPM. Beat tracking across the joins showed no stumble. A new track needs new loop points.
 """
 import json, subprocess, sys
 import numpy as np
@@ -23,7 +23,7 @@ SR = 44100
 LOOPS = {  # name: (which file on the command line, loop start, loop end, one bar in seconds)
     'clubhouse': (0, 7.84, 75.66, 60 / 92 * 4),
     'maths-map': (1, 4.74, 74.74, 60 / 96 * 4),
-    'words-map': (2, 14.97, 94.97, 60 / 84 * 4),
+    'words-map': (2, 14.73, 103.43, 60 / 92 * 4),  # "Sunny Story Path", the brighter take (6 December 2026)
 }
 LUFS = -18
 
