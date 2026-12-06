@@ -167,6 +167,7 @@ const LINES = {
   walkOops: ["Hmm, let's sniff that one out together!", "Ooh, tricky! Let's have another look together.", "Let's work it out together, {N}!"],
   walkDone: ['What a lovely walk, {N}! Thank you for coming with me!', 'Walk done! My paws are so happy, {N}!', 'Hooray! We did the whole walk together, {N}!'],
   walkStop: "Stop the walk? That's okay, I'll wait for you!",
+  levelStop: 'Leave this level? Your bones are safe. Finish it another time to win the stars!',
   locked: 'Finish the level before to unlock this one!',
   paid: 'This level is in the full game. Go and get a grown-up!',
   fullGame: 'Woof! Every world is open now! Thank you!',
@@ -825,7 +826,7 @@ const BOSS_CSS = `.game-top .boss{position:relative;display:flex;align-items:cen
 .boss-kicker{margin:4px 0 0;font-weight:700;color:var(--leaf-dark,#3F8B5C);text-transform:uppercase;letter-spacing:.06em;font-size:.9rem}
 .boss-stamp{display:inline-block;margin:2px 0 6px;padding:4px 12px;border-radius:999px;background:#FFF3C9;border:2px solid #E0A500;font-weight:700}
 @media (max-width:560px){
-  .game-top.boss-on .boss{grid-column:2;grid-row:2;margin-left:0;gap:6px}
+  .game-top.boss-on .boss{gap:6px}
   .boss-croak{width:38px;height:38px;margin:-6px 0 -4px}
   .boss-name{display:none}
   .boss-bar{gap:2px;padding:2px}
@@ -1302,6 +1303,8 @@ function draggable(el, { onTap, onDrop, dropSel, ignore }) {
    PAGE FRAME: top bar, meadow, screens, modal
    ========================================================= */
 let GAME = null;   // the game this page is showing (from startGame)
+// the back arrow on the wooden signs (the same one the maps, the shop and the journal draw)
+const CHEVRON = '<svg class="chev" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let G = null;      // the level being played
 let streak = 0;    // right answers in a row without Bonnie's help; 5, 10, 15… pay streak bones (RULES.streakBones)
 /* How hot the streak is: 0 below 3 in a row, 1 from 3, 2 from 5, 3 from 10. The top bar's 🔥 grows with it. */
@@ -1312,7 +1315,13 @@ function addStyle(css, id) {
   if (id && document.getElementById(id)) return;
   const st = document.createElement('style'); if (id) st.id = id; st.textContent = css; document.head.appendChild(st);
 }
-function show(html) { hush(); const s = $('#screen'); s.innerHTML = html; window.scrollTo(0, 0); return s; }
+function show(html) {
+  if (document.body.classList.contains('in-level')) { // leaving a level: the streak and bones go back to the top bar
+    document.body.classList.remove('in-level');
+    const hud = $('.hud'), at = $('#shopBtn');
+    if (hud) ['#streakChip', '#boneChip'].forEach(c => { if ($(c)) hud.insertBefore($(c), at); });
+  }
+  hush(); const s = $('#screen'); s.innerHTML = html; window.scrollTo(0, 0); return s; }
 function renderHud() {
   if (!GAME || !$('#boneNum')) return;
   $('#boneNum').textContent = S.bones;
@@ -1475,17 +1484,22 @@ function startLevel(worldId, levelId, via = 'map') {
   const full = w.layout === 'full';
   show(`
     <div class="game-top${G.boss ? ' boss-on' : ''}">
-      <button class="icon-btn" id="back">← Map</button>
+      <button class="icon-btn wood-tag" id="back" aria-label="Back to the map">${CHEVRON}<span>Map</span></button>
       <div class="gt">${w.icon || ''} ${esc(w.name)} · Level ${li + 1}</div>
       ${extra ? '<div class="chip extra" id="extraChip" title="Plays after the first 2 today: no bones per answer, 3 bonus bones for finishing">🎯 Extra practice</div>' : ''}
       <div class="pips" id="pips" aria-hidden="true"></div>
       ${G.boss ? bossBarHTML() : ''}
+      <div class="wood-chips" id="levelChips"></div>
     </div>
     <div class="game-main ${full ? 'full' : ''}">
       <section class="card play-card" id="area"></section>
       ${full ? '' : dockHTML(w)}
     </div>`);
-  $('#back').onclick = () => worldScreen(w.id);
+  // (2026-12 nav bars) in a level the page's top bar is hidden, so there's no 🏠 or 🛒 to tap by mistake mid-question:
+  // the streak and the bones sit at the end of this row instead, and ← Map asks first
+  document.body.classList.add('in-level');
+  ['#streakChip', '#boneChip'].forEach(c => { if ($(c)) $('#levelChips').appendChild($(c)); });
+  $('#back').onclick = () => stopLevel(() => worldScreen(w.id));
   if (!full) { $('#gameBonnie').onclick = askBonnie; $('#askBtn').onclick = askBonnie; }
   if (G.boss) { renderBoss(); if (BOSS.intro) bossIntro(nextQuestion); else nextQuestion(); } // Captain Croak's challenge first
   else nextQuestion();
@@ -2051,6 +2065,16 @@ function stopWalk(href) {
     a => { if (a === 'go') location.href = href; });
   const sb = $('#stopBonnie'); if (sb) sb.style.margin = '0 auto';
 }
+/* Leaving a level part-way (← Map): Bonnie checks first, like the walk. Bones already earned are kept; stars only come
+   at the end. Before the first question is answered there's nothing to lose, so it just goes. */
+function stopLevel(go) {
+  if (!G || G.walk || G.done || !(G.i || G.warm || G.mistakes || G.helps || G.answerBones)) { go(); return; }
+  say(LINES.levelStop);
+  modal(`${bonnieHTML('small', 'stopBonnie')}<h2>Leave this level?</h2><p>${esc(fmt(LINES.levelStop).replace(/^Leave this level\? /, ''))}</p>
+    <div class="btns"><button class="btn green" data-a="stay">🐾 Keep playing</button><button class="btn ghost" data-a="go">Leave</button></div>`,
+    a => { if (a === 'go') go(); });
+  const sb = $('#stopBonnie'); if (sb) sb.style.margin = '0 auto';
+}
 /* For the Clubhouse button: the streak to show (only while it's alive) and whether there's been a walk today. */
 function walkInfo() {
   if (!S) S = load();
@@ -2613,7 +2637,7 @@ function parentScreen() {
    ========================================================= */
 function spokenLines(game = GAME) {
   const out = new Set(), add = (...xs) => xs.forEach(x => x && out.add(fmt(x)));
-  add(LINES.extraPractice, LINES.extraDone, LINES.warmUp, ...LINES.walkStart, ...LINES.walkOops, ...LINES.walkDone, LINES.walkStop);
+  add(LINES.extraPractice, LINES.extraDone, LINES.warmUp, ...LINES.walkStart, ...LINES.walkOops, ...LINES.walkDone, LINES.walkStop, LINES.levelStop);
   if (!game || game.walk) add(...digLines());
   add(...LINES.praise, LINES.watched, ...LINES.oops, ...LINES.tickles, ...LINES.tickleEgg, ...Object.values(LINES.finish), LINES.already3, ...Object.values(LINES.stillBest),
     LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
@@ -3039,6 +3063,29 @@ ${TIP_CSS}
   .play-card{padding:16px;min-height:0}
   .hero{grid-template-columns:1fr;justify-items:center;text-align:center}
 }
+/* (2026-12) The top bars of a level and of Bonnie's Walk: the same wooden signs as the maps, the Bone Shop and the journal.
+   A back sign is a signpost pointing left with the place it goes to ("‹ Map", "‹ Clubhouse"); the streak and the bones are
+   wooden tags at the right-hand end. In a level the whole bar is one row: ‹ Map, the place and level with the dots under
+   it, then the streak and the bones (the page's own top bar, with 🏠 and 🛒, is hidden while a level is played). */
+.icon-btn.wood-tag{gap:4px;min-height:46px;min-width:48px;padding:0 12px 0 20px;border:0;border-radius:0;background:#EDC994;color:#5C3D1E;
+  font:700 1.15rem Fredoka,system-ui,sans-serif;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);box-shadow:inset 0 -4px 0 rgba(154,106,58,.55);filter:drop-shadow(0 2px 0 #9A6A3A);flex:none;white-space:nowrap}
+.icon-btn.wood-tag:active{transform:translateY(2px);filter:none}
+.icon-btn.wood-tag:focus-visible{outline:3px solid #C99A2E;outline-offset:2px}
+.wood-tag .chev{width:22px;height:22px;flex:none}
+.hud .chip,.wood-chips .chip{border:0;border-radius:10px;background:#EDC994;color:#5C3D1E;font-family:Fredoka,system-ui,sans-serif;font-weight:700;min-height:42px;box-shadow:inset 0 -4px 0 rgba(154,106,58,.55),0 2px 0 #9A6A3A}
+.hud .chip.streak.hot,.wood-chips .chip.streak.hot{background:linear-gradient(180deg,#FFE7A8,#F2C14E);box-shadow:inset 0 -4px 0 #D9A22F,0 2px 0 #9A6A3A}
+.wood-chips{display:flex;gap:6px;align-items:center}
+.wood-chips:empty{display:none}
+body.in-level .hud{display:none}
+.game-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:12px;row-gap:4px}
+.game-top #back{grid-column:1;grid-row:1 / span 2}
+.game-top .gt{grid-column:2;grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game-top .pips,.game-top.boss-on .boss{grid-column:2;grid-row:2;margin-left:0;justify-self:start}
+.game-top .chip.extra{grid-column:3;grid-row:1 / span 2}
+.game-top .wood-chips{grid-column:4;grid-row:1 / span 2}
+.game-top.boss-on .wood-chips{grid-row:1}.game-top.boss-on .boss{grid-column:2 / -1}
+/* Bonnie's Walk: "‹ Clubhouse", then its name, the streak and the bones */
+.walk-page .hud .title{cursor:default}
 /* Phones (and narrow iPad windows): the top bar is one slim row, so the question starts near the top.
    The words "Clubhouse" and "Bone Shop" are hidden (VoiceOver still reads them), the game's name is cut short
    with "…" if it doesn't fit, and in a level ← Map sits beside the world's name with the progress dots under it. */
@@ -3053,13 +3100,15 @@ ${TIP_CSS}
   .hud .title .who{display:none}
   .hud .chip{flex:none;padding:5px 10px;min-height:40px}
   .hud .chip.bones{font-size:1.05rem}
-  .game-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:2px;margin-bottom:8px}
-  .game-top #back{grid-row:1 / span 2}
-  .game-top .gt{grid-column:2;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .game-top .pips{grid-column:2;margin-left:0;gap:5px}
+  .game-top{column-gap:8px;row-gap:2px;margin-bottom:8px}
+  .game-top .gt{font-size:1rem}
+  .game-top .pips{gap:5px}
+  .icon-btn.wood-tag{font-size:1.05rem;padding:0 10px 0 18px}
+  .wood-chips{gap:4px}
+  .wood-chips .chip{padding:5px 9px;min-height:40px}
   .game-top .pip{width:11px;height:11px}
   .game-top .pip.now{transform:scale(1.2)}
-  .game-top .chip.extra{grid-column:3;grid-row:1 / span 2;font-size:.95rem;padding:4px 10px}
+  .game-top .chip.extra{font-size:.95rem;padding:4px 10px}
   /* Bonnie's card goes under the question, as a slim card: Bonnie and her words, then Ask Bonnie and the hints */
   .game-main{gap:12px}
   .dock{order:1;display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:8px 10px;padding:10px 12px}
@@ -3094,6 +3143,8 @@ ${TIP_CSS}
 }
 @media (max-width:430px){ /* most phones: "Maths" and "Words" (the biggest, 440 wide, have room for "Meadow Maths") */
   .hud .title .mw{display:none}
+  .walk-page .hud .title{display:none} /* the walk's own picture says "Stop 1 of 5" just below */
+  .walk-page .hud .chip.streak{margin-left:auto}
 }
 @media (max-width:520px){
   .prize-row{grid-template-columns:32px 1fr 70px auto}
@@ -3133,7 +3184,7 @@ function startGame(opts = {}) {
     <div class="meadow" aria-hidden="true"></div>
     <div id="app">
       <header class="hud">
-        <a class="icon-btn" href="${esc(GAME.homeHref)}" title="Back to the Clubhouse" aria-label="Clubhouse"><span aria-hidden="true">🏠</span><span class="lbl"> Clubhouse</span></a>
+        <a class="icon-btn wood-tag" href="${esc(GAME.homeHref)}" title="Back to the Clubhouse" aria-label="Back to the Clubhouse">${CHEVRON}<span>Clubhouse</span></a>
         <div class="title" id="homeLink" role="button" tabindex="0"><span aria-hidden="true">${GAME.icon}</span> <span id="appTitle"></span></div>
         <div class="chip streak" id="streakChip" title="Right answers in a row"><span class="flame" aria-hidden="true">🔥</span> <span id="streakNum">0</span><span class="sr"> right in a row</span></div>
         <div class="chip bones" id="boneChip" title="Your bones">${boneSVG()} <span id="boneNum">0</span><span class="sr"> bones</span></div>
@@ -3142,6 +3193,7 @@ function startGame(opts = {}) {
       <main id="screen"></main>
     </div>`);
   if (window.BonnieVoice) Object.assign(window.BonnieVoice, { base: GAME.assetBase || '', getName: nameOf, getAudio: ac, getRate: () => S.voiceRate || .9, enabled: () => S.voice !== false });
+  document.body.classList.toggle('walk-page', !!GAME.walk);
   if (GAME.walk) { // Bonnie's Walk: no shop or world list here, and leaving part-way asks first
     $('#shopBtn').style.display = 'none'; $('#homeLink').style.cursor = 'default';
     const club = $('.hud a.icon-btn'); club.onclick = e => { e.preventDefault(); stopWalk(GAME.homeHref); };

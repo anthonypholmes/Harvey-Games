@@ -283,11 +283,11 @@
     el.innerHTML = `
       <div class="pm-bar">
         <div class="pm-tags">
-          <button class="pm-tag" id="plBack" aria-label="Back to the meadow"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Meadow</span></button>
-          <button class="pm-tag" id="plGrown" aria-label="Grown-ups"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -1 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="${C.woodInk}" stroke-width="2.6"/><rect x="-9" y="-1" width="18" height="13" rx="3" fill="${C.woodInk}"/><circle cx="0" cy="5" r="2" fill="${C.woodLt}"/></svg></button>
+          <button class="pm-tag" id="plBack" aria-label="Back to the ${SUBJECT === 'english' ? 'Words' : 'Maths'} map"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${SUBJECT === 'english' ? 'Words' : 'Maths'}</span></button>
         </div>
-        <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="plRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}</button>` : ''}
-          <button class="pm-tag" id="plBones" aria-label="${bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${bones}</span></button></div>
+        <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="plRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}<span class="rk">${ui.esc(M.ranks.of().label)}</span></button>` : ''}
+          <button class="pm-tag" id="plBones" aria-label="${bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${bones}</span></button>
+          <button class="pm-tag pm-gu" id="plGrown" aria-label="Grown-ups">${A.gear()}</button></div>
       </div>
       <div class="pl-head" style="height:${(HEAD_H * view.k).toFixed(0)}px">
         <svg viewBox="${vb(HEAD_H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${scenes[sk].head}${A.tint(theme, W + 2 * BLEED, HEAD_H, -BLEED)}</svg>

@@ -574,7 +574,11 @@ const FINDS = {
   'leaves': `<path d="M14 40 Q14 18 36 14 Q36 36 14 40 Z" fill="#E08A3C" stroke="#9E4A27" stroke-width="1.6"/><path d="M28 46 Q30 26 48 26 Q46 44 28 46 Z" fill="#C9662E" stroke="#9E4A27" stroke-width="1.6"/><path d="M14 40 L32 20 M28 46 L44 30" stroke="#9E4A27" stroke-width="1.2"/>`,
 };
 
-window.ProtoArt = { C, FINDS, surround, mathsRoute, F, ROUTE_H, MATHS_W, MATHS_FIT, MATHS_OFF, wordsRoute, WORDS_W, WORDS_H, WORDS_FIT, WORDS_OFF, tint, TINTS, bonnie, bubble, star, bone, paw, shadow,
+/* (2026-12 nav bars) the Grown-ups button's cog: the padlock now only ever means "locked" (a level, the free taster) */
+function gear(fill = C.woodInk, hole = C.woodLt) {
+  return `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="${fill}">${[0, 45, 90, 135].map(a => `<rect x="-2.6" y="-11" width="5.2" height="22" rx="1.4" transform="rotate(${a})"/>`).join('')}<circle r="7.6"/></g><circle r="3.2" fill="${hole}"/></svg>`;
+}
+window.ProtoArt = { C, FINDS, gear, surround, mathsRoute, F, ROUTE_H, MATHS_W, MATHS_FIT, MATHS_OFF, wordsRoute, WORDS_W, WORDS_H, WORDS_FIT, WORDS_OFF, tint, TINTS, bonnie, bubble, star, bone, paw, shadow,
   // the drawing kit, shared with the Clubhouse meadow (js/proto-hub-art.js)
   Scene, rng, tree, bush, tuft, flowers, rock, fence, path, cloud, butterfly, meadowFloor, scatter, river, signpost, letterBadge,
   // each place on its own, for the top of its level map (js/proto-level.js)

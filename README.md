@@ -12,7 +12,7 @@ The player's name is entered on the Clubhouse page the first time it opens (and 
 
 In Sentence Meadow's capital letters questions, Bonnie, every word of the player's own name, the days, the months (but not "may" and "march", which are ordinary words too), London, Sam, Christmas and "I" always need a capital, in every sentence (`ALWAYS_CAPS` in `worlds/y2-english-sentences.js`). In Word Order the capitals aren't his job, so putting a repeated word ("the … the") in the other spot never counts against him. If a game is opened before a name has been entered, it sends the player to the Clubhouse first.
 
-Every game has a 🏠 button that goes back to the Clubhouse. All games share one save (`meadow-save-v1` in `localStorage`): bones, the player's name, Bonnie's dress-up, themes, the real-life prize list, the record of bones spent and every level's stars. (The old games saved to `harvey-splitter-v1` and `meadowWords_english_v1`; those are kept, read only.)
+Every map has a sign that goes back to the Clubhouse, and every back sign names where it goes ("‹ Clubhouse", "‹ Maths", "‹ Map"). Inside a level the only way out is ‹ Map, and once a question has been answered Bonnie asks before leaving (bones are kept; stars only come at the end). The Grown-ups button is a cog: a padlock only ever means something is locked. All games share one save (`meadow-save-v1` in `localStorage`): bones, the player's name, Bonnie's dress-up, themes, the real-life prize list, the record of bones spent and every level's stars. (The old games saved to `harvey-splitter-v1` and `meadowWords_english_v1`; those are kept, read only.)
 
 To add another game, add an entry to the `GAMES` list in the `CONFIG` block at the top of the script in `index.html`.
 

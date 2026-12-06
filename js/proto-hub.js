@@ -219,11 +219,11 @@
     const rank = S.hasName && M.ranks ? M.ranks.of(M.save.load()) : null; // Ranks (1.2): shown under the name
     root.innerHTML = `
       <div class="ph-bar">
-        <div><button class="ph-tag" id="phSound" aria-label="${soundOn ? 'Sound is on. Turn it off' : 'Sound is off. Turn it on'}">${icons[soundOn ? 'soundOn' : 'soundOff']}<span aria-hidden="true">${soundOn ? 'On' : 'Off'}</span></button></div>
+        <div><button class="ph-tag" id="phSound" aria-label="${soundOn ? 'Sound is on. Turn it off' : 'Sound is off. Turn it on'}">${icons[soundOn ? 'soundOn' : 'soundOff']}<span aria-hidden="true">${soundOn ? 'Sound on' : 'Sound off'}</span></button></div>
         <div>
           <button class="ph-tag" id="phMe" aria-haspopup="true" aria-expanded="false" aria-controls="phMenu" aria-label="${esc(S.childName)}: change name${players ? ' or switch player' : ''}">${icons[players ? 'players' : 'person']}<span class="nm" aria-hidden="true">${esc(S.childName)}</span>${icons.caret}</button>
           ${rank ? `<button class="ph-rank" id="phRank" aria-label="${esc(M.ranks.label())}. Open your ranks in the journal">${M.ranks.badge(rank.i)}<span aria-hidden="true">${esc(rank.label)}</span></button>` : ''}
-          <button class="ph-tag" id="phGrown" aria-label="Grown-ups: settings, prizes and progress">${icons.lock}<span aria-hidden="true">Grown-ups</span></button>
+          <button class="ph-tag" id="phGrown" aria-label="Grown-ups: settings, prizes and progress">${A.gear()}<span aria-hidden="true">Grown-ups</span></button>
           <div class="ph-menu" id="phMenu" hidden>
             <button id="phRename">${icons.pencil}Change name</button>
             ${players ? `<button id="phPlayers">${icons.players}Switch player</button>` : ''}
@@ -432,7 +432,7 @@
     ok("tapping the name offers 'Change name'", !$('phMenu').hidden && $('phMe').getAttribute('aria-expanded') === 'true' && /Change name/.test($('phMenu').textContent) && vis($('phMenu')));
     $('phMe').click(); await wait(50);
     const before = soundOn; $('phSound').click(); await wait(100);
-    ok('the sound button works, and says whether it is on', soundOn !== before && $('phSound').textContent.includes(soundOn ? 'On' : 'Off'));
+    ok('the sound button works, and says whether it is on', soundOn !== before && $('phSound').textContent.includes(soundOn ? 'Sound on' : 'Sound off'));
     $('phSound').click(); await wait(100);
     $('phMaths').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(30);
     ok('pressing a game gate lights it up and dips it', $('art-maths').classList.contains('on') && $('art-maths').classList.contains('pressed'));

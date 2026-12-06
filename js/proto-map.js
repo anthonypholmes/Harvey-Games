@@ -129,6 +129,14 @@
   .pm-tag:focus-visible{outline:3px solid ${C.goldDk};outline-offset:2px}
   .pm-tags{display:flex;gap:6px;flex:none}
   .pm-tag.pm-rank{padding:0 6px 0 16px}.pm-tag.pm-rank svg{width:36px;height:36px}
+  /* (2026-12 nav bars) every back sign names where it goes ("‹ Clubhouse", "‹ Maths"); the rank's name shows beside its
+     badge where there's room; Grown-ups is a cog at the right-hand end (a padlock only ever means "locked") */
+  .pm-tag .rk{display:none;padding-right:6px}
+  .pm-home .hs{display:none}
+  .pm-tag.pm-gu{padding:0 8px 0 18px}.pm-tag.pm-gu svg{width:24px;height:24px}
+  @media (min-width:600px){.pm-tag .rk{display:inline}}
+  @media (max-width:560px){.pm-title .mw{display:none}.pm-bar>.pm-title{white-space:nowrap!important}}
+  @media (max-width:430px){.pm-home span,.pm-home .ch{display:none}.pm-home .hs{display:block}.pm-home{padding:0 8px 0 18px}}
   /* the bar's signs keep their size and stay on the screen; the title in the middle is the part that gives way (it can
      wrap onto two lines). (24 November 2026: in the Bone Shop opened from the Clubhouse, "Clubhouse" plus a big bone
      count were wider than the screen, so the count ran off the right edge.) */
@@ -143,6 +151,8 @@
   .pm-signs{position:absolute;inset:0;z-index:4;pointer-events:none}
   .pm-at{position:absolute;left:0;top:0;transform-origin:0 0}
   .pm-signs.compact .pm-sign .pg{display:none}
+  /* (2026-12) a sign that slides under the buttons along the bottom fades away until the map moves it clear */
+  .pm-at>.pm-sign{transition:transform .12s ease-out,opacity .2s}.pm-at.tucked>.pm-sign{opacity:0;pointer-events:none}
   @media (max-width:400px){.pm-bar{gap:4px;padding-left:6px;padding-right:6px}.pm-tags{gap:4px}.pm-title{font-size:16px;padding:6px 10px 8px}.pm-tag{font-size:17px}}
   .pm-stage>svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible} /* (trees at the picture's edge are drawn whole, over the land beyond) */
   .pm-back{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;transition:none!important}
@@ -240,7 +250,7 @@
   const camMem = {};
   const camKey = () => { const pl = M.players && M.players.on() && (M.players.list().find(p => p.current) || {}).id; return R.subject + '/' + (pl || 'p1'); };
   const mid = w => { const [x, y, ww, hh] = PLACES[w.id].hit; return [x + ww / 2, y + hh / 2]; };
-  let cam = null, signs = [], compact = null;
+  let cam = null, signs = [], compact = null, lowRects = null;
   // the room the map has between the top bar and the buttons along the bottom
   function insets() {
     const bar = ui.$('.pm-bar'), low = ui.$('.pm-low'), vh = innerHeight;
@@ -252,15 +262,19 @@
   // map (down to half) and show just the name, so they never pile up ("Back to Bonnie" or a double-tap brings them back)
   function placeSigns(c) {
     const z = c.zoom, s = Math.max(.5, Math.min(1.25, z / view.k)), small = z < view.k * .8;
-    if (small !== compact) { compact = small; ui.$('#pmSigns').classList.toggle('compact', small); signs.forEach(g => { g.hw = g.inner.offsetWidth / 2; }); }
+    if (small !== compact) { compact = small; ui.$('#pmSigns').classList.toggle('compact', small); signs.forEach(g => { g.hw = g.inner.offsetWidth / 2; g.hh = g.inner.offsetHeight; }); }
+    if (!lowRects) lowRects = ui.$$('.pm-low .pm-ctl, .pm-zoom .pm-ctl').map(b => b.getBoundingClientRect());
     const left = c.x, right = c.x + WORLD_W * z;
     signs.forEach(g => {
       let [sx, sy] = c.toScreen(g.x, g.y);
       sx = Math.max(left + g.hw * s + 4, Math.min(right - g.hw * s - 4, sx));
       g.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(${s.toFixed(3)})`;
+      const x0 = sx - g.hw * s, x1 = sx + g.hw * s, y1 = sy + (g.hh || 0) * s;
+      const under = lowRects.some(r => x1 > r.left + 4 && x0 < r.right - 4 && y1 > r.top + 4 && sy < r.bottom - 4);
+      if (under !== !!g.under) { g.under = under; g.el.classList.toggle('tucked', under); }
     });
     const whole = ui.$('#pmWhole');
-    if (whole) { const back = c.isWhole(); if (whole.dataset.back !== String(back)) { whole.dataset.back = back; whole.querySelector('span').textContent = back ? 'Back to Bonnie' : 'See whole map'; } }
+    if (whole) { const back = c.isWhole(); if (whole.dataset.back !== String(back)) { whole.dataset.back = back; whole.querySelector('span').textContent = back ? 'Back to Bonnie' : 'See whole map'; lowRects = null; } }
     const zi = ui.$('#pmIn'), zo = ui.$('#pmOut');
     if (zi) zi.setAttribute('aria-disabled', z >= c.zMax() * .99); if (zo) zo.setAttribute('aria-disabled', z <= c.zMin() * 1.01);
   }
@@ -328,12 +342,12 @@
     ui.show(`<div class="pm" style="--k:${Math.min(1.25, view.k).toFixed(3)}">
       <div class="pm-bar">
         <div class="pm-tags">
-          <a class="pm-tag" href="${home}" aria-label="Back to the Clubhouse"><svg viewBox="-14 -14 28 28" aria-hidden="true"><path d="M-12 0 L0 -11 L12 0" fill="${C.berry}" stroke="#A93E4F" stroke-width="2" stroke-linejoin="round"/><rect x="-9" y="-1" width="18" height="13" rx="1.5" fill="${C.wood}" stroke="${C.woodDk}" stroke-width="1.6"/><rect x="-2.5" y="4" width="5" height="8" fill="${C.woodDk}"/></svg></a>
-          <button class="pm-tag" id="pmGrown" aria-label="Grown-ups"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -1 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="${C.woodInk}" stroke-width="2.6"/><rect x="-9" y="-1" width="18" height="13" rx="3" fill="${C.woodInk}"/><circle cx="0" cy="5" r="2" fill="${C.woodLt}"/></svg></button>
+          <a class="pm-tag pm-home" href="${home}" aria-label="Back to the Clubhouse"><svg class="ch" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="hs" viewBox="-14 -14 28 28" aria-hidden="true"><path d="M-12 0 L0 -11 L12 0" fill="${C.berry}" stroke="#A93E4F" stroke-width="2" stroke-linejoin="round"/><rect x="-9" y="-1" width="18" height="13" rx="1.5" fill="${C.wood}" stroke="${C.woodDk}" stroke-width="1.6"/><rect x="-2.5" y="4" width="5" height="8" fill="${C.woodDk}"/></svg><span>Clubhouse</span></a>
         </div>
-        <h1 class="pm-title">${R.title}</h1>
-        <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="pmRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}</button>` : ''}
-          <button class="pm-tag" id="pmBones" aria-label="${s.bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${s.bones}</span></button></div>
+        <h1 class="pm-title">${R.title.replace(/^Meadow /, '<span class="mw">Meadow </span>')}</h1>
+        <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="pmRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}<span class="rk">${ui.esc(M.ranks.of().label)}</span></button>` : ''}
+          <button class="pm-tag" id="pmBones" aria-label="${s.bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${s.bones}</span></button>
+          <button class="pm-tag pm-gu" id="pmGrown" aria-label="Grown-ups">${A.gear()}</button></div>
       </div>
       <div class="pm-view" id="pmView" role="group" aria-label="The meadow map. Pinch or use the zoom buttons to zoom; drag to look around.">
         <div class="pm-stage" id="pmStage" style="width:${(WORLD_W * view.k).toFixed(1)}px;height:${(WORLD_H * view.k).toFixed(1)}px">
@@ -357,7 +371,7 @@
       </div>
     </div>`);
     // the signs: measured once at their opening size, and kept inside the part of the drawing the map opens on (as the screen showed them before)
-    compact = null;
+    compact = null; lowRects = null;
     signs = ui.$$('.pm-at').map(el => ({ el, inner: el.firstElementChild, x: +el.dataset.x, y: +el.dataset.y, hw: el.firstElementChild.offsetWidth / 2 }));
     if (R.wide && at) ui.$('#pmBubble').innerHTML = bubbleSVG(at, bonnieLine); // now her sign's size is known (wideX)
     if (!R.wide) signs.forEach(g => { const half = g.hw / view.k, lo = view.vx0 + 6 / view.k + half, hi = view.vx0 + view.vw - 6 / view.k - half; g.x = Math.max(lo, Math.min(hi, g.x)); });
