@@ -80,7 +80,6 @@
   const boneIcon = `<svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg>`;
   const starIcon = `<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -8.5 L2.5 -2.8 L8.6 -2.6 L3.9 1.4 L5.4 7.4 L0 4 L-5.4 7.4 L-3.9 1.4 L-8.6 -2.6 L-2.5 -2.8 Z" fill="currentColor"/></svg>`;
   const tick = `<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M-6 0 L-2 5 L7 -6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const lockIcon = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -1 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="${C.woodInk}" stroke-width="2.6"/><rect x="-9" y="-1" width="18" height="13" rx="3" fill="${C.woodInk}"/><circle cx="0" cy="5" r="2" fill="${C.woodLt}"/></svg>`;
   const svg = (inner, vb = '-20 -20 40 40') => `<svg viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
   const TAB_ICONS = {
     gear: svg(`<path d="M-11 9 L0 -14 L11 9 Z" fill="${C.berry}" stroke="#A93E4F" stroke-width="1.6" stroke-linejoin="round"/><circle cx="0" cy="-14" r="3.6" fill="${C.gold}"/><path d="M-6 -1 h12 M-8.5 4.5 h17" stroke="${C.gold}" stroke-width="2.4"/><rect x="-13" y="8" width="26" height="5" rx="2.5" fill="${C.gold}"/>`),
@@ -374,7 +373,7 @@
     // the engine's section has to match ours, so its buttons are there to press
     const want = TABS.find(x => x.id === tab).eng;
     if (engTab() !== want) { const b = engShop().querySelector(`[data-tab="${want}"]`); if (b) { b.click(); return; } }
-    const z = sizes(), S = save(), back = viaClub ? 'Clubhouse' : 'Meadow';
+    const z = sizes(), S = save(), back = viaClub ? 'Clubhouse' : window.PROTO_ROUTE === 'words' ? 'Words' : 'Maths'; // (2026-12) the back sign names where it goes
     const own = ownedNow(); if (ownedWas) own.filter(id => !ownedWas.includes(id)).forEach(id => fresh.add(id)); ownedWas = own;
     const engSay = engShop().querySelector('#shopSay');
     if (said === null) said = engSay ? engSay.textContent : '';
@@ -382,7 +381,7 @@
     el.className = 'ps';
     const gs = groups(tab);
     const rail = gs.map(g => `${gs.length > 1 || tab === 'prizes' ? `<div class="ps-head" aria-hidden="true">${ui.esc(g.head)}</div>` : ''}${g.list.map(cardHTML).join('')}`).join('')
-      + (tab === 'prizes' ? `<button class="ps-card ps-edit" id="psEdit" aria-label="Grown-ups: change these prizes"><span class="ps-th" aria-hidden="true">${lockIcon}</span><b aria-hidden="true">Grown-ups: change these prizes</b><span></span></button>` : '');
+      + (tab === 'prizes' ? `<button class="ps-card ps-edit" id="psEdit" aria-label="Grown-ups: change these prizes"><span class="ps-th" aria-hidden="true">${A.gear()}</span><b aria-hidden="true">Grown-ups: change these prizes</b><span></span></button>` : '');
     el.innerHTML = `
       <div class="ps-room" id="psRoom">
         <div class="ps-wall" id="psWall" aria-hidden="true"></div>
@@ -393,7 +392,7 @@
         <span class="ps-try" id="psTry" hidden aria-hidden="true">Trying on</span>
       </div>
       <div class="pm-bar">
-        <div class="pm-tags"><button class="pm-tag" id="psBack" aria-label="Back to the ${back}"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${back}</span></button></div>
+        <div class="pm-tags"><button class="pm-tag" id="psBack" aria-label="Back to the ${back}${viaClub ? '' : ' map'}"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${back}</span></button></div>
         <h1 class="pm-title">Bone Shop</h1>
         <div class="pm-tag" id="psBones" role="img" aria-label="You have ${S.bones} ${S.bones === 1 ? 'bone' : 'bones'}"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span aria-hidden="true">${S.bones}</span></div>
       </div>
