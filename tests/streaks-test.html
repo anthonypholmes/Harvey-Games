@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Streaks Test</title>
+<style>
+  #report { position: relative; z-index: 500; max-width: 900px; margin: 16px auto 140px; padding: 16px; font-family: system-ui, sans-serif; background: #FDFBF7; border: 2px solid #EADFCB; border-radius: 18px; color: #3E2F27; }
+  #report h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  #report p { margin: 0 0 12px; color: #7A6A5E; }
+  #result { font-size: 1.25rem; font-weight: 700; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; }
+  #result.pass { background: #E4F2E7; color: #3F8B5C; }
+  #result.fail { background: #FBE3E3; color: #A93E4F; }
+  #report li { margin: 4px 0; }
+  #report li.bad { color: #A93E4F; font-weight: 700; }
+  #moods { display: flex; gap: 8px; } #moods svg { width: 110px; height: 110px; }
+</style>
+</head>
+<body>
+<script>
+/* Bigger streaks (1.2): streak bones, sounds and the growing 🔥 (js/meadow-core.js, RULES.streakBones and correct()).
+   Players use the real save names, so everything saved on this page's address is set aside first and put back at the end. */
+window.MEADOW_IN_APP = true; // the app: a line with no recording is shown, never read by the device voice
+window.__kept = {};
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(meadow|harvey)/.test(k)) window.__kept[k] = localStorage.getItem(k); }
+Object.keys(window.__kept).forEach(k => localStorage.removeItem(k));
+localStorage.setItem('meadow-full-game', '1');
+</script>
+<script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-core.js"></script>
+<script src="../worlds/y2-english-phonics.js"></script>
+<script src="../worlds/y2-maths-kit.js"></script>
+<script src="../worlds/y2-maths-partitioning.js"></script>
+<script src="../worlds/y2-maths-captains-cove.js"></script>
+<script>
+(async () => {
+  const results = [], check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const B = Meadow.boss, K = Meadow.streak, R = Meadow.RULES, W = 'test-streaks', $ = s => document.querySelector(s);
+  Meadow.registerWorld({
+    id: W, subject: 'test', year: 2, name: 'Streak Test Meadow', icon: '🔥', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
+    levels: ['a', 'b', 'c', 'd'].map(id => ({ id, name: 'Level ' + id, count: 10, make: () => ({}) })),
+  });
+  Meadow.startGame({ subject: 'test', title: 'Streaks Test', icon: '🔥', homeHref: '../index.html', assetBase: '../', needName: false });
+  B.intro = false;
+  const save = () => Meadow.save.load();
+  const closeModals = () => document.querySelectorAll('.modal-bg').forEach(m => m.remove());
+  const fresh = (raw = {}) => { localStorage.setItem(Meadow.save.key, JSON.stringify({ version: 1, name: 'Sam', oldSeen: { print: Meadow.save.oldPrint(), bones: 0 }, ...raw })); Meadow.save.mutate(s => { s.sound = false; s.voice = false; }); K.set(0); return save(); };
+  const answer = n => { for (let i = 0; i < n; i++) { Meadow.correct(null, { auto: false }); Meadow.next(); } };
+  const heat = () => +$('#streakChip').dataset.heat;
+  const bannerText = () => [...document.querySelectorAll('.banner')].map(b => b.textContent).join(' | ');
+  const clearBanners = () => document.querySelectorAll('.banner').forEach(b => b.remove());
+
+  // 1. the rule
+  const table = [1, 2, 3, 4, 5, 6, 9, 10, 11, 14, 15, 20, 25].map(n => [n, R.streakBones(n)]);
+  check('Streak bones: 2 at 5 in a row, 3 at 10, 15, 20…, none in between', table.every(([n, b]) => b === (n === 5 ? 2 : n >= 10 && n % 5 === 0 ? 3 : 0)), table.map(([n, b]) => `${n}:${b}`).join(' '));
+  check('A 10-question level answered perfectly pays 5 streak bones: less than its 10 answer bones', R.streakBones(5) + R.streakBones(10) === 5);
+
+  // 2. a perfect normal play
+  fresh(); clearBanners();
+  Meadow.startLevel(W, 'a');
+  answer(2);
+  check('Below 3 in a row: a plain 🔥, not hot yet', heat() === 0 && !$('#streakChip').classList.contains('hot') && !!$('#streakChip .flame'));
+  answer(1);
+  check('3 in a row: the banner, a hot chip and a bigger 🔥 (no bones yet)', heat() === 1 && /3 in a row/.test(bannerText()) && !/\+\d/.test(bannerText()) && save().bones === 3, `${bannerText()} · ${save().bones} bones`);
+  clearBanners(); answer(2);
+  check('5 in a row: “+2” on the banner, 2 streak bones, and the 🔥 bigger again', heat() === 2 && /5 in a row/.test(bannerText()) && /\+2/.test(bannerText()) && save().bones === 5 + 2, `${bannerText()} · ${save().bones} bones`);
+  const scale = h => { const m = new DOMMatrix(getComputedStyle($('#streakChip .flame')).transform); return Math.round(m.a * 100) / 100; };
+  clearBanners(); answer(4); Meadow.correct(null, { auto: false }); await wait(10);
+  check('10 in a row: “+3” and 3 more streak bones', K.get() === 10 && /10 in a row/.test(bannerText()) && /\+3/.test(bannerText()), `${K.get()} · ${bannerText()}`);
+  check('…and the biggest 🔥, which flickers', heat() === 3 && getComputedStyle($('#streakChip .flame')).animationName !== 'none', `${heat()} ${getComputedStyle($('#streakChip .flame')).animationName}`);
+  Meadow.next(); await wait(20);
+  const end = $('.modal-bg'), note = end ? end.querySelector('.note').textContent : '';
+  check('Finishing: 10 answers + 5 streak bonus + 9 star bonus = 24 bones', save().bones === 24 && /5 streak bonus/.test(note) && /24 bones/.test(end.textContent), `${save().bones}: ${note}`);
+  check('Streak bones count towards the rank (bones earned in all)', save().earned === 24, save().earned);
+
+  // 3. what stops a streak, and what doesn't
+  closeModals(); fresh(); Meadow.startLevel(W, 'b');
+  answer(4); Meadow.wrong();
+  check('A wrong answer ends the streak, and the 🔥 shrinks back', K.get() === 0 && heat() === 0);
+  answer(4); Meadow.helped(9); Meadow.correct(null, { auto: false }); Meadow.next();
+  check('An answer with Bonnie’s help keeps the streak but doesn’t add to it (so no 5-in-a-row bones)', K.get() === 4 && save().bones === 9, `${K.get()} in a row, ${save().bones} bones`);
+  answer(1);
+  check('…the next answer on her own makes 5, and pays (the 10th answer: 2 stars after a mistake and a help, so 6 star bones too)', K.get() === 5 && save().bones === 10 + 2 + 6, `${K.get()}, ${save().bones}`);
+
+  // 4. a streak carries on into the next level
+  closeModals(); fresh(); K.set(8); Meadow.startLevel(W, 'c');
+  answer(2);
+  check('A streak carries on into the next level (8 + 2 = 10 pays its 3)', K.get() === 10 && save().bones === 2 + 3, `${K.get()}, ${save().bones}`);
+
+  // 5. extra practice
+  closeModals(); fresh(); Meadow.save.mutate(s => { const d = new Date(), p = n => String(n).padStart(2, '0'); s.daily = { day: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, normalRuns: { [W + '/a']: 2 } }; });
+  clearBanners(); Meadow.startLevel(W, 'a'); answer(5);
+  check('Extra practice: the banner still celebrates, with no streak bones (so an easy level can’t be farmed)', save().bones === 0 && /5 in a row/.test(bannerText()) && !/\+2/.test(bannerText()), `${save().bones} · ${bannerText()}`);
+  answer(5); await wait(20);
+  check('…and the end of the play pays its usual 3 (plus 9 star bones), nothing for the streak', save().bones === 3 + 9 && !/streak/.test($('.modal-bg .note').textContent), `${save().bones}: ${$('.modal-bg .note').textContent}`);
+
+  // 6. with Captain Croak
+  closeModals(); fresh(); Meadow.startLevel(W, 'd'); answer(10); await wait(20);
+  const bossEnd = $('.modal-bg'), bossNote = bossEnd ? bossEnd.querySelector('.note').textContent : '';
+  check('A perfect showdown pays answers + streak + star + Croak’s treasure: 10 + 5 + 9 + 10', save().bones === 10 + 5 + 9 + B.BONES.FIRST && /5 streak bonus/.test(bossNote) && /10 for beating/.test(bossNote) && new RegExp(`${save().bones} bones`).test(bossEnd.textContent), `${save().bones}: ${bossNote}`);
+  check('Croak’s first-win bones are still the biggest single prize (more than a level’s streak bones)', B.BONES.FIRST > R.streakBones(5) + R.streakBones(10));
+
+  // 7. the top bar
+  closeModals(); fresh(); Meadow.startLevel(W, 'a');
+  const w0 = $('#streakChip').getBoundingClientRect().width, h0 = $('#streakChip').getBoundingClientRect().height;
+  K.set(12);
+  const r1 = $('#streakChip').getBoundingClientRect();
+  check('The bigger 🔥 never makes the chip (or the slim top bar) bigger: only the 🔥 is scaled', Math.abs(r1.height - h0) < 1 && r1.width - w0 < 12, `${w0}×${h0} → ${r1.width}×${r1.height}`);
+  check('VoiceOver still hears “right in a row”', /right in a row/.test($('#streakChip').textContent) && $('#streakChip .flame').getAttribute('aria-hidden') === 'true');
+  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch (e) { return []; } }).join('\n');
+  check('With Reduce Motion on, the 🔥 doesn’t flicker or flare', /prefers-reduced-motion[^{]*\{[^}]*\.flame/.test(css));
+  check('The sound has a step for each size of streak', typeof Meadow.ui.sfx.streak === 'function' && Meadow.ui.sfx.streak.length <= 1);
+
+  closeModals(); K.set(0);
+  const mine = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(meadow|harvey)/.test(k)) mine.push(k); }
+  mine.forEach(k => localStorage.removeItem(k));
+  Object.entries(window.__kept).forEach(([k, v]) => localStorage.setItem(k, v));
+
+  const failed = results.filter(r => !r.ok);
+  document.body.insertAdjacentHTML('beforeend', `<div id="report"><h1>Bigger streaks: streak bones and the growing 🔥</h1>
+    <p>Pretends to be the App Store app. Sets aside whatever was saved on this address, and puts it back at the end.</p>
+    <div id="result" class="${failed.length ? 'fail' : 'pass'}">${failed.length ? `✗ ${failed.length} of ${results.length} checks failed` : `✓ All ${results.length} checks passed`}</div>
+    <ul>${results.map(r => `<li class="${r.ok ? '' : 'bad'}">${r.ok ? '✓' : '✗'} ${r.name} <small>(${r.detail})</small></li>`).join('')}</ul></div>`);
+  window.TEST_RESULT = { passed: results.length - failed.length, failed: failed.length, results };
+})();
+</script>
+</body>
+</html>

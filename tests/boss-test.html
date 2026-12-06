@@ -44,6 +44,7 @@ localStorage.setItem('meadow-full-game', '1');
   });
   Meadow.registerWorld({ id: 'test-one', subject: 'test', year: 2, name: 'One Level', play: (q, ctx) => { ctx.area.textContent = 'x'; }, levels: [{ id: 'only', name: 'Only', count: 4, make: () => ({}) }] });
   Meadow.startGame({ subject: 'test', title: 'Boss Test', icon: '🐸', homeHref: '../index.html', assetBase: '../', needName: false });
+  Meadow.streak.opts.pays = false; // streak bones (1.2) have their own page, tests/streaks-test.html
   const save = () => Meadow.save.load();
   const closeModals = () => document.querySelectorAll('.modal-bg').forEach(m => m.remove());
   const fresh = (raw = {}) => { localStorage.setItem(Meadow.save.key, JSON.stringify({ version: 1, name: 'Sam', oldSeen: { print: Meadow.save.oldPrint(), bones: 0 }, ...raw })); Meadow.save.mutate(s => { s.sound = false; s.voice = false; }); return save(); };

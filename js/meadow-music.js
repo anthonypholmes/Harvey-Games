@@ -23,7 +23,7 @@
     // padding an encoder adds to the end of a file is never heard. Made by tools/make-music-loops.py, which prints these.
     clubhouse: { file: 'audio/music/clubhouse.m4a', loopStart: 7.84, loopEnd: 75.64161 },
     'maths-map': { file: 'audio/music/maths-map.m4a', loopStart: 4.74, loopEnd: 74.74644 },
-    'words-map': { file: 'audio/music/words-map.m4a', loopStart: 14.97, loopEnd: 94.972358 },
+    'words-map': { file: 'audio/music/words-map.m4a', loopStart: 14.73, loopEnd: 103.407732 },
   };
   const PLAYS_ON = ['club', 'map', 'levels'];     // the screens with music
   const QUESTIONS = ['level', 'walk', 'grownups'];  // the screens where Bonnie must be heard even with the silent switch on
