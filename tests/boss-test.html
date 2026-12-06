@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Boss Levels Test</title>
+<style>
+  #report { position: relative; z-index: 500; max-width: 900px; margin: 16px auto 140px; padding: 16px; font-family: system-ui, sans-serif; background: #FDFBF7; border: 2px solid #EADFCB; border-radius: 18px; color: #3E2F27; }
+  #report h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  #report p { margin: 0 0 12px; color: #7A6A5E; }
+  #result { font-size: 1.25rem; font-weight: 700; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; }
+  #result.pass { background: #E4F2E7; color: #3F8B5C; }
+  #result.fail { background: #FBE3E3; color: #A93E4F; }
+  #report li { margin: 4px 0; }
+  #report li.bad { color: #A93E4F; font-weight: 700; }
+  #moods { display: flex; gap: 8px; } #moods svg { width: 110px; height: 110px; }
+</style>
+</head>
+<body>
+<script>
+/* Boss levels (1.2): Captain Croak's showdown at the end of every world (js/meadow-core.js, BOSS).
+   Uses the real save names, so everything saved on this page's address is set aside first and put back at the end. */
+window.MEADOW_IN_APP = true; // the app: a line with no recording is shown, never read by the device voice
+window.__kept = {};
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(meadow|harvey)/.test(k)) window.__kept[k] = localStorage.getItem(k); }
+Object.keys(window.__kept).forEach(k => localStorage.removeItem(k));
+localStorage.setItem('meadow-full-game', '1');
+</script>
+<script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-core.js"></script>
+<script src="../worlds/y2-english-phonics.js"></script>
+<script src="../worlds/y2-maths-kit.js"></script>
+<script src="../worlds/y2-maths-partitioning.js"></script>
+<script src="../worlds/y2-maths-captains-cove.js"></script>
+<script>
+(async () => {
+  const results = [], check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const B = Meadow.boss, W = 'test-boss', $ = s => document.querySelector(s);
+  Meadow.registerWorld({
+    id: W, subject: 'test', year: 2, name: 'Boss Test Meadow', icon: '🐸', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
+    levels: ['a', 'b', 'c', 'd'].map(id => ({ id, name: 'Level ' + id, count: 8, make: () => ({}) })),
+  });
+  Meadow.registerWorld({ id: 'test-one', subject: 'test', year: 2, name: 'One Level', play: (q, ctx) => { ctx.area.textContent = 'x'; }, levels: [{ id: 'only', name: 'Only', count: 4, make: () => ({}) }] });
+  Meadow.startGame({ subject: 'test', title: 'Boss Test', icon: '🐸', homeHref: '../index.html', assetBase: '../', needName: false });
+  const save = () => Meadow.save.load();
+  const closeModals = () => document.querySelectorAll('.modal-bg').forEach(m => m.remove());
+  const fresh = (raw = {}) => { localStorage.setItem(Meadow.save.key, JSON.stringify({ version: 1, name: 'Sam', oldSeen: { print: Meadow.save.oldPrint(), bones: 0 }, ...raw })); Meadow.save.mutate(s => { s.sound = false; s.voice = false; }); return save(); };
+  const answer = n => { for (let i = 0; i < n; i++) { Meadow.correct(null, { auto: false }); Meadow.next(); } };
+  const notches = () => document.querySelectorAll('#bossBar i.on').length;
+
+  // 1. which levels are showdowns
+  const maths = Meadow.worlds('maths'), english = Meadow.worlds('english');
+  check('The last level of every world is a showdown, and no other level', [...maths, ...english].every(w => w.levels.every((L, i) => B.is(w.id, i) === (i === w.levels.length - 1))),
+    [...maths, ...english].map(w => `${w.name}: level ${w.levels.findIndex((L, i) => B.is(w.id, i)) + 1} of ${w.levels.length}`).join('; '));
+  check("Captain's Cove has one too", B.is('y2-maths-captains-cove', Meadow.world('y2-maths-captains-cove').levels.length - 1));
+  check('A world with only one level has no showdown (its first level stays a gentle start)', !B.is('test-one', 0));
+
+  // 2. a showdown: the challenge card first, then the bar
+  fresh();
+  Meadow.startLevel(W, 'a');
+  check('An ordinary level has no boss bar and no challenge card', !$('#boss') && !$('.boss-bg') && !!$('#pips'));
+  closeModals();
+  Meadow.startLevel(W, 'd');
+  check('A showdown opens with Captain Croak’s challenge card', !!$('.boss-bg') && /Showdown/.test($('.boss-bg').textContent) && B.LINES.hello.some(l => $('.boss-bg').textContent.includes(l)), ($('.boss-bg') || {}).textContent);
+  check('…and nothing can be answered behind it', Meadow.round() && Meadow.round().busy === true && !$('#area').textContent.trim());
+  $('.boss-bg [data-a="go"]').click(); await wait(20);
+  check('“Let’s go!” starts the first question', !$('.boss-bg') && /Pretend question 1/.test($('#area').textContent) && Meadow.round().busy === false);
+  check('The boss bar shows one notch for each question, in place of the dots', !!$('#boss') && notches() === 8 && document.querySelectorAll('#bossBar i').length === 8 && getComputedStyle($('#pips')).display === 'none');
+  check('VoiceOver reads how far there is to go', /8 more right answers to beat him/.test($('#boss').getAttribute('aria-label')), $('#boss').getAttribute('aria-label'));
+  answer(1);
+  check('A right answer knocks a notch off', notches() === 7 && B.left() === 7);
+  Meadow.wrong(); Meadow.wrong();
+  check('A wrong answer never puts one back', notches() === 7 && B.left() === 7);
+  Meadow.askedBonnie();
+  check('Bonnie still helps (and still pays her bone for asking)', save().bones === 2, save().bones);
+  answer(2); Meadow.correct(null, { auto: false }); // the 4th right answer: his words show now, and go when the next question appears
+  check('Half way: Captain Croak says so in his speech bubble (his line stays on screen even with no recording)', !$('#bossSay').hidden && B.LINES.half.includes($('#bossSay').textContent), $('#bossSay').textContent);
+  Meadow.next(); answer(2); Meadow.correct(null, { auto: false });
+  check('One notch left: he has a line for that too', B.left() === 1 && B.LINES.last.includes($('#bossSay').textContent), $('#bossSay').textContent);
+  Meadow.next();
+  check('His words go when the next question appears', $('#bossSay').hidden);
+  const before = save().bones;
+  answer(1); await wait(20);
+  const end = $('.modal-bg');
+  check('Beating him: “You beat Captain Croak!” with his beaten line, and the level still says it is complete', !!end && /You beat Captain Croak!/.test(end.textContent) && /Level complete/.test(end.textContent) && B.LINES.beaten.some(l => end.textContent.includes(l)), end && end.textContent.replace(/\s+/g, ' ').slice(0, 200));
+  check('…the first time: a new stamp in the journal', /New stamp in your journal/.test(end.textContent));
+  check('…and 10 boss bones (as well as the answer, asking and star bones)', save().bones - before === 1 + B.BONES.FIRST + 6 && /10 for beating Captain Croak/.test(end.textContent), `${before} → ${save().bones}: ${(end.querySelector('.note') || {}).textContent}`);
+  check('The win is saved: the day and how many wins', B.won(W) && save().bosses[W].wins === 1 && /^\d{4}-\d\d-\d\d$/.test(save().bosses[W].day), JSON.stringify(save().bosses));
+
+  // 3. beating him again
+  closeModals(); B.intro = false;
+  let b0 = save().bones; Meadow.startLevel(W, 'd'); answer(8); await wait(20);
+  check('A second win in a normal play: 2 boss bones (here with 3 bones for a new best star), no new stamp', save().bones - b0 === 8 + B.BONES.AGAIN + 3 && !/New stamp/.test($('.modal-bg').textContent) && save().bosses[W].wins === 2, `${b0} → ${save().bones}`);
+  closeModals(); b0 = save().bones; Meadow.startLevel(W, 'd'); answer(8); await wait(20);
+  check('The third play of the day is extra practice: no boss bones on top of its 3', save().bones - b0 === 3 && save().bosses[W].wins === 3 && !/for beating/.test($('.modal-bg').textContent), `${b0} → ${save().bones}`);
+  closeModals();
+  // a first win in extra practice still pays the first-win bones
+  fresh(); Meadow.save.mutate(s => { const d = new Date(), p = n => String(n).padStart(2, '0'); s.daily = { day: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, normalRuns: { [W + '/d']: 2 } }; });
+  b0 = save().bones; Meadow.startLevel(W, 'd'); answer(8); await wait(20);
+  check('A first win in an extra practice play still gets the first-win bones', save().bones - b0 === 3 + B.BONES.FIRST + 9 && B.won(W), `${b0} → ${save().bones}`);
+  check('Boss bones are not more than a whole level pays on its own (8 answers + 9 star bones)', B.BONES.FIRST <= 8 + 9 && B.BONES.AGAIN < B.BONES.FIRST);
+
+  // 4. warm-ups don't touch the bar
+  closeModals(); fresh(); Meadow.save.mutate(s => { s.settings.warmUps = true; });
+  Meadow.world(W).warmUps = true; Meadow.startLevel(W, 'd');
+  check('Warm-up questions first, with the bar still full', Meadow.round().warm === true && notches() === 8);
+  answer(2);
+  check('…the warm-ups leave the bar alone', Meadow.round().warm === false && notches() === 8, notches());
+  Meadow.world(W).warmUps = false; closeModals();
+
+  // 5. the challenge card always lets the level go on, however it closes
+  B.intro = true; fresh(); Meadow.startLevel(W, 'd'); closeModals(); await wait(20);
+  check('Clearing the challenge card away (not with its button) still starts the level', /Pretend question 1/.test($('#area').textContent) && Meadow.round().busy === false);
+  closeModals(); Meadow.startLevel(W, 'd'); Meadow.worldMap(W); closeModals(); await wait(20);
+  check('Leaving during the challenge card starts nothing behind the map', !$('#area') && !!$('.card.map'));
+
+  // 6. the save
+  let s = fresh({ bosses: { [W]: { day: '2026-12-04', wins: 3 }, bad: { day: 'soon', wins: 1 }, junk: 'x', zero: { day: '2026-12-01', wins: 0 } } });
+  check('A damaged save is tidied: good wins kept, the rest dropped (a win counts at least once)', Object.keys(s.bosses).sort().join() === [W, 'zero'].sort().join() && s.bosses[W].wins === 3 && s.bosses.zero.wins === 1, JSON.stringify(s.bosses));
+  s = fresh({ bosses: { [W]: { day: '2026-12-04', wins: 2 } }, stars: { [W + '/d']: 3 } });
+  Meadow.save.mutate(x => { x.stars = {}; });
+  check('Resetting stars never takes a win away', B.won(W));
+  s = fresh();
+  check('A save from 1.1 (no bosses) starts with none beaten', !B.won(W) && JSON.stringify(s.bosses) === '{}');
+
+  // 7. the level map and the lines
+  fresh(); Meadow.worldMap(W);
+  const stones = [...document.querySelectorAll('.card.map .stone')];
+  check('The level list marks the last level as the showdown (for VoiceOver too)', /Showdown/.test(stones[3].textContent) && /Showdown with Captain Croak/.test(stones[3].getAttribute('aria-label')) && !stones.slice(0, 3).some(b => /Showdown/.test(b.textContent)), stones[3].getAttribute('aria-label'));
+  const host = Meadow.hostLines({ subject: 'english' }).captain || [];
+  check('Captain Croak’s showdown lines are in the list to record in his voice, for Words as well as Maths', Object.values(B.LINES).flat().every(l => host.includes(l)), `${host.length} lines`);
+  check("Captain's Cove still has Captain Croak's own drawing", Meadow.world('y2-maths-captains-cove').host.svg('busted') === Meadow.croak.svg('busted'));
+  check('Every line is short enough to read in his speech bubble', Object.values(B.LINES).flat().every(l => l.length <= 50), Object.values(B.LINES).flat().filter(l => l.length > 50).join(' | '));
+
+  const moods = `<div id="moods">${['claim', 'holds', 'busted'].map(m => Meadow.croak.svg(m)).join('')}</div>`;
+  closeModals(); B.intro = true;
+  const mine = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(meadow|harvey)/.test(k)) mine.push(k); }
+  mine.forEach(k => localStorage.removeItem(k));
+  Object.entries(window.__kept).forEach(([k, v]) => localStorage.setItem(k, v));
+
+  const failed = results.filter(r => !r.ok);
+  document.body.insertAdjacentHTML('beforeend', `<div id="report"><h1>Boss levels: Captain Croak’s showdown</h1>
+    <p>Pretends to be the App Store app. Sets aside whatever was saved on this address, and puts it back at the end.</p>
+    <div id="result" class="${failed.length ? 'fail' : 'pass'}">${failed.length ? `✗ ${failed.length} of ${results.length} checks failed` : `✓ All ${results.length} checks passed`}</div>
+    ${moods}
+    <ul>${results.map(r => `<li class="${r.ok ? '' : 'bad'}">${r.ok ? '✓' : '✗'} ${r.name} <small>(${r.detail})</small></li>`).join('')}</ul></div>`);
+  window.TEST_RESULT = { passed: results.length - failed.length, failed: failed.length, results };
+})();
+</script>
+</body>
+</html>

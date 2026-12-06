@@ -3742,7 +3742,14 @@
   "1dd8d100": "clips/1dd8d100-4crzui.mp3",
   "9bfd663a": "clips/9bfd663a-4crzui.mp3",
   "bcdd26e1": "clips/bcdd26e1-4crzui.mp3",
-  "2284f946": "clips/2284f946-4crzui.mp3"
+  "2284f946": "clips/2284f946-4crzui.mp3",
+  "fcaac19b": "clips/fcaac19b-4crzui.mp3",
+  "3ddbd514": "clips/3ddbd514-4crzui.mp3",
+  "c08d14c9": "clips/c08d14c9-4crzui.mp3",
+  "ae6ff19b": "clips/ae6ff19b-4crzui.mp3",
+  "142e0850": "clips/142e0850-4crzui.mp3",
+  "3e6711bb": "clips/3e6711bb-4crzui.mp3",
+  "5898454f": "clips/5898454f-4crzui.mp3"
  },
  "names": {
   "harvey": "names/harvey-4crzui.mp3",
@@ -7596,9 +7603,16 @@
   "1dd8d100": "more bone to Legend two.",
   "9bfd663a": "You're Legend two!",
   "bcdd26e1": "more bones to Legend three.",
-  "2284f946": "more bone to Legend three."
+  "2284f946": "more bone to Legend three.",
+  "fcaac19b": "Captain Croak waits at the end of every place.",
+  "3ddbd514": "Beat him to win his stamp!",
+  "c08d14c9": "You beat Captain Croak!",
+  "ae6ff19b": "Look at those Captain Croak stamps!",
+  "142e0850": "Where is he hiding next?",
+  "3e6711bb": "You beat Captain Croak everywhere!",
+  "5898454f": "You’re the hero of the meadow!"
  },
- "made": "2026-12-04T16:20:46.985Z",
+ "made": "2026-12-06T10:06:50.648Z",
  "said": {
   "11b54859": "Nnn...",
   "38deadf5": "rrrr.",

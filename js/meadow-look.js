@@ -62,6 +62,11 @@
       walkToday: "We went for a walk today! There's my paw print.",
       walkAgain: 'Every walk gets my paw print. Shall we go for another?',
       walkFirst: "Take me for a walk and I'll put my paw print here!",
+      // Boss levels (1.2): Captain Croak's showdowns
+      bossNone: 'Captain Croak waits at the end of every place. Beat him to win his stamp!',
+      bossNew: 'A new stamp! You beat Captain Croak!',
+      bossSome: 'Look at those Captain Croak stamps! Where is he hiding next?',
+      bossAll: 'You beat Captain Croak everywhere! You’re the hero of the meadow!',
     },
     // the Bone Shop (Bonnie's dressing room)
     shopShort: n => `Keep playing to earn ${n} more ${n === 1 ? 'bone' : 'bones'}!`,
@@ -75,7 +80,7 @@
     const lines = new Set(), numberLines = new Set(), J = LINES.journal;
     const ws = (M && M.worlds ? M.worlds() : []).filter(w => w && w.name);
     Object.values(LINES.places).forEach(([ask, go]) => { lines.add(ask); lines.add(go); });
-    [LINES.allStars, LINES.offWeGo, J.everything, J.walkToday, J.walkAgain, J.walkFirst].forEach(l => lines.add(l));
+    [LINES.allStars, LINES.offWeGo, J.everything, J.walkToday, J.walkAgain, J.walkFirst, J.bossNone, J.bossNew, J.bossSome, J.bossAll].forEach(l => lines.add(l));
     for (const w of ws) {
       if (LINES.places[w.id]) lines.add(LINES.startAt(shortName(w.name)));
       [J.seal, J.stamp, J.notYet, J.placeAll, J.goTo].forEach(f => lines.add(f(w.name)));

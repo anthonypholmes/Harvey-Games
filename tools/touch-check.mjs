@@ -36,7 +36,7 @@ async function level(page, world, n = 0) {
   await go(base + 'index.html'); await evaluate(MAKE_SAM);
   await evaluate(`localStorage.setItem('phone-check-full', '1'); localStorage.setItem('meadow-full-game', '1')`);
   await go(base + page);
-  await evaluate(`Meadow.startLevel('${world}', Meadow.world('${world}').levels[${n}].id)`);
+  await evaluate(`Meadow.boss && (Meadow.boss.intro = false); Meadow.startLevel('${world}', Meadow.world('${world}').levels[${n}].id)`);
   await sleep(2200);
 }
 

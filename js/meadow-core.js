@@ -278,6 +278,7 @@ function blankSave() {
     starLog: [], // each time a level's best stars went up: { key, from, to, day }
     walks: { days: {}, last: null, streak: 0, topic: null }, // Bonnie's Walk: finished walks per day, the streak, the last walk's first maths world
     earned: 0, rankBest: 0, rankSeen: 0, // Ranks (1.2): every bone ever earned, the highest rank reached, the highest already celebrated (see RANKS)
+    bosses: {}, // Boss levels (1.2): { worldId: { day, wins } } for each Captain Croak beaten (see BOSS)
   };
 }
 const cleanPrize = (r, i) => ({ id: String(r.id || 'p' + i), title: String(r.title || 'Prize').slice(0, 60), desc: String(r.desc || '').slice(0, 120), cost: int(r.cost, 1, 9999) || 1 });
@@ -323,6 +324,9 @@ function normalise(raw) {
   s.earned = Math.max(int(s.earned, 0, 9999999), Math.min(9999999, s.bones + spentOf(s)));
   s.rankBest = Math.max(int(s.rankBest, 0, RANKS.length - 1), rankFor(s.earned));
   s.rankSeen = int(s.rankSeen, 0, RANKS.length - 1);
+  // Boss levels (1.2): each world's showdown won, with the day of the first win and how many wins
+  s.bosses = Object.fromEntries(Object.entries(isObj(s.bosses) ? s.bosses : {}).filter(([k, v]) => typeof k === 'string' && isObj(v) && typeof v.day === 'string' && DAY_RE.test(v.day))
+    .map(([k, v]) => [k, { day: v.day, wins: int(v.wins, 1, 99999) }]));
   const st = isObj(s.settings) ? s.settings : {};
   s.settings = { ...st, unlockAll: isObj(st.unlockAll) ? st.unlockAll : {},
     years: Array.isArray(st.years) && st.years.length ? [...new Set(st.years.map(Number).filter(Number.isFinite))] : null,
@@ -640,6 +644,194 @@ function rankCheck() {
     showRankCard({ up: true });
   }), 900);
 }
+
+/* =========================================================
+   BOSS LEVELS (1.2, December 2026): Captain Croak's showdown
+   The last level of every world (Maths and Words) is a showdown with Captain Croak, the cheeky frog pirate from
+   Captain's Cove. The questions are the level's own; only the moment around them is bigger:
+     - before the first question, a card with Captain Croak and his challenge (his recorded voice), and "Let's go!"
+     - a boss bar in the top bar, one notch for each question still to answer. A right answer knocks a notch off; a wrong
+       answer never puts one back, so he can't be lost to, only beaten more slowly. Bonnie's help works as usual.
+       Warm-up questions don't touch it. He says something when he's half beaten and with one notch left.
+     - at the end, "You beat Captain Croak!": his beaten line, boss bones and, the first time, a stamp in the journal.
+   Boss bones (see the README): BOSS.FIRST_BONES the first time a world's boss is beaten (in any run), then
+   BOSS.AGAIN_BONES for each later win in a normal run, and none in an extra practice run (which already pays its 3).
+   A whole 8-question level pays 8 answer bones and up to 9 star bones, so even a first win doesn't swamp it.
+   Saved: s.bosses = { worldId: { day: first win (local date), wins } }. Never taken away, not touched by resetting stars.
+   The free taster's locked levels stay locked: a boss level is still just a level to the unlock rules.
+   Captain Croak's lines are recorded in his own voice (audio/captain.json); a line with no clip stays on screen in his
+   speech bubble and he says nothing in the app (BonnieVoice), so the showdown never waits on a recording.
+   ========================================================= */
+const CROAK = 'Captain Croak';
+/* Captain Croak: a frog pirate on a lily-pad raft. mood: 'claim' (pointing), 'holds' (proud), 'busted' (beaten). */
+function croakSVG(mood = 'claim') {
+  const busted = mood === 'busted', proud = mood === 'holds';
+  const G = '#5DA34B', arm = d => `<path d="${d}" fill="none" stroke="${G}" stroke-width="10" stroke-linecap="round"/>`;
+  const arms = mood === 'claim' ? arm('M128 128 Q150 112 158 90') + `<circle cx="159" cy="86" r="7" fill="${G}"/>`
+    : busted ? arm('M126 130 Q148 120 150 98') + arm('M72 130 Q52 120 50 98') + `<circle cx="148" cy="94" r="7" fill="${G}"/><circle cx="52" cy="94" r="7" fill="${G}"/>`
+    : arm('M128 132 Q146 140 136 150') + arm('M72 132 Q54 140 64 150');
+  const mouth = busted ? '<ellipse cx="100" cy="112" rx="9" ry="7" fill="#7A2E3B"/>'
+    : `<path d="M78 ${proud ? 106 : 108} Q100 ${proud ? 128 : 122} 122 ${proud ? 106 : 108}" fill="none" stroke="#2F5B2A" stroke-width="4" stroke-linecap="round"/>`;
+  const eye = x => proud ? `<path d="M${x - 9} 78 q9 -8 18 0" fill="none" stroke="#2B2B2B" stroke-width="3.5" stroke-linecap="round"/>`
+    : `<circle cx="${x}" cy="78" r="10" fill="#fff"/><circle cx="${busted ? x : x + 2}" cy="${busted ? 78 : 79}" r="${busted ? 3.2 : 5}" fill="#2B2B2B"/>`;
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="${CROAK}">
+    <ellipse cx="100" cy="176" rx="86" ry="18" fill="#3F8B5C"/><ellipse cx="100" cy="172" rx="82" ry="15" fill="#6CB86A"/>
+    <path d="M100 172 L148 160 L154 168 Z" fill="#CFE6F5"/>
+    <rect x="30" y="92" width="4" height="78" rx="2" fill="#8A5A36"/><path d="M34 96 Q62 112 34 146 Z" fill="#9CCB6B"/>
+    <ellipse cx="100" cy="140" rx="40" ry="30" fill="${G}"/><ellipse cx="100" cy="146" rx="26" ry="20" fill="#DCEFB5"/>
+    <ellipse cx="74" cy="164" rx="16" ry="7" fill="#4C8E3D"/><ellipse cx="126" cy="164" rx="16" ry="7" fill="#4C8E3D"/>
+    ${arms}
+    <path d="M74 122 Q100 134 126 122 L120 130 Q100 140 80 130 Z" fill="#D9534F"/><path d="M112 130 l10 14 l-12 -4 z" fill="#C2413D"/>
+    <ellipse cx="100" cy="100" rx="38" ry="28" fill="${G}"/><circle cx="80" cy="78" r="15" fill="${G}"/><circle cx="120" cy="78" r="15" fill="${G}"/>
+    ${eye(80)}${eye(120)}
+    <circle cx="76" cy="106" r="5" fill="#F2A3A3" opacity=".7"/><circle cx="124" cy="106" r="5" fill="#F2A3A3" opacity=".7"/>
+    ${mouth}
+    ${busted ? '<path d="M150 60 l6 -10 M160 66 l10 -4 M146 52 l0 -12" stroke="#E0A500" stroke-width="3" stroke-linecap="round"/>' : ''}
+    <g transform="${busted ? 'rotate(-14 100 62) translate(-4 -6)' : 'rotate(-4 100 62)'}">
+      <path d="M58 66 Q100 22 142 66 Q100 56 58 66 Z" fill="#2E2A3A"/><path d="M50 66 Q100 50 150 66 Q100 76 50 66 Z" fill="#3B3650"/>
+      <path d="M100 40 l4 8 l8 1 l-6 6 l2 8 l-8 -4 l-8 4 l2 -8 l-6 -6 l8 -1 z" fill="#FFC83D"/>
+    </g></svg>`;
+}
+const BOSS = {
+  intro: true,     // the challenge card before the first question (test pages that play levels quickly turn it off)
+  FIRST_BONES: 10, // the first win in each world
+  AGAIN_BONES: 2,  // each later win in a normal run (none in extra practice)
+  // Each list is a bag: he says every line in it once before any comes round again.
+  says: {
+    hello: [ // the challenge, on the card before the first question
+      'Ahoy, matey! Beat me if you can!',
+      'Arr! Nobody beats Captain Croak!',
+      'Ho ho! Ready for a showdown?',
+      'Arr! Let’s see how clever you really are!',
+      'Yo ho ho! This is my meadow now!',
+    ],
+    half: [ // half his bar knocked off
+      'Arr! You’re stronger than you look!',
+      'Croak! That one wobbled my hat!',
+      'Shiver me lily pads! Slow down, matey!',
+      'Barnacles! You’re catching up!',
+    ],
+    last: [ // one notch left
+      'Uh oh! One more and I’m sunk!',
+      'Arr! Just one more? Oh no!',
+      'Croak! I’m hanging on by a whisker!',
+    ],
+    beaten: [ // the level is done
+      'You beat me fair and square, matey!',
+      'Shiver me lily pads! I’m beaten!',
+      'Arr, you win! Have some of my treasure!',
+      'Croak! You’re the champion of the meadow!',
+      'Blow me down! You’re too good for me!',
+    ],
+  },
+};
+// his head and hat only, for the small boss bar
+const croakHead = mood => croakSVG(mood).replace('viewBox="0 0 200 200"', 'viewBox="42 22 116 116"');
+const bossLines = () => Object.values(BOSS.says).flat();
+/* Is this level a showdown? The last level of a world with more than one level. A world can opt out with noBoss: true. */
+const isBoss = (w, i) => !!w && !w.noBoss && Array.isArray(w.levels) && w.levels.length > 1 && i === w.levels.length - 1;
+const bossWon = (wid, s = S || load()) => !!(isObj(s.bosses) && s.bosses[wid]);
+const bossBones = (first, extra) => (first ? BOSS.FIRST_BONES : extra ? 0 : BOSS.AGAIN_BONES);
+const bossBag = {}; // which lines of each bag are still to come
+function bossLine(kind) {
+  const all = BOSS.says[kind] || [];
+  if (!bossBag[kind] || !bossBag[kind].length) bossBag[kind] = shuffle(all.slice());
+  return bossBag[kind].pop() || all[0] || '';
+}
+/* Captain Croak says a line: in his speech bubble (where there is one) and in his own voice. */
+function croakSay(text, opts = {}) {
+  const b = 'bubble' in opts ? opts.bubble : $('#bossSay');
+  if (b) { b.textContent = text; b.hidden = false; animate(b, 'pop', 350); clearTimeout(croakSay.t); croakSay.t = setTimeout(() => { if (b.isConnected) b.hidden = true; }, 4200); }
+  if (opts.quiet || (S && S.voice === false)) return null;
+  return Voice().say(text, { who: 'captain', pitch: .7, rate: .85 });
+}
+/* The boss bar in the top bar: Captain Croak's head and one notch for each question still to answer. */
+function bossBarHTML() {
+  return `<div class="boss" id="boss" role="img">
+      <span class="boss-croak" id="bossCroak" aria-hidden="true">${croakHead('claim')}</span>
+      <span class="boss-meter"><span class="boss-name" aria-hidden="true">${CROAK}</span><span class="boss-bar" id="bossBar" aria-hidden="true"></span></span>
+      <span class="boss-say" id="bossSay" aria-live="polite" hidden></span>
+    </div>`;
+}
+function renderBoss() {
+  if (!G || !G.boss || !$('#bossBar')) return;
+  const { left } = G.boss, n = G.count;
+  $('#bossBar').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('');
+  $('#boss').setAttribute('aria-label', left ? `${CROAK}'s showdown: ${plural(left, 'more right answer')} to beat him` : `${CROAK} is beaten!`);
+}
+/* A right answer in a showdown (not a warm-up): knock a notch off. Returns his line, when he has one to say. */
+function bossHit() {
+  const B = G && G.boss; if (!B || G.qWarm || B.left <= 0) return null;
+  B.left--; renderBoss();
+  const c = $('#bossCroak');
+  if (c) { if (!reduceMotion()) animate(c, 'boss-hit', 600); if (!B.left) c.innerHTML = croakHead('busted'); }
+  tone(330, .1, 'square', .07, -120, .05); tone(220, .14, 'triangle', .1, -60, .12);
+  if (B.left === 1 && G.count > 2 && !B.saidLast) { B.saidLast = true; return bossLine('last'); }
+  if (B.left <= G.count / 2 && B.left > 1 && !B.saidHalf) { B.saidHalf = true; return bossLine('half'); }
+  return null;
+}
+/* The card before the first question. then() runs once it closes, however it closes (Let's go!, or a test page
+   clearing cards away), so the level always goes on. */
+function bossIntro(then) {
+  const g = G, line = bossLine('hello');
+  let done = false;
+  const go = () => { if (done) return; done = true; obs.disconnect(); if (G === g && !G.done) { G.busy = false; then(); } };
+  const bg = modal(`<div class="boss-card">
+      <div class="boss-big" id="bossBig" aria-hidden="true">${croakSVG('claim')}</div>
+      <h2>Showdown!</h2>
+      <p class="boss-line" id="bossIntroSay">“${esc(line)}”</p>
+      <p class="note">Knock down ${CROAK}’s bar with right answers. Bonnie can still help!</p>
+      <div class="btns"><button class="btn green" data-a="go">Let’s go!</button></div></div>`, () => { hush(); go(); });
+  bg.classList.add('boss-bg');
+  const obs = new MutationObserver(() => { if (!bg.isConnected) go(); });
+  obs.observe(document.body, { childList: true });
+  G.busy = true; // nothing is answered behind the card
+  [196, 262, 330, 392].forEach((f, i) => tone(f, .18, 'square', .06, 0, i * .11)); // a pirate's "dun dun dun DUN"
+  if (!reduceMotion()) animate($('#bossBig'), 'boss-in', 700);
+  croakSay(line, { bubble: null });
+}
+/* Beating him: saved at once (in the same save as the level's stars), then shown on the level-complete card. */
+function bossWin(w) {
+  let first = false; const day = localDay();
+  mutate(s => { const b = s.bosses[w.id]; first = !b; s.bosses[w.id] = { day: b ? b.day : day, wins: (b ? b.wins : 0) + 1 }; });
+  return { first, bones: bossBones(first, G && G.extra) };
+}
+const BOSS_CSS = `.game-top .boss{position:relative;display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+.game-top.boss-on .pips{display:none}
+.boss-croak{width:58px;height:58px;flex:none;margin:-10px 0 -8px}
+.boss-croak svg,.boss-big svg{width:100%;height:100%;display:block}
+.boss-meter{display:flex;flex-direction:column;gap:3px;min-width:0}
+.boss-name{font:700 .85rem Fredoka,system-ui,sans-serif;color:var(--on-bg);letter-spacing:.02em;line-height:1}
+.boss-bar{display:flex;gap:3px;padding:3px;border-radius:10px;background:#3B3650;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.boss-bar i{display:block;width:22px;height:14px;border-radius:5px;background:#5A546E;transition:background .3s,transform .3s}
+.boss-bar i.on{background:linear-gradient(#7CC36A,#4C8E3D)}
+.boss-say{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:max-content;max-width:min(300px,80vw);padding:8px 12px;border-radius:14px;
+  background:#fff;color:var(--ink);font-weight:600;font-size:1rem;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.18);border:2px solid #3B3650}
+.boss-say::before{content:"";position:absolute;right:22px;top:-9px;border:8px solid transparent;border-top:0;border-bottom:9px solid #3B3650}
+.boss-hit{animation:bossHit .6s ease-out}
+@keyframes bossHit{0%{transform:none}20%{transform:translateX(-5px) rotate(-8deg)}45%{transform:translateX(5px) rotate(6deg)}70%{transform:translateX(-3px) rotate(-3deg)}100%{transform:none}}
+.boss-card{text-align:center}
+.boss-card .boss-big{width:170px;height:170px;margin:-6px auto 0}
+.boss-card h2{margin:0}
+.boss-card .boss-line{font-size:1.25rem;font-weight:700;margin:8px 0}
+.boss-in{animation:bossIn .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes bossIn{from{transform:translateY(40px) scale(.6);opacity:0}}
+.boss-end{display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.boss-end .bonnie{margin:0!important}
+.boss-end .boss-croak{width:96px;height:96px;margin:0}
+.boss-kicker{margin:4px 0 0;font-weight:700;color:var(--leaf-dark,#3F8B5C);text-transform:uppercase;letter-spacing:.06em;font-size:.9rem}
+.boss-stamp{display:inline-block;margin:2px 0 6px;padding:4px 12px;border-radius:999px;background:#FFF3C9;border:2px solid #E0A500;font-weight:700}
+@media (max-width:560px){
+  .game-top.boss-on .boss{grid-column:2;grid-row:2;margin-left:0;gap:6px}
+  .boss-croak{width:38px;height:38px;margin:-6px 0 -4px}
+  .boss-name{display:none}
+  .boss-bar{gap:2px;padding:2px}
+  .boss-bar i{width:16px;height:11px;border-radius:4px}
+  .boss-say{left:0;right:auto}.boss-say::before{left:14px;right:auto}
+  .boss-card .boss-big{width:130px;height:130px}
+}
+.stone .boss-tag{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:999px;background:#3B3650;color:#fff;font-size:.85rem;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){.boss-hit,.boss-in{animation:none!important}}`;
 
 /* =========================================================
    WORLDS
@@ -1217,9 +1409,9 @@ function worldScreen(id) {
       <div class="path">
         ${w.levels.map((L, l) => { const paid = paidLevel(w, l), un = !paid && levelUnlocked(w, l), st = starsOf(w, L); return `
           <button class="stone ${paid ? 'paid' : un ? '' : 'locked'}" data-l="${l}" ${un ? '' : 'aria-disabled="true"'}
-            aria-label="${esc(`Level ${l + 1}: ${L.name}. ${L.blurb ? L.blurb + '. ' : ''}${paid ? 'In the full game: ask a grown-up.' : !un ? 'Locked: finish the level before it first.' : playedLevel(w, L) ? plural(st, 'star') + '.' : 'New!'}`.replace(/([?!.])\. /g, '$1 '))}">
+            aria-label="${esc(`Level ${l + 1}: ${L.name}. ${isBoss(w, l) ? `Showdown with ${CROAK}${bossWon(w.id) ? ', beaten' : ''}! ` : ''}${L.blurb ? L.blurb + '. ' : ''}${paid ? 'In the full game: ask a grown-up.' : !un ? 'Locked: finish the level before it first.' : playedLevel(w, L) ? plural(st, 'star') + '.' : 'New!'}`.replace(/([?!.])\. /g, '$1 '))}">
             <div class="num" style="background:${w.color || 'var(--leaf-dark)'};background:color-mix(in srgb,${w.color || 'var(--leaf-dark)'} 78%,#000)">${paid ? '<span class="padlock" aria-hidden="true"><i></i></span>' : un ? l + 1 : '🔒'}</div>
-            <div><div class="lt">Level ${l + 1}: ${esc(L.name)}</div>
+            <div><div class="lt">Level ${l + 1}: ${esc(L.name)}${isBoss(w, l) ? ` <span class="boss-tag">Showdown!</span>` : ''}</div>
             ${L.blurb ? `<div class="lb">${esc(L.blurb)}${L.eg ? ` <span class="eg">${esc(L.eg)}</span>` : ''}</div>` : ''}
             ${playedLevel(w, L) ? `<div class="ls" aria-label="${plural(st, 'star')}">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</div>` : paid ? '<div class="new-badge full">Full game</div>' : un ? '<div class="new-badge">New!</div>' : ''}</div>
           </button>`; }).join('')}
@@ -1257,8 +1449,9 @@ function startLevel(worldId, levelId, via = 'map') {
   const extra = runsToday(S, key) >= RULES.NORMAL_RUNS_PER_DAY;
   G = { w, L, li, key, i: 0, count, items: L.items ? shuffle(L.items).slice(0, count) : null,
     mistakes: 0, helps: 0, answerBones: 0, askBones: 0, asked: false, tiers: tierNames(w).map(() => 0), eased: 0, done: false,
-    extra, counted: false, extraBones: 0 };
+    extra, counted: false, extraBones: 0, boss: isBoss(w, li) ? { left: 0 } : null };
   G.count = G.items ? G.items.length : count;
+  if (G.boss) G.boss.left = G.count; // Boss levels (1.2): one notch on Captain Croak's bar for each question
   // maths warm-ups: 2 easy questions of this level's own types first; they don't count for stars
   G.warmN = !G.items && w.warmUps && S.settings.warmUps ? 2 : 0; G.warm = 0;
   G.warmTypes = L.seq ? shuffle([...new Set(L.seq)]).slice(0, 2) : [];
@@ -1266,11 +1459,12 @@ function startLevel(worldId, levelId, via = 'map') {
   G.teachAt = !G.items && w.teach && S.settings.teachBonnie ? teachAt(G.count) : -1; G.taught = false;
   const full = w.layout === 'full';
   show(`
-    <div class="game-top">
+    <div class="game-top${G.boss ? ' boss-on' : ''}">
       <button class="icon-btn" id="back">← Map</button>
       <div class="gt">${w.icon || ''} ${esc(w.name)} · Level ${li + 1}</div>
       ${extra ? '<div class="chip extra" id="extraChip" title="Plays after the first 2 today: no bones per answer, 3 bonus bones for finishing">🎯 Extra practice</div>' : ''}
       <div class="pips" id="pips" aria-hidden="true"></div>
+      ${G.boss ? bossBarHTML() : ''}
     </div>
     <div class="game-main ${full ? 'full' : ''}">
       <section class="card play-card" id="area"></section>
@@ -1278,7 +1472,8 @@ function startLevel(worldId, levelId, via = 'map') {
     </div>`);
   $('#back').onclick = () => worldScreen(w.id);
   if (!full) { $('#gameBonnie').onclick = askBonnie; $('#askBtn').onclick = askBonnie; }
-  nextQuestion();
+  if (G.boss) { renderBoss(); if (BOSS.intro) bossIntro(nextQuestion); else nextQuestion(); } // Captain Croak's challenge first
+  else nextQuestion();
 }
 /* Teach Bonnie in a maths level: which question (from the 2nd on) asks for one, or -1 for none (about half of levels).
    If that question can't be one (it isn't a single number answer), the next ones are asked instead. */
@@ -1331,6 +1526,7 @@ function nextQuestion() {
   if (G.walk) return walkStep();
   if (G.i >= G.count) return finishLevel();
   questionShown();
+  if (G.boss && $('#bossSay')) $('#bossSay').hidden = true; // Captain Croak's words never cover a new question
   const warm = G.warm < G.warmN;
   Object.assign(G, { tier: 0, qTier: 0, busy: false, hints: [], qWarm: warm });
   renderPips();
@@ -1408,9 +1604,12 @@ function correct(el, opts = {}) {
   const praise = opts.praise != null ? fmt(opts.praise) : wasHelped ? fmt(LINES.watched) : fmt(rand(G.w.praise || LINES.praise));
   bubble(esc(praise), false);
   say((opts.sayFirst ? opts.sayFirst + '! ' : '') + praise);
+  const croak = G.walk ? null : bossHit(); // Boss levels (1.2): a notch off Captain Croak's bar, and his line after Bonnie's
+  if (croak) { croakSay(croak, { quiet: true }); const g = G, i = G.i; whenQuiet(() => { if (G === g && G.i === i) croakSay(croak, { bubble: null }); }); } // his words at once, his voice after Bonnie's
   if (opts.auto !== false) { // move on once Bonnie has finished her well-done (and at least 1.6s, or opts.hold: a dig's treasure stays a little longer)
     const round = G, i = G.i, t0 = Date.now();
-    whenQuiet(() => setTimeout(() => { if (G === round && G.i === i) next(); }, Math.max(500, (opts.hold || 1600) - (Date.now() - t0))));
+    const go = () => setTimeout(() => { if (G === round && G.i === i) next(); }, Math.max(500, (opts.hold || 1600) - (Date.now() - t0)));
+    whenQuiet(() => (croak ? whenQuiet(go) : go())); // after Captain Croak too, when he speaks
   }
   return true;
 }
@@ -1441,17 +1640,25 @@ function finishLevel() {
   const bonus = RULES.starBonus(stars, prev), newStars = Math.max(0, stars - prev);
   if (G.extra) { G.extraBones = RULES.EXTRA_RUN_BONES; addBones(G.extraBones, $('#area'), 'extra practice!'); }
   if (bonus) addBones(bonus, $('#area'), 'star bonus!');
-  confetti(); sfx.fanfare();
+  const boss = G.boss ? bossWin(w) : null; // Boss levels (1.2): Captain Croak is beaten
+  if (boss && boss.bones) addBones(boss.bones, $('#boss') || $('#area'), 'Croak’s treasure!');
+  confetti(boss ? 70 : 40); sfx.fanfare();
   const hasNext = li < w.levels.length - 1;
   const msg = fmt(LINES.finish[stars]);
   const extra = bonus ? '' : prev >= 3 ? LINES.already3 : LINES.stillBest[prev] || '';
-  const total = G.answerBones + G.askBones + G.extraBones + bonus;
+  const total = G.answerBones + G.askBones + G.extraBones + bonus + (boss ? boss.bones : 0);
   const parts = [G.extra ? `${G.extraBones} extra practice bones` : `${G.answerBones} for answers`];
   if (G.askBones) parts.push(`${G.askBones} for asking Bonnie`);
   parts.push(bonus ? `${bonus} star bonus (${plural(newStars, 'new star')})` : 'no star bonus this time');
+  if (boss && boss.bones) parts.push(`${boss.bones} for beating ${CROAK}`);
+  const croakLine = boss ? bossLine('beaten') : '';
   modal(`
-    ${bonnieHTML('', 'endBonnie')}
-    <h2>Level complete!</h2>
+    ${boss ? `<div class="boss-end">${bonnieHTML('', 'endBonnie')}<span class="boss-croak" id="endCroak" aria-hidden="true">${croakSVG('busted')}</span></div>
+    <p class="boss-kicker">Level complete!</p>
+    <h2>You beat ${CROAK}!</h2>
+    <p class="boss-line" id="endCroakSay">“${esc(croakLine)}”</p>
+    ${boss.first ? '<span class="boss-stamp">New stamp in your journal!</span>' : ''}` : `${bonnieHTML('', 'endBonnie')}
+    <h2>Level complete!</h2>`}
     <div class="stars-big" aria-label="${plural(stars, 'star')}">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : 'off'}" style="animation-delay:${.2 + i * .25}s">${i < stars ? '⭐' : '☆'}</span>`).join('')}</div>
     <p>${esc(msg)}</p>
     ${extra ? `<p class="kind">${esc(extra)}</p>` : ''}
@@ -1466,8 +1673,10 @@ function finishLevel() {
     else if (a === 'again') startLevel(w.id, L.id, 'again');
     else worldScreen(w.id);
   });
-  const eb = $('#endBonnie'); eb.style.margin = '0 auto'; animate(eb, 'happy', 600);
-  say([msg, extra, G.extra ? LINES.extraDone : ''].filter(Boolean).join(' '));
+  const eb = $('#endBonnie'); eb.style.margin = boss ? '0' : '0 auto'; animate(eb, 'happy', 600);
+  const bonnieSays = () => say([msg, extra, G.extra ? LINES.extraDone : ''].filter(Boolean).join(' '));
+  if (boss) { if (!reduceMotion()) animate($('#endCroak'), 'boss-hit', 600); croakSay(croakLine, { bubble: null }); const g = G; whenQuiet(() => { if (G === g && $('#endBonnie')) bonnieSays(); }); }
+  else bonnieSays();
   rankCheck(); // a new rank: its card once Bonnie has finished
 }
 
@@ -2409,7 +2618,7 @@ function numberLines(game = GAME) {
 }
 /* Lines other speakers say, by who: { captain: [...] } (a world's host: { who, lines }) */
 function hostLines(game = GAME) {
-  const out = {};
+  const out = { captain: new Set(bossLines()) }; // Boss levels (1.2): Captain Croak is every world's boss
   WORLDS.filter(w => !game || w.subject === game.subject).forEach(w => {
     const h = w.host; if (!h || !h.who || !h.lines) return;
     const set = out[h.who] || (out[h.who] = new Set());
@@ -2881,7 +3090,7 @@ function startGame(opts = {}) {
     GAME.backHref = (GAME.assetBase || '') + B[0]; GAME.backLabel = B[1];
     document.body.classList.add('gu-page');
   }
-  addStyle(CSS, 'meadow-core-css');
+  addStyle(CSS, 'meadow-core-css'); addStyle(BOSS_CSS, 'meadow-boss-css');
   if (!$('link[href*="fonts/fonts.css"]')) {
     const l = document.createElement('link'); l.rel = 'stylesheet';
     l.href = 'fonts/fonts.css';
@@ -2957,6 +3166,10 @@ window.Meadow = {
     shakeScreen, tickle, tickleEgg, revealOnPhone, addBones, draggable, modal, bonnieSVG, bonePath, boneSVG, bonnieHTML, hatSVG, refreshBonnies, show,
     applyTheme }, // the theme and Bonnie's coat colour
   spokenLines, hostLines, numberLines,
+  // Boss levels (1.2): Captain Croak's showdown at the end of every world (see BOSS)
+  croak: { NAME: CROAK, svg: croakSVG },
+  boss: { get intro() { return BOSS.intro; }, set intro(v) { BOSS.intro = !!v; }, BONES: { FIRST: BOSS.FIRST_BONES, AGAIN: BOSS.AGAIN_BONES }, LINES: BOSS.says, is: (wid, li) => isBoss(worldById(wid), li), won: wid => bossWon(wid),
+    wins: () => ({ ...((S || load()).bosses || {}) }), bones: bossBones, left: () => (G && G.boss ? G.boss.left : null) },
   // the children in the questions and stories: [{ name, pronoun, their }], and one picked at random
   characters: CHARACTERS, character,
   // tests only: pretend the date is something else (fn returns a Date; leave it out to go back to the real clock)

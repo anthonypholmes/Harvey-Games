@@ -229,6 +229,20 @@ Every player has a rank that goes up with **every bone they have ever earned**: 
 - The steps are `RANK_AT` in `js/meadow-core.js` (see RANKS there). Changing them later never takes a rank away. The tests are in `tests/ranks-test.html`.
 - **Bonnie's rank lines** are in `LINES.rankUp`, `LINES.rankNow` and `LINES.rankTop`. They are recorded (60 clips, 4 December 2026), so Bonnie says them in her usual voice. The steps are said as words ("Ranger two"), so each is a recorded line.
 
+## Boss levels: Captain Croak's showdown (1.2)
+
+The **last level of every world**, in Maths and in Words, is a showdown with **Captain Croak**, the cheeky frog pirate from Captain's Cove. The questions are the level's own; only the moment around them is bigger. Nothing can be lost.
+
+- **The level map** shows Captain Croak on his raft beside the last stone, and its tag says **Showdown**. Once he's beaten, his hat is knocked askew. Locked levels and the free taster's full-game levels stay locked exactly as before.
+- **Before the first question:** a card with Captain Croak and his challenge ("Arr! Nobody beats Captain Croak!") and a **Let's go!** button.
+- **The boss bar** sits in the top bar in place of the question dots: Captain Croak's head and one notch for each question. A right answer knocks a notch off (with a wobble and a thud). A wrong answer never puts one back, so he can only be beaten more slowly. Bonnie's help, the hints and the warm-ups work as usual (warm-ups don't touch the bar). He says something when he's half beaten and when one notch is left, after Bonnie has finished her well done.
+- **Beating him:** the level-complete card says **You beat Captain Croak!**, with him knocked over, his beaten line, and the first time **New stamp in your journal!** The journal has a **Croak** page with a stamp for every place where he's been beaten.
+- **Boss bones:** **10 bones** the first time each world's Captain Croak is beaten (in any play), then **2 bones** for each later win in a normal play, and none in extra practice (which already pays its 3). A whole 8-question level pays 8 answer bones and up to 9 star bones, so even a first win doesn't swamp it. Boss bones count towards ranks like any other bones.
+- **Saved** in each player's save (`bosses`: the day of the first win and how many wins), never taken away and not touched by resetting stars. Backups carry it.
+- **His voice:** Captain Croak's lines (`BOSS.says` in `js/meadow-core.js`) are recorded in his own voice into `audio/captain/` (`npm run voice:check` lists any still to record). A line without a recording stays on screen in his speech bubble and he says nothing in the app, so the showdown never waits for a recording. Bonnie's journal lines for the Croak page are in `js/meadow-look.js`.
+- **Music** stays off, as on every question screen. Reduce Motion keeps Captain Croak still.
+- The tests are in `tests/boss-test.html`. Test pages that play levels quickly can skip the challenge card with `Meadow.boss.intro = false`.
+
 ## Little extras
 
 - A correct answer shakes the card a little, sends glowing bones and the answer's numbers popping out, and plays a bone rattle.
