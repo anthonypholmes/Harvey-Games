@@ -2718,7 +2718,7 @@ button{font-family:inherit;font-size:100%;color:inherit;cursor:pointer;border:no
 .chip.streak[data-heat="1"] .flame{transform:scale(1.15)}
 .chip.streak[data-heat="2"] .flame{transform:scale(1.32)}
 .chip.streak[data-heat="3"] .flame{transform:scale(1.5);animation:flicker 1.1s ease-in-out infinite}
-.chip.streak[data-heat="3"]{background:linear-gradient(180deg,#FFD68A,#F29A3E);border-color:#D9772F}
+.chip.streak[data-heat="3"],.hud .chip.streak[data-heat="3"],.wood-chips .chip.streak[data-heat="3"]{background:linear-gradient(180deg,#FFD68A,#F29A3E);border-color:#D9772F}
 .chip.streak .flame.flare{animation:flare .7s ease-out}
 @keyframes flicker{0%,100%{transform:scale(1.5) rotate(-3deg)}50%{transform:scale(1.58) rotate(3deg)}}
 @keyframes flare{0%{transform:scale(1)}40%{transform:scale(2.1) rotate(-8deg)}70%{transform:scale(1.4) rotate(4deg)}100%{transform:scale(1.4)}}
