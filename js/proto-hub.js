@@ -15,6 +15,12 @@
  * The explorer's journal (22 November 2026): tapping the clubhouse opens the child's journal (js/proto-journal.js):
  * Bonnie trots to the door, it swings open and the journal opens. A "Journal" sign hangs by the door.
  *
+ * Easter eggs for curious tappers (6 December 2026, 1.2): the trees round the meadow rustle and drop leaves or petals,
+ * and now and then a bird, a butterfly or a squirrel pops out; the bush in the fork puffs out flowers and a bee; the
+ * clubhouse flag waves (tap it lots and it throws stars); the maths brook's stepping stones play notes, and 10, 20, 30
+ * in order makes a fish leap. Sounds and animation only (no new voice lines), never on a question screen, and hidden
+ * from VoiceOver so they don't clutter the real places. With Reduce Motion they fade instead of moving.
+ *
  * Page options (prototype-clubhouse.html?…):
  *   view=old     the current Clubhouse, unchanged
  *   words=…      where the Meadow Words gate goes (default prototype-words-map.html, the Words map prototype)
@@ -167,6 +173,25 @@
   @keyframes phWig{20%,60%{transform:rotate(-6deg)}40%,80%{transform:rotate(6deg)}}
   @keyframes phSpin{35%{transform:translateY(-40px) rotate(180deg)}70%{transform:translateY(-10px) rotate(360deg)}100%{transform:none}}
   @media (prefers-reduced-motion:reduce){#phBonnie,.ph-say,.place,.place .halo,.door{transition:none}#phBonnie>g,#phBonnie .eyes,#phBonnie .tail,.gate .sign,.place .halo{animation:none!important}.place.pressed{transform:none}}
+  /* Easter eggs: invisible buttons under the real places (a place always wins a tap), and the things they set off */
+  .ph-egg{position:absolute;z-index:1;border:0;margin:0;padding:0;background:transparent;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .ph-fx{position:absolute;z-index:4;pointer-events:none;font-size:calc(22px * var(--k,1));line-height:1;margin:-.5em 0 0 -.5em;animation:phPop 1.1s ease-out forwards}
+  .ph-fx.fall{animation:phFall 1.6s ease-in forwards}
+  .ph-fx.fly{font-size:calc(26px * var(--k,1));animation:phFly 1.8s ease-in forwards}
+  .ph-fx.peek{font-size:calc(28px * var(--k,1));animation:phPeek 1.6s ease-in-out forwards}
+  .ph-fx.buzz{font-size:calc(24px * var(--k,1));animation:phBuzz 2s ease-in-out forwards}
+  .ph-fx.leap{font-size:calc(30px * var(--k,1));animation:phLeap 1.1s ease-in-out forwards}
+  @keyframes phPop{0%{transform:scale(.3);opacity:0}25%{transform:translate(var(--dx,0),-18px) scale(1.1);opacity:1}100%{transform:translate(var(--dx,0),-46px) scale(.9);opacity:0}}
+  @keyframes phFall{0%{transform:translate(0,0) rotate(0);opacity:0}15%{opacity:1}50%{transform:translate(calc(var(--dx,0px) * -.6),40px) rotate(-40deg)}100%{transform:translate(var(--dx,0),90px) rotate(30deg);opacity:0}}
+  @keyframes phFly{0%{transform:translate(0,0) scaleX(var(--face,1));opacity:0}10%{opacity:1}100%{transform:translate(calc(var(--dir,1) * 190px),-170px) scaleX(var(--face,1));opacity:0}}
+  @keyframes phPeek{0%{transform:translateY(14px) scale(.4);opacity:0}25%,70%{transform:translateY(-10px) scale(1);opacity:1}45%{transform:translateY(-10px) rotate(-10deg)}100%{transform:translateY(14px) scale(.4);opacity:0}}
+  @keyframes phBuzz{0%{transform:translate(0,0);opacity:0}10%{opacity:1}25%{transform:translate(30px,-26px)}45%{transform:translate(-26px,-40px)}65%{transform:translate(24px,-60px)}90%{opacity:1}100%{transform:translate(-10px,-110px);opacity:0}}
+  @keyframes phLeap{0%{transform:translate(0,10px) rotate(-50deg);opacity:0}15%{opacity:1}50%{transform:translate(24px,-56px) rotate(0)}85%{opacity:1}100%{transform:translate(48px,10px) rotate(50deg);opacity:0}}
+  .egg-flag{transform-box:fill-box;transform-origin:0 50%}
+  .egg-flag.wave{animation:phWave .9s ease-in-out}
+  @keyframes phWave{20%{transform:skewY(-12deg) scaleX(.85)}45%{transform:skewY(10deg) scaleX(1.08)}70%{transform:skewY(-6deg) scaleX(.95)}}
+  @media (prefers-reduced-motion:reduce){.ph-fx,.ph-fx.fall,.ph-fx.fly,.ph-fx.peek,.ph-fx.buzz,.ph-fx.leap{animation:phFade 1.2s ease-out forwards!important}.egg-flag.wave{animation:none}}
+  @keyframes phFade{0%{opacity:0}20%,60%{opacity:1}100%{opacity:0}}
   .ph .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`;
 
   /* Fit the drawing to the screen: everything in NEED shows, as big as it can be, and the rest of the screen
@@ -201,6 +226,75 @@
     return `<div class="ph-prog" id="phProg-${id}" style="left:${l.toFixed(1)}px;top:${t.toFixed(1)}px" aria-hidden="true">${icons[p.icon]}<div>${p.lines.map(s => `<span>${esc(s)}</span>`).join('')}</div></div>`;
   }
 
+  /* ---------- Easter eggs ---------- */
+  // invisible, under the real places, and left out of VoiceOver and the tab order (they're a bonus, not a place)
+  function eggBtn(id, [x, y, w, h], data) {
+    const [l, t] = px(x, y);
+    return `<button class="ph-egg" id="${id}" data-egg="${data}" tabindex="-1" aria-hidden="true" style="left:${l.toFixed(1)}px;top:${t.toFixed(1)}px;width:${Math.max(44, w * view.k).toFixed(1)}px;height:${Math.max(44, h * view.k).toFixed(1)}px"></button>`;
+  }
+  const STONE_HIT = [ART.STONES[0][0] - 18, ART.STONES[0][1] - 16, ART.STONES[2][0] - ART.STONES[0][0] + 36, 46];
+  function eggBtns() {
+    return ART.TREES.map(([x, y], i) => eggBtn('phTree' + i, [x - 30, y - 82, 60, 84], 'tree:' + i)).join('')
+      + eggBtn('phBush', [ART.BUSH[0] - 28, ART.BUSH[1] - 30, 56, 44], 'bush')
+      + eggBtn('phFlag', [AT.house[0] - 4, AT.house[1] - 240, 50, 38], 'flag')
+      + eggBtn('phStones', STONE_HIT, 'stones');
+  }
+  // something that pops, falls, flies or leaps from a spot in the drawing, then tidies itself away
+  function fx(x, y, emoji, kind = '', style = '', ms = 2100) {
+    const stage = document.querySelector('.ph-stage'); if (!stage) return;
+    const [l, t] = px(x, y), d = document.createElement('div');
+    d.className = 'ph-fx ' + kind; d.textContent = emoji; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = `left:${l.toFixed(1)}px;top:${t.toFixed(1)}px;${style}`;
+    stage.appendChild(d); setTimeout(() => d.remove(), ms);
+  }
+  const jitter = n => (Math.random() * 2 - 1) * n;
+  const notes = (fs, step = .09, type = 'triangle', vol = .1, len = .16) => fs.forEach((f, i) => tone(f, len, type, vol, i * step));
+  const eggTaps = {};
+  function eggTap(key) { const now = Date.now(), e = eggTaps[key] || (eggTaps[key] = { n: 0, at: 0 }); e.n = now - e.at < 1500 ? e.n + 1 : 1; e.at = now; return e.n; }
+  const EGGS = {
+    // a tree rustles and drops leaves (petals from a blossom tree); every third tap something lives in it
+    tree(i) {
+      const [x, y] = ART.TREES[i], kind = ART.treeKind(i), top = y - (kind === 'pine' ? 50 : 56);
+      notes([340, 300, 360], .05, 'triangle', .05, .07);
+      for (let k = 0; k < 3; k++) setTimeout(() => fx(x + jitter(18), top + jitter(10), kind === 'blossom' ? '🌸' : kind === 'pine' ? '🍂' : '🍃', 'fall', `--dx:${jitter(30).toFixed(0)}px`), k * 140);
+      if (eggTap('tree' + i) % 3) return;
+      const dir = x > ART.W / 2 ? 1 : -1;
+      if (kind === 'pine') { fx(x + 4, top - 10, '🐿️', 'peek'); notes([900, 1200, 900, 1200], .07, 'square', .03, .05); }
+      else if (kind === 'blossom') { fx(x, top - 16, '🦋', 'fly', `--dir:${dir}`); notes([1047, 1319, 1568], .08, 'sine', .07); }
+      // the bird emoji faces left, so it's turned round when it flies off to the right
+      else { fx(x, top - 16, '🐦', 'fly', `--dir:${dir};--face:${-dir}`); notes([2000, 2600, 2200, 2800], .06, 'sine', .06, .06); }
+    },
+    // the bush in the fork puffs out flowers, and a bee buzzes off
+    bush() {
+      const [x, y] = ART.BUSH;
+      ['🌼', '🌸', '🌼'].forEach((e, k) => setTimeout(() => fx(x + (k - 1) * 18, y - 22, e, '', `--dx:${((k - 1) * 14)}px`), k * 90));
+      if (eggTap('bush') % 2) return;
+      fx(x, y - 30, '🐝', 'buzz');
+      [0, .12, .24, .36, .48].forEach((d, k) => tone(170 + (k % 2) * 30, .1, 'sawtooth', .035, d));
+    },
+    // the flag waves and toots; lots of quick taps and it throws stars
+    flag() {
+      const f = $('art-flag'); if (f && !reduce()) { f.classList.remove('wave'); void f.getBoundingClientRect(); f.classList.add('wave'); }
+      notes([587, 784], .12, 'square', .045, .12);
+      if (eggTap('flag') < 5) return;
+      eggTaps.flag.n = 0;
+      const [x, y] = AT.house;
+      ['⭐', '✨', '⭐', '✨', '⭐'].forEach((e, k) => setTimeout(() => fx(x + 20 + (k - 2) * 16, y - 222, e, '', `--dx:${(k - 2) * 12}px`), k * 80));
+      notes([523, 659, 784, 1047], .1, 'triangle', .12, .2);
+    },
+    // the stepping stones are a little xylophone: 10, 20, 30 in order and a fish leaps out of the brook
+    stones(e) {
+      const btn = $('phStones'), b = btn.getBoundingClientRect(), u = (e && e.clientX ? (e.clientX - b.left) / b.width : .5);
+      const i = u < 1 / 3 ? 0 : u < 2 / 3 ? 1 : 2, [x, y] = ART.STONES[i];
+      tone([523, 659, 784][i], .3, 'triangle', .14);
+      fx(x, y - 8, '🎵', '', `--dx:${jitter(10).toFixed(0)}px`, 1200);
+      const seq = (EGGS.seq || []).concat(i).slice(-3), quick = Date.now() - (EGGS.seqAt || 0) < 2500;
+      EGGS.seq = quick ? seq : [i]; EGGS.seqAt = Date.now();
+      if (EGGS.seq.join() !== '0,1,2') return;
+      EGGS.seq = [];
+      setTimeout(() => { fx(ART.STONES[2][0] + 16, ART.STONES[2][1] + 6, '🐟', 'leap', '', 1300); notes([784, 1047, 1319, 1568], .07, 'sine', .1); }, 250);
+    },
+  };
   function draw() {
     const asking = !$('nameCard').hidden || !$('playerCard').hidden;
     document.body.classList.add('ph-on');
@@ -232,10 +326,11 @@
       </div>
       <div class="ph-stage" style="--k:${view.k.toFixed(3)};width:${view.W.toFixed(1)}px;height:${view.H.toFixed(1)}px;top:${view.top.toFixed(0)}px">
         <svg viewBox="${vb}" aria-hidden="true">${ART.scene(theme)}</svg>
-        <svg viewBox="${vb}" aria-hidden="true" id="phPlaces">${art.door}${art.walk}${art.shop}${art.maths}${art.words}${clubName()}
+        <svg viewBox="${vb}" aria-hidden="true" id="phPlaces">${art.flag}${art.door}${art.walk}${art.shop}${art.maths}${art.words}${clubName()}
           <g id="phBonnie" style="transform:${bonnieAt(at)}"><g>${A.bonnie(0, 0, BONNIE_K)}</g></g></svg>
         <h1 class="sr">${esc($('title').textContent)}</h1>
         <div class="ph-say near" id="phSay"><span class="face" aria-hidden="true">${M.ui.bonnieSVG()}</span><span id="phSays" aria-live="polite"></span></div>
+        ${eggBtns()}
         ${hitBtn('phBonnieBtn', 'bonnie-hit', [at[0] - 40, at[1] - 80, 80, 84], 'Bonnie the dog. Tap to tickle her!')}
         ${hitBtn('phMaths', 'place', PLACES.maths.hit, gameLabel('maths'), 'maths')}
         ${hitBtn('phWords', 'place', PLACES.words.hit, gameLabel('words'), 'words')}
@@ -310,6 +405,11 @@
     if ($('phPlayers')) $('phPlayers').onclick = () => { closeMenu(); $('switchPlayer').click(); };
     $('phBonnieBtn').onclick = tickle;
     $('phHouse').onclick = () => visitHouse();
+    document.querySelectorAll('.ph-egg').forEach(b => b.onclick = e => {
+      if (busy) return;
+      const [what, n] = b.dataset.egg.split(':');
+      EGGS[what](what === 'tree' ? +n : e);
+    });
     if ($('phRank')) $('phRank').onclick = () => visitHouse('ranks'); // the rank under the name opens the journal's Ranks page
     const lines = { maths: `Let's play ${CONFIG.GAMES[0].name}!`, words: `Let's play ${CONFIG.GAMES[1].name}!`, walk: LINES.walk, shop: LINES.shop };
     document.querySelectorAll('.ph-hit.place').forEach(btn => {

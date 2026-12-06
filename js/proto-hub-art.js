@@ -28,6 +28,11 @@ const AT = {
   bonnie: [178, 606],         // her feet, on her patch of meadow
   talk: [222, 510, 548, 634], // the space beside her for her words: [left, top, right, bottom]
 };
+/* The trees round the edge of the meadow (none in front of a place). js/proto-hub.js makes them tappable (Easter eggs). */
+const TREES = [[40, 300], [90, 270], [600, 290], [560, 262], [26, 450], [614, 440], [36, 640], [606, 650], [28, 820], [614, 830], [210, 286], [430, 276]];
+const treeKind = i => i % 4 === 0 ? 'pine' : (i % 5 === 2 ? 'blossom' : 'round');
+/* The other things a curious tapper can find: the bush in the fork and the maths brook's stepping stones (10, 20, 30). */
+const BUSH = [320, 770], STONES = [[142, 926, 10], [172, 942, 20], [202, 926, 30]];
 const GAMES = {
   maths: { title: 'Meadow Maths', col: '#4C7E4A', dk: '#2F5530', medal: '1+2' },
   words: { title: 'Meadow Words', col: '#B85C26', dk: '#7E3C16', medal: 'abc' },
@@ -56,7 +61,7 @@ function clubhouse(s, x, y) { // the name board is left empty: the live layer wr
     <path d="M${x - 110} ${y - 108} L${x} ${y - 186} L${x + 110} ${y - 108} Z" fill="${C.berry}"/>
     ${[0, 1, 2, 3].map(i => `<path d="M${x - 92 + i * 22} ${y - 120 - i * 14} H${x + 92 - i * 22}" stroke="#E98896" stroke-width="2" opacity=".8"/>`).join('')}
     <circle cx="${x}" cy="${y - 146}" r="17" fill="${C.woodLt}" stroke="${C.woodDk}" stroke-width="3"/>${bone(x, y - 146, .55)}
-    <rect x="${x - 4}" y="${y - 232}" width="5" height="50" fill="${C.woodDk}"/><path d="M${x + 1} ${y - 230} L${x + 40} ${y - 222} L${x + 1} ${y - 212}Z" fill="${C.gold}" stroke="${C.goldDk}" stroke-width="1.5"/>
+    <rect x="${x - 4}" y="${y - 232}" width="5" height="50" fill="${C.woodDk}"/>
     <rect x="${x - 70}" y="${y - 86}" width="40" height="30" rx="4" fill="#CFEAF4" stroke="${C.woodDk}" stroke-width="3"/><path d="M${x - 50} ${y - 86} v30 M${x - 70} ${y - 71} h40" stroke="${C.woodDk}" stroke-width="2.4"/>
     <rect x="${x + 30}" y="${y - 86}" width="40" height="30" rx="4" fill="#CFEAF4" stroke="${C.woodDk}" stroke-width="3"/><path d="M${x + 50} ${y - 86} v30 M${x + 30} ${y - 71} h40" stroke="${C.woodDk}" stroke-width="2.4"/>
     <rect x="${x - 74}" y="${y - 54}" width="48" height="10" rx="3" fill="${C.woodDk}"/>${[0, 1, 2, 3].map(i => `<circle cx="${x - 66 + i * 11}" cy="${y - 56}" r="4" fill="${C.flowers[i + 1]}"/>`).join('')}
@@ -119,8 +124,12 @@ function door(x, y) {
     <ellipse cx="${x + 4}" cy="${y - 24}" rx="14" ry="18" fill="${C.gold}" opacity=".45"/>
     <path d="M${x - 22} ${y - 4} V${y - 62} L${x - 36} ${y - 57} V${y - 9} Z" fill="#7A4A26" stroke="#5A3418" stroke-width="1.2"/><circle cx="${x - 32}" cy="${y - 33}" r="2" fill="${C.gold}"/></g>`;
 }
+// the clubhouse's flag, on its own so it can wave (an Easter egg: js/proto-hub.js); its pole is in the scene
+function flag(x, y) {
+  return `<g id="art-flag" class="egg-flag"><path d="M${x + 1} ${y - 230} L${x + 40} ${y - 222} L${x + 1} ${y - 212}Z" fill="${C.gold}" stroke="${C.goldDk}" stroke-width="1.5"/></g>`;
+}
 function places() {
-  return { walk: walkArch(...AT.walk), shop: shopStall(...AT.shop), maths: gate('maths', ...AT.maths), words: gate('words', ...AT.words), door: door(...AT.house) };
+  return { walk: walkArch(...AT.walk), shop: shopStall(...AT.shop), maths: gate('maths', ...AT.maths), words: gate('words', ...AT.words), door: door(...AT.house), flag: flag(...AT.house) };
 }
 
 /* ---------- the scene behind them ---------- */
@@ -152,16 +161,15 @@ function scene(theme) {
   flowers(s, AT.bonnie[0] - 34, AT.bonnie[1] + 4, 3, 71, 8); flowers(s, AT.bonnie[0] + 34, AT.bonnie[1] + 2, 3, 72, 8);
   // one small glimpse beyond each gate: the maths river and stepping stones; the letter trees of Phonics Forest
   s.g(`<path d="M${-SIDE - 20} 946 C-200 958 -80 926 0 932 C60 922 120 942 230 930" stroke="${C.waterDk}" stroke-width="22" fill="none" stroke-linecap="round"/><path d="M${-SIDE - 20} 946 C-200 958 -80 926 0 932 C60 922 120 942 230 930" stroke="${C.water}" stroke-width="17" fill="none" stroke-linecap="round"/>`);
-  [[142, 926, 10], [172, 942, 20], [202, 926, 30]].forEach(([a, b, n]) => s.add(b, `<ellipse cx="${a}" cy="${b + 3}" rx="14" ry="7" fill="${C.stoneDk}"/><ellipse cx="${a}" cy="${b}" rx="14" ry="7" fill="${C.stoneLt}"/><text x="${a}" y="${b + 3.5}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="9" fill="#5E5547">${n}</text>`));
+  STONES.forEach(([a, b, n]) => s.add(b, `<ellipse cx="${a}" cy="${b + 3}" rx="14" ry="7" fill="${C.stoneDk}"/><ellipse cx="${a}" cy="${b}" rx="14" ry="7" fill="${C.stoneLt}"/><text x="${a}" y="${b + 3.5}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="9" fill="#5E5547">${n}</text>`));
   [[404, 966, 'pine', 'a'], [532, 944, 'round', 'sh']].forEach(([tx, ty, kind, t], i) => {
     tree(s, tx, ty, .75, kind, 40 + i);
     s.add(ty + 1, `<g><circle cx="${tx}" cy="${ty - (kind === 'pine' ? 28 : 38)}" r="11" fill="${C.paper}" stroke="${C.leafDk}" stroke-width="1.5"/><text x="${tx}" y="${ty - (kind === 'pine' ? 24 : 34)}" text-anchor="middle" font-family="Andika" font-size="12" fill="${C.leafDeep}">${t}</text></g>`);
   });
   // trees round the edge (none in front of a place), one bush in the fork
   const r = rng(5);
-  [[40, 300], [90, 270], [600, 290], [560, 262], [26, 450], [614, 440], [36, 640], [606, 650], [28, 820], [614, 830], [210, 286], [430, 276]]
-    .forEach(([tx, ty], i) => tree(s, tx, ty, .85 + r() * .35, i % 4 === 0 ? 'pine' : (i % 5 === 2 ? 'blossom' : 'round'), 60 + i));
-  bush(s, 320, 770, .8, undefined, C.berry);
+  TREES.forEach(([tx, ty], i) => tree(s, tx, ty, .85 + r() * .35, treeKind(i), 60 + i));
+  bush(s, ...BUSH, .8, undefined, C.berry);
   // the woods beyond, either side (none on the brook)
   const rs = rng(31), kinds = ['round', 'pine', 'round', 'blossom', 'pine'];
   for (let y = 290; y < 1060; y += 92) [-1, 1].forEach(side => {
@@ -179,5 +187,5 @@ function scene(theme) {
 }
 
 const cache = {};
-window.ProtoHubArt = { W, H, SIDE, SIGN, GATE_SIGN, AT, GAMES, places, scene: theme => cache[theme] || (cache[theme] = scene(theme)) };
+window.ProtoHubArt = { W, H, SIDE, SIGN, GATE_SIGN, AT, GAMES, TREES, treeKind, BUSH, STONES, places, scene: theme => cache[theme] || (cache[theme] = scene(theme)) };
 })();

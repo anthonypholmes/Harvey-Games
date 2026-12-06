@@ -97,6 +97,7 @@ const HATS = [
   { id: 'bobble', slot: 'head', name: 'Bobble Hat', cost: 80 },
   { id: 'flowers', slot: 'head', name: 'Flower Crown', cost: 90 },
   { id: 'pixelshades', slot: 'face', name: 'Pixel Shades', cost: 100 },
+  { id: 'wizardspecs', slot: 'face', name: 'Wizard Glasses', cost: 120 }, // 1.2: big round wire specs (kept generic: no scar, no names)
   { id: 'scarf', slot: 'neck', name: 'Christmas Scarf', cost: 100 },
   { id: 'chef', slot: 'head', name: 'Chef’s Hat', cost: 110 },
   { id: 'santa', slot: 'head', name: 'Santa Hat', cost: 120 },
@@ -1167,6 +1168,8 @@ function faceSVG(id) {
     case 'eyepatch': return '<g class="hat"><path d="M37 38 Q60 30 85 44" stroke="#222" stroke-width="2.4" fill="none"/><ellipse cx="71.5" cy="52" rx="7.5" ry="6.5" fill="#222"/></g>';
     case 'sunglasses': return '<g class="hat"><path d="M38 48 L31 44 M82 48 L89 44" stroke="#111" stroke-width="2.2" stroke-linecap="round"/><rect x="38" y="44" width="21" height="14" rx="6" fill="#1E1E2A" stroke="#111" stroke-width="1.6"/><rect x="61" y="44" width="21" height="14" rx="6" fill="#1E1E2A" stroke="#111" stroke-width="1.6"/><path d="M59 49 h2" stroke="#111" stroke-width="3"/><path d="M42 48 l6 0 M65 48 l6 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></g>';
     case 'pixelshades': return '<g class="hat" shape-rendering="crispEdges"><rect x="32" y="44" width="56" height="4" fill="#111"/><rect x="36" y="48" width="20" height="8" fill="#111"/><rect x="64" y="48" width="20" height="8" fill="#111"/><rect x="40" y="56" width="12" height="4" fill="#111"/><rect x="68" y="56" width="12" height="4" fill="#111"/><rect x="40" y="48" width="4" height="4" fill="#fff"/><rect x="44" y="52" width="4" height="4" fill="#fff"/><rect x="68" y="48" width="4" height="4" fill="#fff"/><rect x="72" y="52" width="4" height="4" fill="#fff"/></g>';
+    // big perfectly round lenses in thin dark wire, a little arched bridge, and a twinkle of magic on one lens
+    case 'wizardspecs': return '<g class="hat"><g fill="rgba(220,236,255,.22)" stroke="#2B2522" stroke-width="1.7"><circle cx="48" cy="52" r="10"/><circle cx="72" cy="52" r="10"/><path d="M58 51.5 Q60 47.5 62 51.5 M38.2 50 L32 46.5 M81.8 50 L88 46.5" fill="none" stroke-linecap="round"/></g><path d="M41.5 47.5 a8 8 0 0 1 5.5 -3.3 M65.5 47.5 a8 8 0 0 1 5.5 -3.3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/><path d="M78 43.2 l.9 2 2 .9 -2 .9 -.9 2 -.9 -2 -2 -.9 2 -.9 z" fill="#FFD95A"/></g>';
     case 'specs': return '<g class="hat" fill="rgba(255,255,255,.18)" stroke="#6B3E1F" stroke-width="2.2"><circle cx="48.5" cy="52" r="8.5"/><circle cx="71.5" cy="52" r="8.5"/><path d="M57 51 Q60 48.5 63 51 M40 50 L33 46 M80 50 L87 46" fill="none"/></g>';
   }
   return '';
