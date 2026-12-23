@@ -1,0 +1,119 @@
+import SpriteKit
+
+/// The minecart on screen, with its face. Positioned by its centre.
+final class CartNode: SKNode {
+    /// Fades the cart as one picture, so the body doesn't show through the eyes.
+    private let fader = SKEffectNode()
+    /// Turned by jumps and bounces.
+    private let turner = SKNode()
+    private let squasher = SKNode()
+    private var eyes: [SKNode] = []
+    private var mouths: [CartArt.Mouth: SKSpriteNode] = [:]
+    private var pupils: [SKSpriteNode] = []
+    private var spinning = false
+
+    init(size: CGFloat) {
+        super.init()
+        fader.shouldEnableEffects = false
+        addChild(fader)
+        fader.addChild(turner)
+        turner.addChild(squasher)
+        squasher.addChild(SKSpriteNode(texture: SKTexture(cgImage: CartArt.body()), size: CGSize(width: size, height: size)))
+        for mouth in CartArt.Mouth.allCases {
+            let node = SKSpriteNode(texture: SKTexture(cgImage: CartArt.mouth(mouth)), size: CGSize(width: size, height: size))
+            node.zPosition = 1
+            node.isHidden = mouth != .smile
+            mouths[mouth] = node
+            squasher.addChild(node)
+        }
+        let eye = SKTexture(cgImage: CartArt.eye()), pupil = SKTexture(cgImage: CartArt.pupil())
+        for place in CartArt.eyes {
+            let holder = SKNode()
+            holder.position = CGPoint(x: (place.x - 0.5) * size, y: (place.y - 0.5) * size)
+            holder.zPosition = 2
+            let across = CartArt.eyeRadius * 2 * size
+            holder.addChild(SKSpriteNode(texture: eye, size: CGSize(width: across, height: across)))
+            let dot = SKSpriteNode(texture: pupil, size: CGSize(width: across * 0.5, height: across * 0.5))
+            dot.zPosition = 1
+            holder.addChild(dot)
+            pupils.append(dot)
+            eyes.append(holder)
+            squasher.addChild(holder)
+        }
+        look(x: 1, y: 0)
+        let shut = SKAction.scaleY(to: 0.1, duration: 0.06), open = SKAction.scaleY(to: 1, duration: 0.08)
+        for eye in eyes {
+            // The same timing for both eyes: a wink every time would look odd.
+            eye.run(.repeatForever(.sequence([.wait(forDuration: 2.3), shut, open, .wait(forDuration: 1.1), shut, open, shut, open])))
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("Not used") }
+
+    /// The see-through cart waiting at the station while he builds.
+    var ghost: Bool {
+        get { fader.shouldEnableEffects }
+        set {
+            fader.shouldEnableEffects = newValue
+            fader.alpha = newValue ? 0.6 : 1
+        }
+    }
+
+    func look(x: CGFloat, y: CGFloat) {
+        for (pupil, eye) in zip(pupils, eyes) {
+            let room = (eye.children[0].frame.width - pupil.size.width) / 2 * 0.62
+            pupil.position = CGPoint(x: x * room, y: y * room)
+        }
+    }
+
+    func face(_ mouth: CartArt.Mouth) {
+        for (kind, node) in mouths { node.isHidden = kind != mouth }
+    }
+
+    /// Leans with the climb while in the air. `climb` is -1...1.
+    func lean(_ climb: CGFloat) {
+        guard !spinning else { return }
+        turner.zRotation += (climb * 0.38 - turner.zRotation) * 0.25
+    }
+
+    func spin(_ duration: TimeInterval) {
+        turner.removeAllActions()
+        turner.zRotation = 0
+        spinning = true
+        let turn = SKAction.rotate(byAngle: -2 * .pi, duration: duration)
+        turn.timingMode = .easeOut
+        turner.run(.sequence([turn, .run { [weak self] in self?.spinning = false; self?.turner.zRotation = 0 }]))
+    }
+
+    func land() {
+        turner.removeAllActions()
+        spinning = false
+        turner.zRotation = 0
+        squash(x: 1.16, y: 0.82)
+    }
+
+    func stretch() { squash(x: 0.86, y: 1.16) }
+
+    private func squash(x: CGFloat, y: CGFloat) {
+        squasher.removeAllActions()
+        squasher.xScale = x
+        squasher.yScale = y
+        squasher.run(.scaleX(to: 1, y: 1, duration: 0.16))
+    }
+
+    func turnOver(_ upsideDown: Bool, animated: Bool) {
+        let scale: CGFloat = upsideDown ? -1 : 1
+        removeAction(forKey: "turnOver")
+        if animated { run(.scaleY(to: scale, duration: 0.22), withKey: "turnOver") } else { yScale = scale }
+    }
+
+    func reset() {
+        turner.removeAllActions()
+        squasher.removeAllActions()
+        spinning = false
+        turner.zRotation = 0
+        squasher.setScale(1)
+        face(.smile)
+        look(x: 1, y: 0)
+    }
+}
