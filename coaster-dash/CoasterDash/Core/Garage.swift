@@ -17,6 +17,25 @@ struct Garage: Codable, Equatable {
     /// The carts he has painted. Optional so that files from before there were any still load.
     private var paintings: [String: Painting]?
 
+    /// What he has called his own tracks and carts. Kept apart from the tracks, so a new name changes nothing else.
+    private var names: [String: String]?
+
+    // MARK: Names
+
+    static let longestName = 16
+
+    func name(_ key: String) -> String? { names?[key] }
+
+    /// An empty name goes back to the one it came with.
+    mutating func name(_ key: String, _ new: String) {
+        let tidy = String(new.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(Self.longestName))
+        var all = names ?? [:]
+        all[key] = tidy.isEmpty ? nil : tidy
+        names = all
+    }
+
+    func name(of slot: Slot) -> String { name(slot.rawValue) ?? slot.name }
+
     // MARK: Painting
 
     func painting(_ cart: String) -> Painting { paintings?[cart] ?? Painting() }

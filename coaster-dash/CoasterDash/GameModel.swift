@@ -4,6 +4,20 @@ import SwiftUI
 @MainActor
 final class GameModel: ObservableObject {
     enum Mode { case build, ride }
+    /// Which screen he is on. `game` is the track, building or riding.
+    enum Place { case home, tracks, game, garage, studio }
+    struct Naming: Equatable {
+        let key: String, standard: String, now: String
+    }
+    /// One track in the picker.
+    struct Card: Identifiable {
+        let slot: Slot
+        let theme: ThemeID
+        let used: Bool
+        let best: Double?
+        var picture: CGImage?
+        var id: Slot { slot }
+    }
     enum Tool: Equatable { case tile(Tile), decoration(Int) }
     enum Palette: String, CaseIterable { case track = "Track", stunts = "Stunts", blocks = "Blocks", decorations = "Things", surprises = "Surprises" }
     struct Result: Equatable {
@@ -15,6 +29,22 @@ final class GameModel: ObservableObject {
         let best: Double?
     }
 
+    @Published private(set) var place = Place.home
+    /// Spikes are sweeping across to the next screen.
+    @Published private(set) var wiping = false
+    /// What he is picking a track for.
+    @Published private(set) var errand = Mode.ride
+    @Published private(set) var cards: [Card] = []
+    @Published private(set) var paused = false
+    @Published private(set) var countdown: Int?
+    @Published private(set) var inSettings = false
+    @Published private(set) var inGuide = false
+    /// What he is typing a new name for.
+    @Published private(set) var naming: Naming?
+    /// He came to ride, not to try out something he is building.
+    @Published private(set) var rodeFromTracks = false
+    /// The start screen has made its entrance.
+    var opened = false
     @Published private(set) var mode = Mode.build
     @Published private(set) var tool = Tool.tile(.block)
     @Published var palette = Palette.track
@@ -28,30 +58,26 @@ final class GameModel: ObservableObject {
     @Published private(set) var starsCollected = 0
     @Published private(set) var starTotal = 0
     @Published private(set) var result: Result?
-    @Published var choosingTrack = false
     @Published private(set) var garage: Garage
-    @Published private(set) var inGarage = false
-    /// Making his own sounds, and which one he is looking at.
-    @Published private(set) var inStudio = false
+    /// The sound he is looking at in the studio.
     @Published private(set) var studioSound = Sound.crash
     /// The cart he is painting, if he is.
     @Published private(set) var paintingCart: String?
     /// Something he hasn't bought yet, tried on in the garage.
     @Published private(set) var tryingOn: (any GarageItem)?
     @Published private(set) var saveFailed = false
-    @Published var muted: Bool {
+    /// 0 to 1.
+    @Published var effectsVolume: Double {
         didSet {
-            sound.muted = muted
-            settings.set(muted, forKey: "muted")
-            playMusic()
+            sound.volume = effectsVolume
+            settings.set(effectsVolume, forKey: "effectsVolume")
         }
     }
-
-    /// Turns off just the music. `muted` turns off everything.
-    @Published var musicOff: Bool {
+    @Published var musicVolume: Double {
         didSet {
-            settings.set(musicOff, forKey: "musicOff")
-            playMusic()
+            sound.music.volume = musicVolume
+            settings.set(musicVolume, forKey: "musicVolume")
+            if (musicVolume == 0) != (oldValue == 0) { playMusic() }
         }
     }
 
@@ -63,6 +89,7 @@ final class GameModel: ObservableObject {
     let sound = SoundEngine()
     let voice: VoiceRecorder
     let scene = GameScene(size: CGSize(width: 1194, height: 834))
+    let titleScene = TitleScene(size: CGSize(width: 1194, height: 834))
     private let store: LevelStore
     private let settings: UserDefaults
     private var unsaved = false
@@ -80,24 +107,221 @@ final class GameModel: ObservableObject {
         garage = store.loadGarage()
         themeID = level.theme
         starTotal = level.starCount
-        muted = settings.bool(forKey: "muted")
-        musicOff = settings.bool(forKey: "musicOff")
+        // Before there were volumes there were two off switches, called this.
+        let muted = settings.bool(forKey: "muted"), musicOff = settings.bool(forKey: "musicOff")
+        effectsVolume = settings.object(forKey: "effectsVolume") as? Double ?? (muted ? 0 : 1)
+        musicVolume = settings.object(forKey: "musicVolume") as? Double ?? (muted || musicOff ? 0 : 1)
         racing = !settings.bool(forKey: "noGhost")
-        sound.muted = muted
+        sound.volume = effectsVolume
+        sound.music.volume = musicVolume
         scene.model = self
         scene.show(level, resetCamera: true)
         scene.wear(Outfit(garage))
+        titleScene.show(theme, Outfit(garage))
+        inGuide = !settings.bool(forKey: "seenGuide") && !store.hasBeenPlayed
     }
 
     var theme: Theme { .of(themeID) }
 
     /// Starts the tune for this track's look, or stops it. Not in the studio, where it would be in the way.
-    func playMusic() { sound.music.play(muted || musicOff || inStudio ? nil : themeID) }
+    func playMusic() { sound.music.play(musicVolume == 0 || place == .studio ? nil : themeID) }
 
-    // MARK: Buttons
+    // MARK: Going places
 
-    func play() {
+    /// Sweeps to another screen. `change` happens while everything is covered.
+    private func go(_ next: Place, _ change: @escaping () -> Void = {}) {
+        guard !wiping else { return }
+        sound.play(.tap)
+        wiping = true
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64((SpikeWipe.time + 0.03) * 1_000_000_000))
+            change()
+            place = next
+            playMusic()
+            // A moment for the new screen to be drawn before it is uncovered.
+            try? await Task.sleep(nanoseconds: 90_000_000)
+            wiping = false
+        }
+    }
+
+    func goHome() {
+        go(.home) { [self] in
+            stopRiding()
+            tryingOn = nil
+            titleScene.show(theme, Outfit(garage))
+        }
+    }
+
+    func openTracks(_ errand: Mode) {
+        go(.tracks) { [self] in
+            stopRiding()
+            self.errand = errand
+            dealCards()
+        }
+    }
+
+    /// Rides or builds on the track he picked.
+    func start(_ slot: Slot) {
+        go(.game) { [self] in
+            choose(slot)
+            if errand == .ride { ride(fromTracks: true) }
+        }
+    }
+
+    /// The built-in track after this one.
+    var next: Slot? {
+        guard let index = Slot.builtIn.firstIndex(of: slot), index + 1 < Slot.builtIn.count else { return nil }
+        return Slot.builtIn[index + 1]
+    }
+
+    func rideNext() {
+        guard let next else { return }
+        go(.game) { [self] in
+            stopRiding()
+            choose(next)
+            ride(fromTracks: true)
+        }
+    }
+
+    private var pictures: [Slot: (level: Level, image: CGImage)] = [:]
+    private var dealing: Task<Void, Never>?
+
+    /// Reads every track and draws its picture, away from the main thread. Pictures of tracks that haven't changed are kept.
+    private func dealCards() {
+        save()
+        dealing?.cancel()
+        let store = store, known = pictures, named = Set(Slot.mine.filter { garage.name($0.rawValue) != nil })
+        dealing = Task {
+            let levels = await Task.detached(priority: .userInitiated) {
+                Slot.allCases.map { slot -> (level: Level, card: Card) in
+                    let level = store.load(slot)
+                    let best = store.loadGhost(slot).flatMap { $0.track == level.fingerprint ? $0.seconds : nil }
+                    let kept = known[slot].flatMap { $0.level == level ? $0.image : nil }
+                    return (level, Card(slot: slot, theme: level.theme, used: level != slot.original || named.contains(slot), best: best, picture: kept))
+                }
+            }.value
+            guard !Task.isCancelled else { return }
+            cards = levels.map(\.card)
+            var hills: TrackPicture.Hills = [:]
+            for (index, one) in levels.enumerated() where one.card.picture == nil && (one.card.used || one.card.slot.isStarter || one.card.slot == slot) {
+                let (image, drawn) = await Task.detached(priority: .userInitiated) { [hills] () -> (CGImage, TrackPicture.Hills) in
+                    var hills = hills
+                    return (TrackPicture.draw(one.level, hills: &hills), hills)
+                }.value
+                guard !Task.isCancelled else { return }
+                hills = drawn
+                pictures[one.card.slot] = (one.level, image)
+                cards[index].picture = image
+            }
+        }
+    }
+
+    /// He pressed the home button, or something else came up over the app.
+    func leaveApp() {
+        scene.endStroke()
+        save()
+        if voice.state == .recording { voice.cancel() }
+        _ = hold()
+        sound.stopRepeating()
+        sound.music.stop()
+    }
+
+    func openSettings() {
+        sound.play(.tap)
+        inSettings = true
+    }
+
+    func closeSettings() {
+        sound.play(.tap)
+        inSettings = false
+    }
+
+    /// Only while he is building on it, so it is clear which track it means.
+    var canStartAgain: Bool { place == .game && mode == .build && level != slot.original }
+
+    var trackName: String { garage.name(of: slot) }
+
+    func rename(_ slot: Slot) {
+        guard !slot.isStarter else { return }
+        sound.play(.tap)
+        naming = Naming(key: slot.rawValue, standard: slot.name, now: garage.name(slot.rawValue) ?? "")
+    }
+
+    func renameCart() {
+        let cart = outfit.cart
+        guard cart.isPainted else { return }
+        sound.play(.tap)
+        naming = Naming(key: cart.id, standard: Painting.standardName(cart.id), now: garage.name(cart.id) ?? "")
+    }
+
+    func finishNaming(_ new: String) {
+        guard let naming else { return }
+        sound.play(.tap)
+        self.naming = nil
+        garage.name(naming.key, new)
+        garageUnsaved = true
+        save()
+    }
+
+    func openGuide() {
+        sound.play(.tap)
+        inSettings = false
+        inGuide = true
+    }
+
+    func closeGuide() {
+        sound.play(.tap)
+        settings.set(true, forKey: "seenGuide")
+        inGuide = false
+    }
+
+    // MARK: Riding
+
+    func pause() {
+        // Once he is over the line there is nothing to wait for.
+        guard hold() else { return }
+        sound.play(.tap)
+    }
+
+    private func hold() -> Bool {
+        guard mode == .ride, !paused, result == nil, scene.canPause else { return false }
+        counting?.cancel()
+        countdown = nil
+        paused = true
+        scene.held = true
+        sound.stopRepeating()
+        return true
+    }
+
+    private var counting: Task<Void, Never>?
+
+    func resume() {
+        guard paused, !inSettings else { return }
+        paused = false
+        counting = Task {
+            for count in [3, 2, 1] {
+                countdown = count
+                sound.play(.tap)
+                try? await Task.sleep(nanoseconds: 550_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            countdown = nil
+            scene.held = false
+        }
+    }
+
+    private func forgetPause() {
+        counting?.cancel()
+        countdown = nil
+        paused = false
+    }
+
+    func play() { ride(fromTracks: false) }
+
+    private func ride(fromTracks: Bool) {
         guard mode == .build else { return }
+        rodeFromTracks = fromTracks
+        forgetPause()
         scene.endStroke()
         save()
         result = nil
@@ -112,20 +336,29 @@ final class GameModel: ObservableObject {
 
     func edit() {
         guard mode == .ride else { return }
+        sound.play(.tap)
+        stopRiding()
+    }
+
+    private func stopRiding() {
+        guard mode == .ride else { return }
         save()
+        forgetPause()
         result = nil
         mode = .build
-        sound.play(.tap)
         scene.startBuilding()
     }
 
     func replay() {
+        forgetPause()
         result = nil
         starsCollected = 0
         newStars = 0
         sound.play(.tap)
         scene.startRide()
     }
+
+    // MARK: Building
 
     func toggleGhost() {
         racing.toggle()
@@ -194,7 +427,6 @@ final class GameModel: ObservableObject {
     }
 
     func choose(_ newSlot: Slot) {
-        choosingTrack = false
         guard newSlot != slot else { return }
         save()
         slot = newSlot
@@ -211,9 +443,6 @@ final class GameModel: ObservableObject {
         save()
         sound.play(.erase)
     }
-
-    /// For the little pictures in the track picker.
-    func preview(_ slot: Slot) -> Level { slot == self.slot ? level : store.load(slot) }
 
     private func load(_ newLevel: Level, resetCamera: Bool) {
         level = newLevel
@@ -233,16 +462,10 @@ final class GameModel: ObservableObject {
     }
 
     func openGarage() {
-        edit()
-        sound.play(.tap)
-        inGarage = true
+        go(.garage) { [self] in stopRiding() }
     }
 
-    func openStudio() {
-        sound.play(.tap)
-        inStudio = true
-        playMusic()
-    }
+    func openStudio() { go(.studio) }
 
     /// Looks at a sound in the studio, and plays it.
     func pick(_ sound: Sound) {
@@ -254,9 +477,7 @@ final class GameModel: ObservableObject {
 
     func closeStudio() {
         voice.cancel()
-        sound.play(.tap)
-        inStudio = false
-        playMusic()
+        goHome()
     }
 
     func startPainting() {
@@ -278,9 +499,9 @@ final class GameModel: ObservableObject {
     }
 
     func closeGarage() {
-        inGarage = false
         tryingOn = nil
         save()
+        goHome()
     }
 
     /// Puts on something he has, or tries on something he hasn't.

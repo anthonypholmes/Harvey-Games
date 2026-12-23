@@ -101,6 +101,11 @@ final class GameScene: SKScene {
 
     private var riding: Bool { ride != nil }
 
+    var canPause: Bool { ride.map { $0.phase != .finished } ?? false }
+
+    /// Paused: everything stays exactly where it is.
+    var held = false { didSet { isPaused = held } }
+
     override init(size: CGSize) {
         super.init(size: size)
         scaleMode = .resizeFill
@@ -379,6 +384,7 @@ final class GameScene: SKScene {
     // MARK: Switching between building and riding
 
     func startRide() {
+        held = false
         level = model.level
         let ride = Ride(level: level)
         self.ride = ride
@@ -439,6 +445,7 @@ final class GameScene: SKScene {
     private var ballPicture: SKTexture { picture("ball") { Drawing.square(384, SurpriseArt.discoBall) } }
 
     func startBuilding() {
+        held = false
         let place = ride.map { CGPoint(x: $0.x, y: $0.y) }
         ride = nil
         racer = nil
@@ -491,7 +498,7 @@ final class GameScene: SKScene {
     // MARK: Layout
 
     // Room for the buttons above and below the track while building.
-    private static let aboveTrack: CGFloat = 84, belowTrack: CGFloat = 188
+    private static let aboveTrack: CGFloat = 84, belowTrack = BuildBar.height
     private static let viewRows: CGFloat = 12
 
     private var buildRows: CGFloat { zoomedOut ? CGFloat(Level.rows) : Self.viewRows }
@@ -520,6 +527,11 @@ final class GameScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         let dt = clock.step(to: currentTime)
+        if held {
+            // The system unpauses scenes by itself when he comes back to the app.
+            if !isPaused { isPaused = true }
+            return
+        }
 
         if riding { moveRide(dt) } else if scrolling != .zero {
             let speed = CGFloat(dt) * (zoomedOut ? 30 : 16)
@@ -972,7 +984,7 @@ final class GameScene: SKScene {
 
     // MARK: Touches
 
-    func tapToJump() { ride?.press() }
+    func tapToJump() { if !held { ride?.press() } }
 
     override func touchesBegan(_ began: Set<UITouch>, with event: UIEvent?) {
         if riding { return tapToJump() }

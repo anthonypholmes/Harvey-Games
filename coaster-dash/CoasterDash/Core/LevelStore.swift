@@ -50,6 +50,9 @@ struct LevelStore {
         self.folder = folder
     }
 
+    /// Has anything ever been saved here?
+    var hasBeenPlayed: Bool { FileManager.default.fileExists(atPath: folder.path) }
+
     func load(_ slot: Slot) -> Level { read(slot.rawValue) ?? slot.original }
 
     func save(_ level: Level, to slot: Slot) throws { try write(level, slot.rawValue) }

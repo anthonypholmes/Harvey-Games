@@ -85,6 +85,8 @@ final class VoiceRecorder: ObservableObject {
         state = .ready
     }
 
+    func removeAll() { recorded.forEach(remove) }
+
     func remove(_ sound: Sound) {
         do {
             try FileManager.default.removeItem(at: file(sound))

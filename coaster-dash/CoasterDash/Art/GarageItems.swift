@@ -36,7 +36,7 @@ enum GarageKind: String, CaseIterable {
     /// Everything on the shelf, with the carts he paints himself first.
     func shelf(_ garage: Garage) -> [any GarageItem] {
         guard self == .cart else { return items }
-        return Painting.carts.enumerated().map { Cart(id: $1, name: "My Cart \($0 + 1)", painting: garage.painting($1)) } + Cart.all
+        return Painting.carts.enumerated().map { Cart(id: $1, name: garage.name($1) ?? Painting.standardName($1), painting: garage.painting($1)) } + Cart.all
     }
 
     /// Everything that comes with the app.

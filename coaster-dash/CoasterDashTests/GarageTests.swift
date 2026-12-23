@@ -94,7 +94,7 @@ final class GarageTests: XCTestCase {
         XCTAssertEqual(store.loadGhost(model.slot), Ghost(ride))
         XCTAssertEqual(store.loadGarage().stars, 16)
 
-        model.openGarage()
+        model.edit()
         XCTAssertEqual(model.mode, .build)
         let crown = Hat.all.first { $0.id == "crown" }!, party = Hat.all.first { $0.id == "party" }!
         model.pick(crown)

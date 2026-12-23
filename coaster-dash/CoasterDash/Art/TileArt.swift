@@ -111,12 +111,12 @@ enum TileArt {
     /// A tall glowing doorway. Each pair has its own shape as well as its own colour.
     private static func warp(_ c: CGContext, _ tile: Tile) {
         let color = CGColor.hex(warpColor(tile)), middle: CGFloat = 1
-        c.outlined(color, .oval(0.5, middle, 0.46, 0.94), width: 0.06)
-        c.fill(.hex(0xFFFFFF, 0.75), .oval(0.5, middle, 0.37, 0.82))
-        c.fill(.hex(0x15102B), .oval(0.5, middle, 0.32, 0.76))
+        c.outlined(color, .oval(0.5, middle, 0.43, 0.93), width: 0.06)
+        c.fill(.hex(0xFFFFFF, 0.75), .oval(0.5, middle, 0.35, 0.82))
+        c.fill(.hex(0x15102B), .oval(0.5, middle, 0.3, 0.76))
         // Rings going away into the distance.
         for (size, faint) in [(0.8, 0.45), (0.56, 0.65), (0.34, 0.9)] as [(CGFloat, CGFloat)] {
-            c.stroke(.hex(warpColor(tile), faint), 0.05, .oval(0.5 + (1 - size) * 0.06, middle, 0.32 * size, 0.76 * size))
+            c.stroke(.hex(warpColor(tile), faint), 0.05, .oval(0.5 + (1 - size) * 0.06, middle, 0.3 * size, 0.76 * size))
         }
         let badge: CGPath
         switch tile {

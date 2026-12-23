@@ -12,16 +12,14 @@ struct StudioView: View {
     private var busy: Bool { voice.state == .recording || voice.state == .asking }
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { if !busy { model.closeStudio() } }
-            HStack(alignment: .top, spacing: 26) {
-                shelf
-                desk
+        Page(title: "Sound studio", back: model.closeStudio) {
+            Label("Stays on this iPad", systemImage: "lock.fill").font(.chunky(17)).foregroundStyle(Color.ink)
+        } content: {
+            HStack(alignment: .top, spacing: 22) {
+                shelf.frame(maxWidth: .infinity).board(padding: 12)
+                desk.frame(maxHeight: .infinity).board(padding: 20)
             }
-            .frame(maxHeight: 640)
-            .padding(26)
-            .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color.panel))
-            .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(Color.ink, lineWidth: 5))
+            .padding(.bottom, 9)
         }
         .onChange(of: voice.state) { state in
             guard state == .recording else { barFull = true; return }
@@ -38,34 +36,34 @@ struct StudioView: View {
 
     private var shelf: some View {
         ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(116), spacing: 12), count: 4), spacing: 14) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 16) {
                 ForEach(Sound.allCases) { sound in
                     Button { model.pick(sound) } label: {
                         VStack(spacing: 4) {
                             SoundPicture(sound: sound, side: 60)
                             Text(sound.name).font(.chunky(16)).lineLimit(1).minimumScaleFactor(0.6)
                         }
-                        .padding(.horizontal, 4).frame(width: 112, height: 104)
+                        .padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 106)
                         .overlay(alignment: .topTrailing) {
                             if voice.recorded.contains(sound) {
                                 Image(systemName: "mic.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                                    .padding(6).background(Circle().fill(Color.record)).padding(5)
+                                    .padding(6).background(Circle().fill(Color.spike)).padding(5)
                             }
                         }
                     }
-                    .buttonStyle(ChunkyStyle(color: sound == chosen ? .yellow : .white))
+                    .buttonStyle(ChunkyStyle(color: sound == chosen ? .sun : .white))
                     .accessibilityLabel(voice.recorded.contains(sound) ? "\(sound.name), your recording" : sound.name)
                     .accessibilityAddTraits(sound == chosen ? .isSelected : [])
                 }
             }
             .padding(4).padding(.bottom, 8)
         }
-        .frame(width: 508)
         .disabled(busy)
     }
 
     private var desk: some View {
         VStack(spacing: 16) {
+            Spacer(minLength: 0)
             SoundPicture(sound: chosen, side: 96)
             Text(chosen.name).font(.chunky(34)).foregroundStyle(Color.ink)
             Text(message).font(.chunky(19)).foregroundStyle(Color.ink).multilineTextAlignment(.center)
@@ -74,21 +72,20 @@ struct StudioView: View {
                 Image(systemName: voice.state == .recording ? "stop.fill" : "mic.fill")
                     .font(.system(size: 60, weight: .bold)).frame(width: 180, height: 124)
             }
-            .buttonStyle(ChunkyStyle(color: .record, text: .white))
+            .buttonStyle(ChunkyStyle(color: .spike, text: .white))
             .disabled(voice.state == .asking)
             .accessibilityLabel(voice.state == .recording ? "Stop" : "Record your own")
             timeLeft
             HStack(spacing: 14) {
-                small("play.fill", "Listen", .yellow) { model.sound.hear(chosen) }
+                small("play.fill", "Listen", .sun) { model.sound.hear(chosen) }
                 if voice.state == .refused {
                     small("gearshape.fill", "Settings", .white) { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
                 } else if hasHis {
                     small("arrow.uturn.backward", "Back to the game's sound", .white) { confirmingRemove = true }
                 }
-                small("checkmark", "Done", .go, text: .white) { model.closeStudio() }
             }
             .disabled(busy)
-            Label("Stays on this iPad", systemImage: "lock.fill").font(.chunky(15)).foregroundStyle(Color.ink.opacity(0.7))
+            Spacer(minLength: 0)
         }
         .frame(width: 340)
     }
@@ -111,14 +108,10 @@ struct StudioView: View {
 
     private var timeLeft: some View {
         Capsule().fill(Color.ink.opacity(0.15)).frame(width: 300, height: 14)
-            .overlay(alignment: .leading) { Capsule().fill(Color.record).frame(width: barFull ? 300 : 0, height: 14) }
+            .overlay(alignment: .leading) { Capsule().fill(Color.spike).frame(width: barFull ? 300 : 0, height: 14) }
             .opacity(voice.state == .recording ? 1 : 0)
             .accessibilityHidden(true)
     }
-}
-
-private extension Color {
-    static let record = Color(cgColor: .hex(0xF23B3B))
 }
 
 /// What makes the sound, as a picture.
@@ -129,7 +122,7 @@ private struct SoundPicture: View {
     var body: some View {
         Group {
             if let tile {
-                Image(decorative: TileArt.icon(tile, Theme.of(.park).look), scale: 3).resizable().scaledToFit()
+                Image(decorative: Pictures.keep("sound \(sound)") { TileArt.icon(tile, Theme.of(.park).look) }, scale: 3).resizable().scaledToFit()
             } else {
                 Image(systemName: symbol).resizable().scaledToFit().padding(side * 0.12).foregroundStyle(Color(cgColor: .hex(0xFF7A1A)))
             }

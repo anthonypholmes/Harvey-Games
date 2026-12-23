@@ -22,7 +22,7 @@ struct PaintView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.5).ignoresSafeArea()
+            Color.ink.opacity(0.55).ignoresSafeArea()
             HStack(spacing: 26) {
                 paper
                 VStack(spacing: 20) {
@@ -50,10 +50,9 @@ struct PaintView: View {
                 }
                 .frame(width: 312, height: Self.height)
             }
-            .padding(26)
-            .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(.white))
-            .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(Color.ink, lineWidth: 5))
+            .board(padding: 24)
         }
+        .ignoresSafeArea()
         .onAppear(perform: redraw)
     }
 
@@ -101,7 +100,7 @@ struct PaintView: View {
             tool = one
             model.sound.play(.tap)
         } label: { picture().frame(width: 95, height: 68) }
-            .buttonStyle(ChunkyStyle(color: tool == one ? .yellow : .white))
+            .buttonStyle(ChunkyStyle(color: tool == one ? .sun : .white))
             .accessibilityLabel(label)
             .accessibilityAddTraits(tool == one ? .isSelected : [])
     }

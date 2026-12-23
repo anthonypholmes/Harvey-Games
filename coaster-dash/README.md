@@ -2,7 +2,7 @@
 
 It used to be called Coaster Dash. The folders, the Xcode project and the bundle ID keep the old name, because the bundle ID is how the iPad knows the tracks and stars already on it belong to this app.
 
-An iPad game: build a roller coaster out of big tiles, press PLAY, and tap to jump. It is a native Swift app (SwiftUI and SpriteKit), separate from the Meadow Clubhouse app. No ads, no accounts, no internet, and nothing leaves the iPad.
+An iPad game: build a roller coaster out of big tiles, press Play, and tap to jump. It is a native Swift app (SwiftUI and SpriteKit), separate from the Meadow Clubhouse app. No ads, no accounts, no internet, and nothing leaves the iPad.
 
 ## Run it
 
@@ -33,13 +33,15 @@ Each upload needs a higher build number: **CoasterDash target → General → Bu
 | `CoasterDash/Core` | The grid, the ride rules, the built-in tracks, his stars and saving. No drawing. |
 | `CoasterDash/Art` | Every picture and colour, drawn in code. |
 | `CoasterDash/Scene` | The moving game: track, cart, camera, painting, confetti. |
-| `CoasterDash/UI` | Buttons, toolbar, track picker, garage and the "You did it!" panel. |
+| `CoasterDash/UI` | Everything he taps: start screen, track picker, builder, garage, sound studio, settings, pause and finish. |
 | `CoasterDash/SoundEngine.swift` | Plays the sounds in `CoasterDash/Sounds`, made with ElevenLabs. |
 | `CoasterDash/VoiceRecorder.swift` | Recording his own version of any sound. |
 
 To change how it feels, edit the numbers at the top of `Core/Ride.swift` (speed, jump height, how forgiving taps are), then run the tests with ⌘U. They play every built-in track in every possible way and fail if one can't be finished, a star can't be reached, or a jump needs a tap that is too exact.
 
-`tools/make-icon.sh` redraws the app icon.
+`tools/make-icon.sh` redraws the app icon and the logo on the launch screen. The logo itself is in `Art/LogoArt.swift`.
+
+`ScreenTests` walks through every screen. Set `TEST_RUNNER_SHOTS` to a folder when running `xcodebuild` and it also saves a picture of each one on four sizes of iPad.
 
 ## Add blocks or decorations
 
@@ -53,10 +55,17 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 
 ## Rules worth knowing
 
+- **Getting around:** `GameModel.place` says which screen he is on, and every move between screens goes through `go`, which sweeps the spikes across. Play leads to a ride, Build to the builder, and a ride started from Play offers the next track at the end.
+- **One look:** use `Page` for a whole screen, `.board` for anything that opens on top, and `ChunkyStyle` (or `WordButton` and `IconButton`) for buttons. The colours are at the top of `UI/Buttons.swift`. Bigger iPads show everything bigger.
+- **Names:** the pencil lets him name his own tracks and painted carts, up to 16 letters. Names are kept in `garage.json`, apart from the tracks, so renaming never touches a track, its best time or his stars. Rubbing the name out brings back "My Track 1".
+- **Pause:** holds the ride exactly where it is, then counts down 3, 2, 1. Leaving the app during a ride pauses it.
+- **Settings:** music and effects volume. Clearing a track, putting one back and removing his recordings are behind a times-table question for a grown-up. Clearing is only offered while building on that track.
+- **How to play:** four pictures, shown once on a new iPad and never to someone who already has saved tracks. It can be opened again from settings.
 - **Surprises:** ten silly things that only change how the ride looks and sounds. On a ride they all look like the same mystery box (except the watermelon, which blows up), so nobody but the builder knows what is coming. Each goes off once a ride.
-- **Sound studio:** the microphone button shows every sound in the game as a picture. He can hear each one, record up to three seconds of his own, or go back to the original. Each recording is one file, such as `crash-voice.caf`, kept only on the iPad and left out of backups. The app asks for the microphone the first time he taps record, and without it the game's own sounds play.
+- **Sound studio:** the microphone button on the start screen shows every sound in the game as a picture. He can hear each one, record up to three seconds of his own, or go back to the original. Each recording is one file, such as `crash-voice.caf`, kept only on the iPad and left out of backups. The app asks for the microphone the first time he taps record, and without it the game's own sounds play.
+- **When the engine stops:** recording, calls and headphones all stop the sound engine. A player that was going then still says it is playing and ignores being told to play, so `SoundEngine.start` stops every player before starting again. `SoundTests` listens to what comes out, but only a real iPad shows what a real recording does.
 - **Adding a sound:** put the file (WAV, 44.1 kHz, mono) in `CoasterDash/Sounds`, and add a case to `Sound` in `SoundEngine.swift`. It shows up in the studio by itself. Never rename a case, because his recordings are saved under it.
-- **Music:** one tune for each look, listed in `Music.swift`. Each file has half a second of extra music at both ends so that it can go round without a gap, so a new one needs its exact length in frames there too. The note button turns off just the music, and the speaker button turns off everything.
+- **Music:** one tune for each look, listed in `Music.swift`. Each file has half a second of extra music at both ends so that it can go round without a gap, so a new one needs its exact length in frames there too.
 - **Portals:** he puts them down one at a time and they pair up by colour, up to six pairs. Going into one brings him out of its partner, still riding to the right. One without a partner is faded and does nothing. One that sends him backwards lets him past after three goes, so he can't go round for ever.
 - **Smooth movement:** the ride moves 240 times a second and the screen draws 60 or 120, so everything is drawn part of the way between two ticks. `SmoothTests` fails if movement gets uneven again. Running from Xcode uses the fast (Release) build, and tests use Debug.
 - **Stunts:** loops always carry him round and collect the stars on the way, wherever they are. Lifts only ever hold him up, so they can't crash him. Cannons fire by themselves. Tunnels are no longer in the toolbar, but tracks that already have them keep them.

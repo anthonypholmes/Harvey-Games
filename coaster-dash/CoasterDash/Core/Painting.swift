@@ -24,4 +24,6 @@ struct Painting: Codable, Equatable {
 
     /// The carts he can paint. The names are saved, so never change them.
     static let carts = ["mine1", "mine2", "mine3"]
+    /// What one is called until he names it.
+    static func standardName(_ cart: String) -> String { "My Cart \((carts.firstIndex(of: cart) ?? 0) + 1)" }
 }

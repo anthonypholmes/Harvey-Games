@@ -91,12 +91,22 @@ enum Sound: String, CaseIterable, Identifiable {
 final class SoundEngine {
     static let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
 
-    var muted = false { didSet { if muted { stopRepeating() } } }
+    /// 0 to 1. Squared, because that sounds more even than it looks.
+    var volume = 1.0 {
+        didSet {
+            effects.outputVolume = Float(volume * volume)
+            if muted { stopRepeating() }
+        }
+    }
+    private var muted: Bool { volume == 0 }
     /// His own recordings, played in place of the usual sounds.
     var his: [Sound: AVAudioPCMBuffer] = [:]
 
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
+    private let effects = AVAudioMixerNode()
     private var voices: [AVAudioPlayerNode] = []
+    /// For the sound studio, so he can hear his sounds even with the game's turned down.
+    private let studioVoice = AVAudioPlayerNode()
     private var nextVoice = 0
     private var buffers: [Sound: [AVAudioPCMBuffer]] = [:]
     private var lastPick: [Sound: Int] = [:]
@@ -104,15 +114,25 @@ final class SoundEngine {
     /// Players for the sounds that go on until they are told to stop.
     private var repeaters: [Sound: AVAudioPlayerNode] = [:]
     private var repeating: Set<Sound> = []
-    private(set) lazy var music = Music(engine) { [weak self] in self?.ready() ?? false }
+    /// The microphone is in use.
+    private var listening = false
+    private(set) lazy var music = Music(engine) { [weak self] in self?.start() ?? false }
 
     init() {
+        engine.attach(effects)
+        engine.connect(effects, to: engine.mainMixerNode, format: Self.format)
+        engine.attach(studioVoice)
+        engine.connect(studioVoice, to: engine.mainMixerNode, format: Self.format)
         for _ in 0..<12 { voices.append(addVoice()) }
         for sound in [Sound.lift, .stomp] { repeaters[sound] = addVoice() }
         for sound in Sound.allCases {
             buffers[sound] = sound.files.compactMap { name in
                 Bundle.main.url(forResource: name, withExtension: "wav").flatMap { try? Self.read($0) }
             }
+        }
+        // Headphones going in or out stops the engine. Effects start it again by themselves, but the music has to be told.
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            Task { @MainActor in if let self, self.music.isWanted { _ = self.ready() } }
         }
         // Ambient: obeys the iPad's silent setting and doesn't stop other music.
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
@@ -121,7 +141,7 @@ final class SoundEngine {
     private func addVoice() -> AVAudioPlayerNode {
         let voice = AVAudioPlayerNode()
         engine.attach(voice)
-        engine.connect(voice, to: engine.mainMixerNode, format: Self.format)
+        engine.connect(voice, to: effects, format: Self.format)
         return voice
     }
 
@@ -148,7 +168,11 @@ final class SoundEngine {
     }
 
     /// For the sound studio: plays even if the game's sound is off.
-    func hear(_ sound: Sound) { pick(sound).map(play) }
+    func hear(_ sound: Sound) {
+        guard let buffer = pick(sound), ready() else { return }
+        studioVoice.scheduleBuffer(buffer, at: nil, options: .interrupts)
+        studioVoice.play()
+    }
 
     /// His own if there is one. Otherwise one of the game's, but not the one that played last time.
     func pick(_ sound: Sound) -> AVAudioPCMBuffer? {
@@ -180,11 +204,15 @@ final class SoundEngine {
         stopRepeating()
         music.stop()
         engine.stop()
+        listening = true
         try AVAudioSession.sharedInstance().setCategory(.record)
         try AVAudioSession.sharedInstance().setActive(true)
     }
 
-    func stopListening() { try? AVAudioSession.sharedInstance().setCategory(.ambient) }
+    func stopListening() {
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        listening = false
+    }
 
     private func play(_ buffer: AVAudioPCMBuffer) {
         guard ready() else { return }
@@ -197,7 +225,17 @@ final class SoundEngine {
     /// The system stops the engine after calls, alarms and headphone changes, so check every time.
     private func ready() -> Bool {
         if engine.isRunning { return true }
+        guard start() else { return false }
+        music.comeBack()
+        return true
+    }
+
+    private func start() -> Bool {
+        if engine.isRunning { return true }
+        guard !listening else { return false }
         repeating = []
+        // A player that was going when the engine stopped still says it is playing, and then ignores being told to play.
+        for player in voices + Array(repeaters.values) + [studioVoice] { player.stop() }
         try? AVAudioSession.sharedInstance().setActive(true)
         try? engine.start()
         return engine.isRunning

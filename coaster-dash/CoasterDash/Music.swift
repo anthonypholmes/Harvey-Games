@@ -37,6 +37,9 @@ final class Music {
     /// Just the one that is playing: each is over 20 MB once it is unpacked.
     private var loaded: (theme: ThemeID, buffer: AVAudioPCMBuffer)?
     private var change: Task<Void, Never>?
+    /// 0 to 1, as he set it.
+    var volume = 1.0 { didSet { if change == nil { player.volume = loudness } } }
+    private var loudness: Float { Float(volume * volume) }
 
     init(_ engine: AVAudioEngine, ready: @escaping @MainActor () -> Bool) {
         self.engine = engine
@@ -60,6 +63,14 @@ final class Music {
         }
     }
 
+    var isWanted: Bool { wanted != nil }
+
+    /// The engine stopped by itself and is going again, so start the tune again too.
+    func comeBack() {
+        guard change == nil, let loaded, loaded.theme == wanted else { return }
+        goRound(loaded.buffer)
+    }
+
     /// Silence straight away, for the microphone or when he leaves the app.
     func stop() {
         change?.cancel()
@@ -78,14 +89,20 @@ final class Music {
             loaded = (theme, buffer)
         }
         guard let loaded, ready() else { return }
-        player.volume = 1
-        player.scheduleBuffer(loaded.buffer, at: nil, options: [.interrupts, .loops], completionHandler: nil)
+        goRound(loaded.buffer)
+    }
+
+    /// Not async, because there the same call would wait for the tune to end, and it never does.
+    private func goRound(_ tune: AVAudioPCMBuffer) {
+        player.stop()
+        player.volume = loudness
+        player.scheduleBuffer(tune, at: nil, options: [.interrupts, .loops])
         player.play()
     }
 
     private func fadeOut() async {
         for step in (0..<16).reversed() {
-            player.volume = min(player.volume, Float(step) / 16)
+            player.volume = min(player.volume, loudness * Float(step) / 16)
             try? await Task.sleep(nanoseconds: 30_000_000)
             if Task.isCancelled { return }
         }
