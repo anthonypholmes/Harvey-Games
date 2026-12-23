@@ -33,6 +33,13 @@ enum GarageKind: String, CaseIterable {
         }
     }
 
+    /// Everything on the shelf, with the carts he paints himself first.
+    func shelf(_ garage: Garage) -> [any GarageItem] {
+        guard self == .cart else { return items }
+        return Painting.carts.enumerated().map { Cart(id: $1, name: "My Cart \($0 + 1)", painting: garage.painting($1)) } + Cart.all
+    }
+
+    /// Everything that comes with the app.
     var items: [any GarageItem] {
         switch self {
         case .cart: return Cart.all
@@ -48,6 +55,20 @@ struct Cart: GarageItem {
     let id, name: String
     let price: Int
     let draw: (CGContext) -> Void
+}
+
+extension Cart {
+    init(id: String, name: String, painting: Painting) {
+        self.init(id: id, name: name, price: 0) { c in
+            CartArt.blank(c, painting.box)
+            // On a layer of its own, so rubbing out doesn't go through the cart.
+            c.beginTransparencyLayer(auxiliaryInfo: nil)
+            for stroke in painting.strokes { CartArt.draw(stroke, c) }
+            c.endTransparencyLayer()
+        }
+    }
+
+    var isPainted: Bool { Painting.carts.contains(id) }
 }
 
 struct Face: GarageItem {
@@ -97,7 +118,7 @@ struct Outfit {
     /// Anything the app doesn't know about falls back to the plain one.
     init(_ garage: Garage) {
         for kind in GarageKind.allCases {
-            if let id = garage.wearing[kind.rawValue], let item = kind.items.first(where: { $0.id == id }) { put(on: item) }
+            if let id = garage.wearing[kind.rawValue], let item = kind.shelf(garage).first(where: { $0.id == id }) { put(on: item) }
         }
     }
 

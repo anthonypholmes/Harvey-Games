@@ -14,6 +14,15 @@ struct Garage: Codable, Equatable {
     /// Stars already paid for on each built-in track, as "column,row".
     private(set) var found: [String: Set<String>] = [:]
 
+    /// The carts he has painted. Optional so that files from before there were any still load.
+    private var paintings: [String: Painting]?
+
+    // MARK: Painting
+
+    func painting(_ cart: String) -> Painting { paintings?[cart] ?? Painting() }
+
+    mutating func paint(_ cart: String, _ painting: Painting) { paintings = (paintings ?? [:]).merging([cart: painting]) { $1 } }
+
     // MARK: Earning
 
     /// Returns true if this star is new and has been added to his stars.

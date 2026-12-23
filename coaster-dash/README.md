@@ -46,6 +46,8 @@ Blocks are in `Art/Material.swift` and decorations are in `Art/Decoration.swift`
 
 Add one entry to the carts, faces, hats or trails list in `Art/GarageItems.swift`: an id, a name, a price in stars and how to draw it. It shows up in the garage by itself. Never change an id once he might own it.
 
+My Cart 1 to 3 are always free and he paints them himself. A painting is saved as a list of strokes in `garage.json` (`Core/Painting.swift`), and drawn by `CartArt`.
+
 ## Rules worth knowing
 
 - **Blocks and decorations:** only for looks. Every block rides the same, and the cart passes in front of decorations. All of them are free; stars only buy things in the garage.

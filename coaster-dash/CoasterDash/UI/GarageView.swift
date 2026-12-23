@@ -19,6 +19,7 @@ struct GarageView: View {
             .padding(26)
             .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color.panel))
             .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(Color.ink, lineWidth: 5))
+            if let cart = model.paintingCart { PaintView(model: model, painting: model.garage.painting(cart)) }
         }
     }
 
@@ -45,10 +46,19 @@ struct GarageView: View {
                 .buttonStyle(ChunkyStyle(color: short > 0 ? Color(white: 0.85) : .go, text: short > 0 ? .ink : .white))
                 .disabled(short > 0)
             } else {
-                Button { model.closeGarage() } label: {
-                    Label("Done", systemImage: "checkmark").font(.chunky(28)).frame(width: 280, height: 76)
+                HStack(spacing: 12) {
+                    let painted = model.outfit.cart.isPainted
+                    if painted {
+                        Button { model.startPainting() } label: {
+                            Label("Paint", systemImage: "paintbrush.fill").font(.chunky(24)).frame(width: 134, height: 76)
+                        }
+                        .buttonStyle(ChunkyStyle(color: .yellow))
+                    }
+                    Button { model.closeGarage() } label: {
+                        Label("Done", systemImage: "checkmark").font(.chunky(painted ? 24 : 28)).frame(width: painted ? 134 : 280, height: 76)
+                    }
+                    .buttonStyle(ChunkyStyle(color: .build, text: .white))
                 }
-                .buttonStyle(ChunkyStyle(color: .build, text: .white))
             }
         }
     }
@@ -76,7 +86,7 @@ struct GarageView: View {
     private var shelf: some View {
         ScrollView {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(130), spacing: 14), count: 4), spacing: 16) {
-                ForEach(kind.items, id: \.key) { card($0) }
+                ForEach(kind.shelf(model.garage), id: \.key) { card($0) }
             }
             .padding(4)
             .padding(.bottom, 6)

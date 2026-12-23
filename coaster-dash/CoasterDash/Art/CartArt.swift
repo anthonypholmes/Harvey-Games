@@ -77,6 +77,27 @@ enum CartArt {
         c.fill(.hex(shine), .box(0.15, 0.84, 0.7, 0.05, 0.025))
     }
 
+    /// A plain cart to paint on.
+    static func blank(_ c: CGContext, _ color: UInt32) {
+        wheels(c)
+        c.outlined(.hex(color), .box(0.06, 0.2, 0.88, 0.74, 0.16), line: ink, width: 0.045)
+    }
+
+    static func draw(_ stroke: Painting.Stroke, _ c: CGContext) {
+        guard stroke.points.count >= 2 else { return }
+        let path = CGMutablePath(), points = stride(from: 0, to: stroke.points.count - 1, by: 2).map { CGPoint(x: stroke.points[$0], y: stroke.points[$0 + 1]) }
+        path.move(to: points[0])
+        path.addLine(to: points[0]) // A single dab still leaves a dot.
+        // Curves through the middles, so quick scribbles come out smooth.
+        for (from, to) in zip(points, points.dropFirst()) {
+            path.addQuadCurve(to: CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2), control: from)
+        }
+        path.addLine(to: points.last!)
+        c.setBlendMode(stroke.color == nil ? .clear : .normal)
+        c.stroke(.hex(stroke.color ?? 0), stroke.width, path)
+        c.setBlendMode(.normal)
+    }
+
     static func rivets(_ c: CGContext, _ color: UInt32) {
         for x in [0.17, 0.5, 0.83] as [CGFloat] { c.fill(.hex(color), .oval(x, 0.255, 0.025, 0.025)) }
     }

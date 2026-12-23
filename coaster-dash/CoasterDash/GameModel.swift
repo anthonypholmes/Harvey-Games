@@ -28,6 +28,8 @@ final class GameModel: ObservableObject {
     @Published var choosingTrack = false
     @Published private(set) var garage: Garage
     @Published private(set) var inGarage = false
+    /// The cart he is painting, if he is.
+    @Published private(set) var paintingCart: String?
     /// Something he hasn't bought yet, tried on in the garage.
     @Published private(set) var tryingOn: (any GarageItem)?
     @Published private(set) var saveFailed = false
@@ -197,6 +199,24 @@ final class GameModel: ObservableObject {
         edit()
         sound.play(.tap)
         inGarage = true
+    }
+
+    func startPainting() {
+        sound.play(.tap)
+        paintingCart = outfit.cart.id
+    }
+
+    func paint(_ painting: Painting) {
+        guard let paintingCart else { return }
+        garage.paint(paintingCart, painting)
+        garageUnsaved = true
+        save()
+    }
+
+    func stopPainting() {
+        sound.play(.checkpoint)
+        paintingCart = nil
+        scene.wear(Outfit(garage))
     }
 
     func closeGarage() {

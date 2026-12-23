@@ -102,4 +102,30 @@ final class GarageTests: XCTestCase {
         XCTAssertEqual(store.loadGarage().stars, 8)
         XCTAssertEqual(Outfit(store.loadGarage()).hat.id, "party")
     }
+
+    func testAPaintedCartIsSavedAndWorn() throws {
+        let store = LevelStore(folder: folder)
+        var stroke = Painting.Stroke(color: 0xFF4D4D, width: 0.08)
+        stroke.add(0.2, 0.5)
+        stroke.add(0.2001, 0.5)
+        stroke.add(0.6, 0.7)
+        XCTAssertEqual(stroke.points, [0.2, 0.5, 0.6, 0.7], "Points on top of each other are skipped")
+        var garage = Garage()
+        garage.paint("mine2", Painting(box: 0x2F8CFF, strokes: [stroke]))
+        garage.wear("mine2", as: "cart")
+        try store.save(garage)
+        XCTAssertEqual(store.loadGarage().painting("mine2"), Painting(box: 0x2F8CFF, strokes: [stroke]))
+        XCTAssertEqual(store.loadGarage().painting("mine1"), Painting())
+        XCTAssertTrue(Outfit(store.loadGarage()).cart.isPainted)
+        XCTAssertTrue(garage.has(Outfit(garage).cart))
+    }
+
+    func testAGarageFromBeforePaintingStillLoads() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let old = #"{"stars":41,"owned":["hat/party"],"wearing":{"hat":"party"},"found":{"happyHills":["11,4"]}}"#
+        try Data(old.utf8).write(to: folder.appendingPathComponent("garage.json"))
+        let garage = LevelStore(folder: folder).loadGarage()
+        XCTAssertEqual(garage.stars, 41)
+        XCTAssertEqual(garage.foundCount(on: .happyHills), 1)
+    }
 }
