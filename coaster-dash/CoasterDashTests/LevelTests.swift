@@ -34,7 +34,7 @@ final class LevelTests: XCTestCase {
     }
 
     func testStarterTracksCanBePutBack() {
-        XCTAssertEqual(Slot.starterCoaster.original, StarterLevels.starterCoaster)
-        XCTAssertGreaterThan(StarterLevels.gravityTrick.starCount, 0)
+        XCTAssertEqual(Slot.builtIn.count, 6)
+        for slot in Slot.builtIn { XCTAssertGreaterThan(slot.original.starCount, 0, slot.name) }
     }
 }

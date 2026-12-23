@@ -5,9 +5,9 @@ struct TrackSolver {
     private(set) var canFinish = false
     /// Stars picked up on at least one ride that goes on to finish without crashing.
     private(set) var reachableStars: Set<Int> = []
-    /// For each stretch where a tap is needed: how long the stretch of good moments to tap is, in seconds.
-    private(set) var tightestJump = Double.infinity
-    private(set) var tightestJumpColumn = 0.0
+    /// How forgiving the kindest way through is. Every tap on it can come at any moment in a stretch at least
+    /// this many seconds long. Capped at one second.
+    private(set) var kindness = 0.0
 
     private struct Key: Hashable { let x, feet, climb, boost: Int; let upsideDown, grounded: Bool }
     private struct Node { var ride: Ride; var next: [Int]; var stars: Set<Int>; var wins: Bool; var tapped: Int? }
@@ -53,27 +53,26 @@ struct TrackSolver {
         canFinish = layers[0][0].wins
         for layer in layers { for node in layer where node.wins { reachableStars.formUnion(node.stars) } }
 
-        // Roll along the ground from each landing without tapping. If that ends in a crash, count how many
-        // of those moments were good ones to tap.
-        for depth in layers.indices {
-            for index in layers[depth].indices {
-                let node = layers[depth][index]
-                guard node.wins, node.ride.grounded, node.ride.phase == .rolling else { continue }
-                if depth > 0, layers[depth - 1].contains(where: { $0.ride.grounded && $0.next.first == index && $0.wins }) { continue }
-                var good = 0, column = 0.0, at = index, level = depth
-                while true {
-                    let here = layers[level][at]
-                    guard here.ride.grounded, here.ride.phase == .rolling else { break }
-                    if let tapped = here.tapped, layers[level + 1][tapped].wins { good += 1; column = here.ride.x }
-                    guard let roll = here.next.first, roll != here.tapped, layers[level + 1][roll].wins else {
-                        let window = Double(good) * Double(frame) * Ride.tick
-                        if window < tightestJump { tightestJump = window; tightestJumpColumn = column }
-                        break
-                    }
-                    at = roll
-                    level += 1
-                }
-            }
+        let longest = Int(1 / (Double(frame) * Ride.tick))
+        for needed in stride(from: longest, to: 0, by: -1) where Self.isKind(layers, needed) {
+            kindness = Double(needed * frame) * Ride.tick
+            break
         }
+    }
+
+    /// Is there a way through where each tap has at least `needed` good moments in a row?
+    private static func isKind(_ layers: [[Node]], _ needed: Int) -> Bool {
+        var laterGood: [Bool] = [], laterRun: [Int] = []
+        for layer in layers.reversed() {
+            var good = Array(repeating: false, count: layer.count), run = Array(repeating: 0, count: layer.count)
+            for (index, node) in layer.enumerated() {
+                if node.ride.phase == .finished { good[index] = true; continue }
+                let roll = node.next.first { $0 != node.tapped }
+                if let tapped = node.tapped, laterGood[tapped] { run[index] = 1 + (roll.map { laterRun[$0] } ?? 0) }
+                good[index] = run[index] >= needed || (roll.map { laterGood[$0] } ?? false)
+            }
+            (laterGood, laterRun) = (good, run)
+        }
+        return laterGood[0]
     }
 }

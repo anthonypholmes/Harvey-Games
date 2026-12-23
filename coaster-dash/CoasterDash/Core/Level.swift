@@ -62,7 +62,7 @@ struct Level: Equatable {
         return tile == .block || ((tile == .jumpPad || tile == .boost) && isSunk(column, row))
     }
 
-    /// Spikes, pads and flags hang from the ceiling when that is all there is to hold them.
+    /// Spikes, pads, ramps and flags hang from the ceiling when that is all there is to hold them.
     func hangs(_ column: Int, _ row: Int) -> Bool {
         isSolid(column, row + 1) && !isSolid(column, row - 1)
     }

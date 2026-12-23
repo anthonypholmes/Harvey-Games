@@ -30,6 +30,8 @@ struct Ride {
     static let edgeGrace = 0.11
     /// Clipping the corner of a block by less than this slides over it instead of crashing.
     static let cornerHelp = 0.34
+    /// How far the wheels can be from a ramp and still be rolling on it. More than one tick of travel.
+    static let rampReach = 0.1
     static let crashPause = 0.4
     static let startPause = 0.6
 
@@ -59,6 +61,8 @@ struct Ride {
     private(set) var climb = 0.0
     private(set) var upsideDown = false
     private(set) var grounded = true
+    /// 1 while rolling up a ramp, -1 while rolling down one.
+    private(set) var slope = 0
     private(set) var boost = 0.0
     private(set) var stars: Set<Int> = []
     private(set) var checkpoints: Set<Int> = []
@@ -129,6 +133,7 @@ struct Ride {
         if tap > 0 && (grounded || grace > 0) {
             climb = Self.jumpSpeed
             grounded = false
+            slope = 0
             tap = 0
             grace = 0
             events.append(.jump)
@@ -158,11 +163,64 @@ struct Ride {
         return first...max(first, Int((high - 0.001).rounded(.down)))
     }
 
+    /// The ramp in a square, if it is one the cart can ride with gravity the way it is now.
+    private func ramp(_ column: Int, _ local: Int) -> Tile? {
+        let row = row(local), tile = level[column, row]
+        return tile.isRamp && hanging[Level.index(column, row)] == upsideDown ? tile : nil
+    }
+
+    /// The back of a ramp, met the wrong way up, is just a block.
+    private func isBlock(_ column: Int, _ local: Int) -> Bool {
+        isSolid(column, local) || (level[column, row(local)].isRamp && ramp(column, local) == nil)
+    }
+
+    private var middle: Int { Int(x.rounded(.down)) }
+
+    /// Would this square stop the cart? The cart is a box but ramps are measured under its middle, so its
+    /// corners dip into the blocks a ramp leads on to or off. Those don't count.
+    private func isWall(_ column: Int, _ local: Int, feet: Double) -> Bool {
+        switch ramp(column, local) {
+        case .rampUp:
+            return feet < Double(local) - 0.001 && ramp(column - 1, local - 1) != .rampUp
+        case .rampDown:
+            return column > middle && ramp(column - 1, local) != .rampUp
+        default:
+            guard isBlock(column, local) else { return false }
+            return ramp(column - 1, local) != .rampUp && !(column < middle && ramp(column + 1, local) == .rampDown)
+        }
+    }
+
+    /// Does this square have a flat top that the wheels can rest on?
+    private func isFloor(_ column: Int, _ local: Int) -> Bool {
+        if ramp(column, local) == .rampDown { return column > middle }
+        return isBlock(column, local) && !(column < middle && ramp(column + 1, local) == .rampDown)
+    }
+
+    /// The height of the ramp under the middle of the cart, or of the block it has just rolled on to.
+    private func rampHeight(near feet: Double, reach: Double) -> (height: Double, slope: Int)? {
+        let across = x - Double(middle)
+        var best: (height: Double, slope: Int)?
+        for local in Int((feet - reach).rounded(.down)) - 1...Int((feet + reach).rounded(.down)) {
+            let found: (height: Double, slope: Int)
+            switch ramp(middle, local) {
+            case .rampUp: found = (Double(local) + across, 1)
+            case .rampDown: found = (Double(local + 1) - across, -1)
+            default:
+                guard isBlock(middle, local),
+                      ramp(middle - 1, local) == .rampUp || ramp(middle - 1, local + 1) == .rampDown,
+                      !isBlock(middle, local + 1), ramp(middle, local + 1) == nil else { continue }
+                found = (Double(local + 1), 0)
+            }
+            if abs(found.height - feet) <= reach, found.height > best?.height ?? -.infinity { best = found }
+        }
+        return best
+    }
+
     private var columnsUnderCart: ClosedRange<Int> { cells(x - Self.size / 2, x + Self.size / 2) }
 
     private func fits(atFeet feet: Double) -> Bool {
         for column in columnsUnderCart {
-            for local in cells(feet, feet + Self.size) where isSolid(column, local) { return false }
+            for local in cells(feet, feet + Self.size) where isWall(column, local, feet: feet) { return false }
         }
         return true
     }
@@ -171,8 +229,8 @@ struct Ride {
     private mutating func clearAhead() -> Bool {
         if fits(atFeet: feet) { return true }
         let front = columnsUnderCart.upperBound
-        for local in cells(feet, feet + Self.size) where isSolid(front, local) {
-            let top = Double(local + 1), bottom = Double(local)
+        for local in cells(feet, feet + Self.size) where isWall(front, local, feet: feet) {
+            let top = Double(ramp(front, local) == .rampUp ? local : local + 1), bottom = Double(local)
             if top - feet <= Self.cornerHelp, fits(atFeet: top) {
                 feet = top
                 climb = max(climb, 0)
@@ -190,13 +248,25 @@ struct Ride {
     private mutating func moveVertically(_ dt: Double, _ events: inout [RideEvent]) {
         climb = max(climb - Self.gravity * dt, -Self.fallLimit)
         let next = feet + climb * dt
+        let wasOn = slope
+        slope = 0
+        // On the ground, stay glued to a ramp. In the air, land when it comes up to meet the wheels.
+        if let ramp = rampHeight(near: feet, reach: grounded ? Self.rampReach : Self.rampReach * 2),
+           grounded ? climb <= 0 : ramp.height >= next {
+            if !grounded { events.append(.land) }
+            feet = ramp.height
+            slope = ramp.slope
+            climb = 0
+            grounded = true
+            return
+        }
         if climb <= 0 {
             let under = Int((next + 0.0001).rounded(.down))
             let top = Double(under + 1)
             // `next` has just gone below the top of a block that the wheels were above.
-            let landing = top - feet <= 0.0001 && columnsUnderCart.contains { isSolid($0, under) }
+            let landing = top - feet <= 0.0001 && columnsUnderCart.contains { isFloor($0, under) }
             // Exactly level with a surface: `under` is the open cell, so look at the one beneath it.
-            let resting = next - Double(under) <= 0.0002 && columnsUnderCart.contains { isSolid($0, under - 1) }
+            let resting = next - Double(under) <= 0.0002 && columnsUnderCart.contains { isFloor($0, under - 1) }
             if landing || resting {
                 feet = landing ? top : Double(under)
                 climb = 0
@@ -204,13 +274,17 @@ struct Ride {
                 grounded = true
                 return
             }
-            if grounded { grace = Self.edgeGrace }
+            if grounded {
+                grace = Self.edgeGrace
+                // Rolling off the top of a ramp throws the cart into the air.
+                if wasOn == 1 { climb = currentSpeed }
+            }
             grounded = false
-            feet = next
+            feet = max(next, feet + climb * dt)
         } else {
             grounded = false
             let head = Int((next + Self.size).rounded(.down))
-            if columnsUnderCart.contains(where: { isSolid($0, head) }) {
+            if columnsUnderCart.contains(where: { isWall($0, head, feet: feet) }) {
                 feet = Double(head) - Self.size
                 climb = 0
                 events.append(.bonk)
@@ -223,6 +297,7 @@ struct Ride {
     private mutating func launch(_ speed: Double) {
         climb = speed
         grounded = false
+        slope = 0
         grace = 0
         tap = 0
     }
@@ -239,7 +314,7 @@ struct Ride {
             for column in columnsUnderCart {
                 let row = row(local)
                 let tile = level[column, row]
-                if tile == .air || tile == .block { continue }
+                if tile == .air || tile == .block || tile.isRamp { continue }
                 let index = Level.index(column, row)
                 let below = Double(local + 1) <= feet + 0.001
                 let onFloorSide = hanging[index] == upsideDown
@@ -290,6 +365,7 @@ struct Ride {
         climb = -climb * 0.35
         upsideDown.toggle()
         grounded = false
+        slope = 0
         grace = 0
         events.append(.flip(upsideDown: upsideDown))
     }
@@ -337,6 +413,7 @@ struct Ride {
         checkpoints = spawn.checkpoints
         climb = 0
         grounded = true
+        slope = 0
         tap = 0
         grace = 0
         touchingPortal = false

@@ -10,30 +10,20 @@ enum TileArt {
         switch tile {
         case .block: return block(theme, top: true, bottom: false, pixels: pixels)
         case .air: return Drawing.square(pixels, eraser)
+        case .rampUp: return Drawing.square(pixels) { slope($0, theme, floor: 0) }
+        case .rampDown:
+            return Drawing.square(pixels) { c in
+                c.translateBy(x: 1, y: 0)
+                c.scaleBy(x: -1, y: 1)
+                slope(c, theme, floor: 0)
+            }
         default: return special(tile, pixels: pixels)
         }
     }
 
     static func block(_ theme: Theme, top: Bool, bottom: Bool, pixels: Int = 192) -> CGImage {
         Drawing.square(pixels) { c in
-            c.fill(theme.block, .box(0, 0, 1, 1))
-            switch theme.id {
-            case .park:
-                for (x, y, r) in [(0.2, 0.3, 0.06), (0.62, 0.52, 0.08), (0.82, 0.18, 0.05), (0.4, 0.1, 0.04)] as [(CGFloat, CGFloat, CGFloat)] {
-                    c.fill(theme.blockShade, .oval(x, y, r * 1.3, r))
-                }
-            case .space:
-                for (x, y, r) in [(0.28, 0.34, 0.13), (0.72, 0.6, 0.09), (0.76, 0.16, 0.07)] as [(CGFloat, CGFloat, CGFloat)] {
-                    c.fill(theme.blockShade, .oval(x, y, r, r * 0.8))
-                }
-            case .neon:
-                c.stroke(theme.blockShade.copy(alpha: 0.25)!, 0.09, .box(0.08, 0.08, 0.84, 0.84, 0.1))
-                c.stroke(theme.blockShade.copy(alpha: 0.9)!, 0.03, .box(0.08, 0.08, 0.84, 0.84, 0.1))
-            case .jungle:
-                c.stroke(theme.blockShade, 0.04, .shape([(0, 0.5), (1, 0.5)], closed: false))
-                c.stroke(theme.blockShade, 0.04, .shape([(0.35, 0.5), (0.35, 0)], closed: false))
-                c.stroke(theme.blockShade, 0.04, .shape([(0.7, 0.5), (0.7, 1)], closed: false))
-            }
+            pattern(c, theme)
             if top { edge(c, theme) }
             if bottom {
                 c.saveGState()
@@ -42,6 +32,59 @@ enum TileArt {
                 edge(c, theme)
                 c.restoreGState()
             }
+        }
+    }
+
+    /// How far a ramp's rail and topping reach below its own square.
+    static let rampDepth: CGFloat = 0.375
+
+    /// An up ramp, in a picture `1 + rampDepth` tall. The extra strip at the bottom joins it to the square
+    /// below; `joined` leaves it empty when there is nothing there.
+    static func ramp(_ theme: Theme, joined: Bool, pixels: Int = 192) -> CGImage {
+        Drawing.image(width: pixels, height: Int(CGFloat(pixels) * (1 + rampDepth))) { c in
+            c.scaleBy(x: CGFloat(pixels), y: CGFloat(pixels))
+            c.translateBy(x: 0, y: rampDepth)
+            slope(c, theme, floor: joined ? -rampDepth : 0)
+        }
+    }
+
+    private static func slope(_ c: CGContext, _ theme: Theme, floor: CGFloat) {
+        c.saveGState()
+        c.addPath(.shape([(0, floor), (1, floor), (1, 1), (0, 0)]))
+        c.clip()
+        c.saveGState()
+        c.clip(to: CGRect(x: 0, y: 0, width: 1, height: 1))
+        pattern(c, theme)
+        c.restoreGState()
+        // The same edge as a flat block, turned to lie along the slope.
+        c.rotate(by: .pi / 4)
+        c.scaleBy(x: 2.0.squareRoot(), y: 1)
+        c.translateBy(x: -1, y: -1)
+        for _ in 0..<3 {
+            edge(c, theme)
+            c.translateBy(x: 1, y: 0)
+        }
+        c.restoreGState()
+    }
+
+    private static func pattern(_ c: CGContext, _ theme: Theme) {
+        c.fill(theme.block, .box(0, 0, 1, 1))
+        switch theme.id {
+        case .park:
+            for (x, y, r) in [(0.2, 0.3, 0.06), (0.62, 0.52, 0.08), (0.82, 0.18, 0.05), (0.4, 0.1, 0.04)] as [(CGFloat, CGFloat, CGFloat)] {
+                c.fill(theme.blockShade, .oval(x, y, r * 1.3, r))
+            }
+        case .space:
+            for (x, y, r) in [(0.28, 0.34, 0.13), (0.72, 0.6, 0.09), (0.76, 0.16, 0.07)] as [(CGFloat, CGFloat, CGFloat)] {
+                c.fill(theme.blockShade, .oval(x, y, r, r * 0.8))
+            }
+        case .neon:
+            c.stroke(theme.blockShade.copy(alpha: 0.25)!, 0.09, .box(0.08, 0.08, 0.84, 0.84, 0.1))
+            c.stroke(theme.blockShade.copy(alpha: 0.9)!, 0.03, .box(0.08, 0.08, 0.84, 0.84, 0.1))
+        case .jungle:
+            c.stroke(theme.blockShade, 0.04, .shape([(0, 0.5), (1, 0.5)], closed: false))
+            c.stroke(theme.blockShade, 0.04, .shape([(0.35, 0.5), (0.35, 0)], closed: false))
+            c.stroke(theme.blockShade, 0.04, .shape([(0.7, 0.5), (0.7, 1)], closed: false))
         }
     }
 
@@ -67,7 +110,7 @@ enum TileArt {
             case .star: star(c)
             case .finish: finish(c)
             case .checkpoint: checkpoint(c, raised)
-            case .air, .block: break
+            case .air, .block, .rampUp, .rampDown: break
             }
         }
     }

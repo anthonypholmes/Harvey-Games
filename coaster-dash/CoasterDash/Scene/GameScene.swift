@@ -74,6 +74,7 @@ final class GameScene: SKScene {
                 textures["block\(top)\(under)"] = SKTexture(cgImage: TileArt.block(theme, top: top, bottom: under))
             }
         }
+        for joined in [false, true] { textures["ramp\(joined)"] = SKTexture(cgImage: TileArt.ramp(theme, joined: joined)) }
         grid.strokeColor = UIColor(cgColor: theme.grid)
         scenery.show(theme, size: size)
         tileNodes.values.forEach { $0.removeFromParent() }
@@ -143,9 +144,11 @@ final class GameScene: SKScene {
         node.removeAllChildren()
         node.zRotation = 0
         node.isHidden = false
-        node.zPosition = tile == .block ? 0 : 1
+        node.zPosition = tile == .block ? 0 : tile.isRamp ? 0.5 : 1
+        node.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        node.xScale = 1
         let size = CGSize(width: Self.unit, height: Self.unit)
-        let covered = { (row: Int) in self.level.isSolid(column, row) || self.level.isSunk(column, row) }
+        let covered = { (row: Int) in self.level.isSolid(column, row) || self.level.isSunk(column, row) || self.level[column, row].isRamp }
         let blockTexture = textures["block\(!covered(row + 1))\(row > 0 && !covered(row - 1))"]
         // A touch bigger than the square, so no gaps show between neighbours.
         let blockSize = CGSize(width: Self.unit + 0.6, height: Self.unit + 0.6)
@@ -154,6 +157,16 @@ final class GameScene: SKScene {
             node.texture = blockTexture
             node.size = blockSize
             node.yScale = 1
+            return
+        }
+        if tile.isRamp {
+            // The picture is taller than the square: the extra joins it to whatever it stands on.
+            let hangs = level.hangs(column, row), depth = TileArt.rampDepth
+            node.texture = textures["ramp\(covered(hangs ? row + 1 : row - 1))"]
+            node.size = CGSize(width: Self.unit + 0.6, height: (Self.unit + 0.6) * (1 + depth))
+            node.anchorPoint = CGPoint(x: 0.5, y: (depth + 0.5) / (1 + depth))
+            node.xScale = tile == .rampUp ? 1 : -1
+            node.yScale = hangs ? -1 : 1
             return
         }
         if level.isSunk(column, row) {
@@ -169,7 +182,6 @@ final class GameScene: SKScene {
         node.texture = textures["\(tile)"]
         node.size = size
         let hangs = [.spikes, .jumpPad, .slime, .checkpoint, .finish].contains(tile) && level.hangs(column, row)
-        node.xScale = 1
         node.yScale = hangs ? -1 : 1
         if tile == .star {
             node.run(.repeatForever(.sequence([.rotate(toAngle: 0.16, duration: 0.7), .rotate(toAngle: -0.16, duration: 0.7)])))
@@ -287,6 +299,7 @@ final class GameScene: SKScene {
         guard ride.phase == .rolling else { return }
         let climb = CGFloat(ride.climb / Ride.padSpeed)
         cart.lean(ride.grounded ? 0 : climb)
+        cart.tilt(ride.slope, dt: dt)
         cart.look(x: 1, y: ride.grounded ? 0 : max(-1, min(1, climb * 1.6)))
         cart.face(ride.grounded && ride.boost == 0 ? .smile : .wow)
         if ride.boost > 0 {
@@ -483,9 +496,9 @@ final class GameScene: SKScene {
             for line in (row - 1)...(row + 1) { refresh(near, line) }
         }
         guard let node = tileNodes[Level.index(column, row)] else { return }
-        let upright = node.yScale
-        node.xScale = 0.6
+        let across = node.xScale, upright = node.yScale
+        node.xScale = 0.6 * across
         node.yScale = 0.6 * upright
-        node.run(.scaleX(to: 1, y: upright, duration: 0.12))
+        node.run(.scaleX(to: across, y: upright, duration: 0.12))
     }
 }

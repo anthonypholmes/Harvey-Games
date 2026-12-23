@@ -87,7 +87,7 @@ struct Toolbar: View {
     @ObservedObject var model: GameModel
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
             ScrollArrow(symbol: "chevron.left", label: "Scroll left") { model.scene.scroll($0 ? -1 : 0) }
             ForEach(Tile.toolbar, id: \.self) { tile in
                 let chosen = model.tool == tile
@@ -154,23 +154,30 @@ struct TrackPicker: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { model.choosingTrack = false }
-            VStack(spacing: 16) {
-                Text("Pick a track").font(.chunky(34)).foregroundStyle(Color.ink)
-                ForEach(Slot.allCases) { slot in
-                    Button { model.choose(slot) } label: {
-                        HStack(spacing: 16) {
-                            Text(slot.name).font(.chunky(22)).frame(width: 190, alignment: .leading)
-                            TrackPreview(level: model.preview(slot))
-                        }
-                        .padding(12)
-                    }
-                    .buttonStyle(ChunkyStyle(color: slot == model.slot ? .yellow : .white))
-                    .accessibilityLabel(slot.name)
-                }
+            HStack(alignment: .top, spacing: 24) {
+                column("Pick a track", Slot.builtIn)
+                column("My tracks", Slot.mine)
             }
             .padding(28)
             .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color.panel))
             .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(Color.ink, lineWidth: 5))
+        }
+    }
+
+    private func column(_ title: String, _ slots: [Slot]) -> some View {
+        VStack(spacing: 14) {
+            Text(title).font(.chunky(30)).foregroundStyle(Color.ink)
+            ForEach(slots) { slot in
+                Button { model.choose(slot) } label: {
+                    HStack(spacing: 12) {
+                        Text(slot.name).font(.chunky(20)).lineLimit(1).frame(width: 172, alignment: .leading)
+                        TrackPreview(level: model.preview(slot))
+                    }
+                    .padding(10)
+                }
+                .buttonStyle(ChunkyStyle(color: slot == model.slot ? .yellow : .white))
+                .accessibilityLabel(slot.name)
+            }
         }
     }
 }
@@ -188,7 +195,7 @@ private struct TrackPreview: View {
                 context.fill(Path(square), with: .color(color(tile, theme)))
             }
         }
-        .frame(width: 420, height: 54)
+        .frame(width: 250, height: 48)
         .background(Color(cgColor: theme.skyTop))
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
@@ -196,7 +203,7 @@ private struct TrackPreview: View {
     private func color(_ tile: Tile, _ theme: Theme) -> Color {
         switch tile {
         case .air: return .clear
-        case .block: return Color(cgColor: theme.blockTop)
+        case .block, .rampUp, .rampDown: return Color(cgColor: theme.blockTop)
         case .spikes: return .red
         case .jumpPad: return .orange
         case .boost: return .blue

@@ -1,8 +1,10 @@
 /// Everything that can sit in one square of the grid.
-/// The numbers are what gets saved, so never renumber them. 2 is kept free for ramps.
+/// The numbers are what gets saved, so never renumber them.
 enum Tile: Int, CaseIterable {
     case air = 0
     case block = 1
+    /// Ramps climb away from, or drop towards, whatever they are attached to.
+    case rampUp = 2
     case spikes = 3
     case jumpPad = 4
     case boost = 5
@@ -11,14 +13,17 @@ enum Tile: Int, CaseIterable {
     case star = 8
     case finish = 9
     case checkpoint = 10
+    case rampDown = 11
 
     /// The toolbar, in order. The eraser is `air`.
-    static let toolbar: [Tile] = [.block, .spikes, .jumpPad, .boost, .slime, .portal, .star, .checkpoint, .finish, .air]
+    static let toolbar: [Tile] = [.block, .rampUp, .rampDown, .spikes, .jumpPad, .boost, .slime, .portal, .star, .checkpoint, .finish, .air]
 
     var name: String {
         switch self {
         case .air: return "Eraser"
         case .block: return "Block"
+        case .rampUp: return "Up"
+        case .rampDown: return "Down"
         case .spikes: return "Spikes"
         case .jumpPad: return "Jump"
         case .boost: return "Boost"
@@ -29,6 +34,8 @@ enum Tile: Int, CaseIterable {
         case .checkpoint: return "Save"
         }
     }
+
+    var isRamp: Bool { self == .rampUp || self == .rampDown }
 
     /// Tiles that still work when they are painted into the floor instead of on top of it.
     var canSink: Bool { self == .jumpPad || self == .boost || self == .slime }

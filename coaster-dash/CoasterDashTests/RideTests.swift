@@ -103,13 +103,82 @@ final class RideTests: XCTestCase {
         XCTAssertEqual(result.events, [.flip(upsideDown: true), .land])
     }
 
-    func testStarterCoasterCanBeFinishedWithEveryStar() { checkFair(StarterLevels.starterCoaster) }
-    func testGravityTrickCanBeFinishedWithEveryStar() { checkFair(StarterLevels.gravityTrick) }
+    /// A hill of ramps from column 20: up `height`, two flat, and down again.
+    private func hill(_ height: Int) -> Level {
+        var level = track((.finish, 50, 2))
+        for step in 0..<height {
+            for (column, ramp) in [(20 + step, Tile.rampUp), (21 + 2 * height - step, .rampDown)] {
+                for row in 2..<(2 + height) { level.paint(row < 2 + step ? .block : row == 2 + step ? ramp : .air, column, row) }
+            }
+        }
+        for column in (20 + height)...(21 + height) { for row in 2..<(2 + height) { level.paint(.block, column, row) } }
+        return level
+    }
+
+    func testCartRollsOverHillsWithoutLeavingTheRail() {
+        for height in 1...6 {
+            var top = 0.0
+            let result = ride(hill(height)) { ride, events in top = max(top, ride.feet); return !events.isEmpty }
+            XCTAssertEqual(result.events, [.finish], "height \(height)")
+            XCTAssertEqual(top, Double(2 + height), accuracy: 0.05)
+            XCTAssertEqual(result.ride.feet, 2, accuracy: 0.001)
+        }
+    }
+
+    func testFastCartStaysOnHillsToo() {
+        for column in 14...18 {
+            var level = hill(4)
+            level.paint(.boost, column, 2)
+            XCTAssertEqual(ride(level).events, [.boost, .finish], "boost at \(column)")
+        }
+    }
+
+    func testPointedHillAndValley() {
+        let level = track((.rampUp, 20, 2), (.rampDown, 21, 2), (.rampUp, 22, 2), (.rampDown, 23, 2), (.finish, 30, 2))
+        XCTAssertEqual(ride(level).events, [.finish])
+    }
+
+    func testRampsPaintedWithNothingUnderneathStillWork() {
+        let level = track((.rampUp, 20, 2), (.rampUp, 21, 3), (.rampDown, 22, 3), (.rampDown, 23, 2), (.finish, 30, 2))
+        XCTAssertEqual(ride(level).events, [.finish])
+    }
+
+    func testCanJumpFromAndLandOnRamps() {
+        for start in stride(from: 16.0, through: 32, by: 0.25) {
+            let events = ride(hill(4), tapAt: [start]).events
+            XCTAssertEqual(events, [.jump, .land, .finish], "tap at \(start)")
+        }
+    }
+
+    func testRampThrowsTheCartOffItsTop() {
+        var top = 0.0
+        let result = ride(track((.rampUp, 20, 2), (.finish, 30, 2))) { ride, events in top = max(top, ride.feet); return events.contains(.finish) }
+        XCTAssertEqual(result.events, [.land, .finish])
+        XCTAssertGreaterThan(top, 3.2)
+    }
+
+    func testTallEndOfARampIsAWall() {
+        XCTAssertEqual(ride(track((.rampDown, 20, 2), (.finish, 30, 2))).events, [.crash])
+        XCTAssertEqual(ride(track((.rampUp, 20, 2), (.rampUp, 21, 3), (.block, 22, 4), (.block, 22, 5), (.block, 22, 3))).events.first, .crash)
+    }
+
+    func testHillsWorkUpsideDown() {
+        var level = track((.portal, 14, 2), (.rampUp, 24, 9), (.block, 25, 9), (.rampDown, 26, 9), (.finish, 40, 2))
+        for column in 12...45 { level.paint(.block, column, 10) }
+        XCTAssertEqual(ride(level).events, [.flip(upsideDown: true), .land, .finish])
+    }
+
+    func testStarterCoasterIsFair() { checkFair(StarterLevels.starterCoaster) }
+    func testHappyHillsIsFair() { checkFair(StarterLevels.happyHills) }
+    func testGravityTrickIsFair() { checkFair(StarterLevels.gravityTrick) }
+    func testJungleBounceIsFair() { checkFair(StarterLevels.jungleBounce) }
+    func testMoonRocketIsFair() { checkFair(StarterLevels.moonRocket) }
+    func testNeonRushIsFair() { checkFair(StarterLevels.neonRush) }
 
     private func checkFair(_ level: Level) {
         let solved = TrackSolver(level)
         XCTAssertTrue(solved.canFinish)
         XCTAssertEqual(solved.reachableStars.count, level.starCount)
-        XCTAssertGreaterThan(solved.tightestJump, 0.25, "A tap is too exact near column \(solved.tightestJumpColumn)")
+        XCTAssertGreaterThan(solved.kindness, 0.25, "A tap has to be too exact")
     }
 }

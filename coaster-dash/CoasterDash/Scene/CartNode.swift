@@ -11,8 +11,11 @@ final class CartNode: SKNode {
     private var mouths: [CartArt.Mouth: SKSpriteNode] = [:]
     private var pupils: [SKSpriteNode] = []
     private var spinning = false
+    private let size: CGFloat
+    private var slopeAngle: CGFloat = 0
 
     init(size: CGFloat) {
+        self.size = size
         super.init()
         fader.shouldEnableEffects = false
         addChild(fader)
@@ -76,6 +79,18 @@ final class CartNode: SKNode {
         turner.zRotation += (climb * 0.38 - turner.zRotation) * 0.25
     }
 
+    /// Tips the whole cart to match a ramp, turning about the wheels so they stay on the rail.
+    func tilt(_ slope: Int, dt: TimeInterval) {
+        let target = CGFloat(slope) * .pi / 4
+        slopeAngle += (target - slopeAngle) * (1 - exp(-CGFloat(dt) * 28))
+        placeOnSlope()
+    }
+
+    private func placeOnSlope() {
+        fader.zRotation = slopeAngle
+        fader.position = CGPoint(x: -sin(slopeAngle) * size / 2, y: (cos(slopeAngle) - 1) * size / 2)
+    }
+
     func spin(_ duration: TimeInterval) {
         turner.removeAllActions()
         turner.zRotation = 0
@@ -113,6 +128,8 @@ final class CartNode: SKNode {
         spinning = false
         turner.zRotation = 0
         squasher.setScale(1)
+        slopeAngle = 0
+        placeOnSlope()
         face(.smile)
         look(x: 1, y: 0)
     }
