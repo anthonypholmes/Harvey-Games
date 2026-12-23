@@ -34,8 +34,8 @@ Each upload needs a higher build number: **CoasterDash target → General → Bu
 | `CoasterDash/Art` | Every picture and colour, drawn in code. |
 | `CoasterDash/Scene` | The moving game: track, cart, camera, painting, confetti. |
 | `CoasterDash/UI` | Buttons, toolbar, track picker, garage and the "You did it!" panel. |
-| `CoasterDash/SoundEngine.swift` | Every sound, made in code. |
-| `CoasterDash/VoiceRecorder.swift` | Recording his own crash sound. |
+| `CoasterDash/SoundEngine.swift` | Plays the sounds in `CoasterDash/Sounds`, made with ElevenLabs. |
+| `CoasterDash/VoiceRecorder.swift` | Recording his own version of any sound. |
 
 To change how it feels, edit the numbers at the top of `Core/Ride.swift` (speed, jump height, how forgiving taps are), then run the tests with ⌘U. They play every built-in track in every possible way and fail if one can't be finished, a star can't be reached, or a jump needs a tap that is too exact.
 
@@ -54,8 +54,12 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 ## Rules worth knowing
 
 - **Surprises:** ten silly things that only change how the ride looks and sounds. On a ride they all look like the same mystery box (except the watermelon, which blows up), so nobody but the builder knows what is coming. Each goes off once a ride.
-- **His own crash sound:** the microphone button records up to three seconds of his voice. It is one file, `crash-voice.caf`, kept only on the iPad and left out of backups. He can record over it or remove it. The app asks for the microphone the first time he taps record, and without it crashes just pop as usual.
-- **Stunts:** loops always carry him round and collect the stars on the way, wherever they are. Lifts only ever hold him up, so they can't crash him. Cannons fire by themselves. A jump inside a tunnel stops at its roof.
+- **Sound studio:** the microphone button shows every sound in the game as a picture. He can hear each one, record up to three seconds of his own, or go back to the original. Each recording is one file, such as `crash-voice.caf`, kept only on the iPad and left out of backups. The app asks for the microphone the first time he taps record, and without it the game's own sounds play.
+- **Adding a sound:** put the file (WAV, 44.1 kHz, mono) in `CoasterDash/Sounds`, and add a case to `Sound` in `SoundEngine.swift`. It shows up in the studio by itself. Never rename a case, because his recordings are saved under it.
+- **Music:** a file called `music_park.wav`, `music_space.wav`, `music_neon.wav` or `music_jungle.wav` in the same folder plays round and round on tracks with that look, and a button to turn music off appears.
+- **Portals:** he puts them down one at a time and they pair up by colour, up to six pairs. Going into one brings him out of its partner, still riding to the right. One without a partner is faded and does nothing. One that sends him backwards lets him past after three goes, so he can't go round for ever.
+- **Smooth movement:** the ride moves 240 times a second and the screen draws 60 or 120, so everything is drawn part of the way between two ticks. `SmoothTests` fails if movement gets uneven again. Running from Xcode uses the fast (Release) build, and tests use Debug.
+- **Stunts:** loops always carry him round and collect the stars on the way, wherever they are. Lifts only ever hold him up, so they can't crash him. Cannons fire by themselves. Tunnels are no longer in the toolbar, but tracks that already have them keep them.
 - **Blocks and decorations:** only for looks. Every block rides the same, and the cart passes in front of decorations. All of them are free; stars only buy things in the garage.
 - **Size:** tracks are 240 squares long and 24 tall. Tracks saved when it was 120 by 12 still load. It can grow again but must never shrink.
 - **Station:** the first four columns can't be edited, so a ride never starts with a crash.

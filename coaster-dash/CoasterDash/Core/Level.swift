@@ -63,6 +63,24 @@ struct Level: Equatable {
         return true
     }
 
+    /// The colour the next portal he puts down should be: the partner of one that is on its own, or a new pair.
+    /// Nothing once every pair is used.
+    var nextWarp: Tile? {
+        let counts = Tile.warps.map { warp in tiles.reduce(0) { $0 + ($1 == warp ? 1 : 0) } }
+        return (counts.firstIndex(of: 1) ?? counts.firstIndex(of: 0)).map { Tile.warps[$0] }
+    }
+
+    /// The other portal of the same colour.
+    func partner(ofWarpAt index: Int) -> Int? {
+        tiles.indices.first { $0 != index && tiles[$0] == tiles[index] }
+    }
+
+    /// The two rows a portal opens on to, whether it stands, hangs or is set into the floor.
+    func warpRows(_ column: Int, _ row: Int) -> ClosedRange<Int> {
+        if isSunk(column, row) { return row + 1...row + 2 }
+        return hangs(column, row) ? row - 1...row : row...row + 1
+    }
+
     func material(_ column: Int, _ row: Int) -> Int {
         Self.contains(column, row) ? materials[Self.index(column, row)] : 0
     }
@@ -96,9 +114,9 @@ struct Level: Equatable {
         return tile == .block || (tile != .slime && isSunk(column, row))
     }
 
-    /// The square of the big piece (a loop, tunnel or cannon) that can be seen in this empty square, if there is one.
+    /// The square of the big piece (a loop, tunnel, portal or cannon) that can be seen in this empty square, if there is one.
     func bigPiece(_ column: Int, _ row: Int) -> (column: Int, row: Int)? {
-        for (tile, side, tall) in [(Tile.tunnel, 0, 2), (.cannon, 1, 2), (.loop, 2, 5)] {
+        for (tile, side, tall) in [(Tile.tunnel, 0, 2), (.cannon, 1, 2), (.loop, 2, 5)] + Tile.warps.map({ ($0, 0, 2) }) {
             // A sunk one stands on top of its square, one higher.
             for up in 0...tall {
                 for across in -side...side {

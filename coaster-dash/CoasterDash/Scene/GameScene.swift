@@ -95,6 +95,7 @@ final class GameScene: SKScene {
     private var strokeStart: (level: Level, time: TimeInterval)?
     private var strokeCell: (Int, Int)?
     private var strokeErases = Erases.anything
+    private var strokeWarped = false
     private enum Erases { case anything, tiles, decorations }
     private var panning = false
 
@@ -155,6 +156,7 @@ final class GameScene: SKScene {
                 || level.decorations[index] != old.decorations[index] {
                 refreshAround(index % Level.columns, index / Level.columns)
             }
+            refreshWarps()
             return
         }
         blockTextures = [:]
@@ -215,6 +217,11 @@ final class GameScene: SKScene {
         }
     }
 
+    /// A portal wakes up or goes to sleep when its partner comes or goes, wherever that is.
+    private func refreshWarps() {
+        for index in level.tiles.indices where level.tiles[index].isWarp { refresh(index % Level.columns, index / Level.columns) }
+    }
+
     private func block(_ column: Int, _ row: Int, top: Bool, bottom: Bool) -> SKTexture {
         let material = level.material(column, row)
         return blockTexture("block\(material)\(top)\(bottom)") {
@@ -269,6 +276,7 @@ final class GameScene: SKScene {
         node.removeAllChildren()
         node.zRotation = 0
         node.isHidden = false
+        node.alpha = 1
         node.position = center(CGFloat(column) + 0.5, CGFloat(row) + 0.5)
         node.zPosition = tile == .block ? 0 : tile.isRamp ? 0.5 : 1
         node.anchorPoint = CGPoint(x: 0.5, y: 0.5)
@@ -301,7 +309,7 @@ final class GameScene: SKScene {
             node.yScale = hangs ? -1 : 1
             return
         }
-        if Tile.stunts.contains(tile), tile != .lift {
+        if tile.isBig {
             let left = level[column - 1, row] != tile, right = level[column + 1, row] != tile
             let name = tile == .tunnel ? "tunnel\(left)\(right)" : "\(tile)"
             let texture = textures[name] ?? SKTexture(cgImage: TileArt.stunt(tile, left: left, right: right))
@@ -313,7 +321,7 @@ final class GameScene: SKScene {
             front.size = CGSize(width: room.width * Self.unit + (tile == .tunnel ? 0.6 : 0), height: room.height * Self.unit)
             front.anchorPoint = CGPoint(x: 0.5, y: (room.below + 0.5) / room.height)
             // Tunnels and cannons go in front of the cart, so he goes inside.
-            front.zPosition = tile == .loop ? 2 : 15
+            front.zPosition = tile == .loop || tile.isWarp ? 2 : 15
             node.yScale = level.hangs(column, row) ? -1 : 1
             if sunk {
                 node.texture = blockPicture
@@ -321,6 +329,12 @@ final class GameScene: SKScene {
                 node.yScale = 1
                 front.position = CGPoint(x: 0, y: Self.unit)
                 node.addChild(front)
+            }
+            if tile.isWarp {
+                // One on its own is asleep until it has a partner.
+                let awake = level.partner(ofWarpAt: index) != nil
+                front.alpha = awake ? 1 : 0.5
+                if awake { front.run(.repeatForever(.sequence([.scaleX(to: 1.08, duration: 0.6), .scaleX(to: 0.96, duration: 0.6)]))) }
             }
             return
         }
@@ -434,6 +448,7 @@ final class GameScene: SKScene {
             buildCameraY = clampHeight(rideCameraY)
         }
         shake = 0
+        model.sound.stopRepeating()
         sillies.removeAllChildren()
         sendDinoHome()
         removeAction(forKey: "fireworks")
@@ -557,9 +572,13 @@ final class GameScene: SKScene {
         cart.position = center(CGFloat(shown.x), CGFloat(shown.y))
         for event in events { react(to: event) }
         chase(ride, dt)
+        model.sound.repeat(.lift, ride.onLift && ride.phase == .rolling)
 
         guard ride.phase == .rolling else { return }
-        if case .cannon = ride.stunt { return }
+        switch ride.stunt {
+        case .cannon, .warp: return
+        default: break
+        }
         if let picture = trailPictures.randomElement() {
             sparkleTimer -= dt
             if sparkleTimer <= 0 {
@@ -594,7 +613,10 @@ final class GameScene: SKScene {
         ghostTag.position = ghostCart.position
         var away = false
         if case .crashed = ghost.phase { away = true }
-        if case .cannon = ghost.stunt { away = true }
+        switch ghost.stunt {
+        case .cannon, .warp: away = true
+        default: break
+        }
         showGhost(model.racing && !away)
         if ghost.phase == .rolling { ghostCart.pose(ghost, turn: spot.turn, dt: dt) }
     }
@@ -639,10 +661,19 @@ final class GameScene: SKScene {
             cart.spin(0.9)
             burst(at: cart.position, colors: [0xFF9A1F, 0xFFE14D, 0xFFFFFF, 0xC9CEDD], count: 24, reach: 2.4)
             if !UIAccessibility.isReduceMotionEnabled { shake = 9 }
+        case .warpIn(let index):
+            sound.play(.warpIn)
+            cart.isHidden = true
+            warpBurst(index)
+        case .warpOut(let index):
+            sound.play(.warpOut)
+            cart.isHidden = false
+            cart.stretch()
+            warpBurst(index)
         case .bonk:
             sound.play(.land)
         case .flip(let upsideDown):
-            sound.play(upsideDown ? .flipUp : .flipDown)
+            sound.play(.flip)
             cart.turnOver(upsideDown, animated: true)
             burst(at: cart.position, colors: [0xA64DFF, 0xE3B8FF, 0xFFE14D], count: 14, reach: 1.8)
         case .star(let column, let row):
@@ -676,6 +707,11 @@ final class GameScene: SKScene {
     private func cannonRow(_ ride: Ride) -> Int {
         let column = Int(ride.x), row = Int(ride.y)
         return [row, row - 1, row + 1].first { level[column, $0] == .cannon } ?? row
+    }
+
+    private func warpBurst(_ index: Int) {
+        let column = index % Level.columns, rows = level.warpRows(column, index / Level.columns)
+        burst(at: center(CGFloat(column) + 0.5, CGFloat(rows.lowerBound) + 0.6), colors: [TileArt.warpColor(level.tiles[index]), 0xFFFFFF], count: 22, reach: 2)
     }
 
     // MARK: Effects
@@ -717,7 +753,7 @@ final class GameScene: SKScene {
         let sound = model.sound
         switch tile {
         case .present:
-            sound.play(.star)
+            sound.play(.present)
             let toy = toys.randomElement()!, tall = CGFloat(toy.height) * Self.unit
             let gift = SKSpriteNode(texture: picture(of: toy), size: CGSize(width: CGFloat(toy.width) * Self.unit, height: tall))
             gift.position = point
@@ -751,6 +787,7 @@ final class GameScene: SKScene {
         case .melon: explode(at: point)
         case .dino: callDino()
         case .ducks:
+            sound.play(.quack)
             let picture = duckPicture
             for i in 0..<18 {
                 let side = CGFloat.random(in: 60...120), duck = SKSpriteNode(texture: picture, size: CGSize(width: side, height: side))
@@ -759,9 +796,7 @@ final class GameScene: SKScene {
                 sillies.addChild(duck)
                 let fall = SKAction.moveTo(y: -side, duration: .random(in: 1.4...2.2))
                 fall.timingMode = .easeIn
-                var moves: [SKAction] = [.wait(forDuration: Double(i) * 0.12)]
-                if i % 3 == 0 { moves.append(.run { [weak self] in self?.model.sound.play(.quack) }) }
-                duck.run(.sequence(moves + [.group([fall, .rotate(byAngle: .random(in: -3...3), duration: 1.8)]), .removeFromParent()]))
+                duck.run(.sequence([.wait(forDuration: Double(i) * 0.12), .group([fall, .rotate(byAngle: .random(in: -3...3), duration: 1.8)]), .removeFromParent()]))
             }
         case .bubbles:
             sound.play(.bubbles)
@@ -822,6 +857,7 @@ final class GameScene: SKScene {
     }
 
     private func sendDinoHome() {
+        model?.sound.repeat(.stomp, false)
         dino?.removeFromParent()
         dino = nil
     }
@@ -829,9 +865,9 @@ final class GameScene: SKScene {
     private func chase(_ ride: Ride, _ dt: TimeInterval) {
         guard let dino else { return }
         let chasing = 5.0, before = dinoTime
+        model.sound.repeat(.stomp, dinoTime < chasing && ride.phase == .rolling)
         dinoTime += dt
         guard dinoTime < chasing + 1.5 else { return sendDinoHome() }
-        if Int(before / 0.3) != Int(dinoTime / 0.3), dinoTime < chasing { model.sound.play(.stomp) }
         if before < 2.8, dinoTime >= 2.8 { model.sound.play(.roar) }
         // In from behind, snapping at his wheels, then dropping back.
         var gap = 3.1 + 0.5 * sin(dinoTime * 3)
@@ -946,6 +982,7 @@ final class GameScene: SKScene {
             strokeStart = (model.level, touch.timestamp)
             strokeCell = nil
             strokeErases = .anything
+            strokeWarped = false
             paint(at: touch.location(in: self))
         } else if let start = strokeStart, let touch = began.first, touch.timestamp - start.time < 0.25 {
             // Two fingers together means scroll, so take back the square the first finger just painted.
@@ -1005,8 +1042,10 @@ final class GameScene: SKScene {
     }
 
     private func paintSquare(_ column: Int, _ row: Int) {
+        let hadWarps = level.tiles.contains { $0.isWarp }
         guard change(column, row) else { return }
         level = model.level
+        if hadWarps || level[column, row].isWarp { refreshWarps() }
         model.sound.play(model.tool == .tile(.air) ? .erase : .place)
         refreshAround(column, row)
         guard case .tile = model.tool, let node = tileNodes[Level.index(column, row)] else { return }
@@ -1041,6 +1080,11 @@ final class GameScene: SKScene {
             strokeErases = .decorations
             level = model.level
             refreshAround(place.column, place.row)
+            return true
+        case .tile(let tile) where tile.isWarp:
+            // One for each touch, and it picks its own colour. A portal that is there already stays.
+            guard !strokeWarped, !level[column, row].isWarp, let next = level.nextWarp, model.paint(next, column, row) else { return false }
+            strokeWarped = true
             return true
         case .tile(let tile):
             // Leave room for big pieces when he drags along.

@@ -211,6 +211,41 @@ final class RideTests: XCTestCase {
         XCTAssertEqual(ride(level).events, [.flip(upsideDown: true), .land, .loop, .load, .fire, .land, .finish])
     }
 
+    func testAPortalTakesHimToItsPartner() {
+        // Standing, set into the floor and hanging from a ceiling.
+        for (first, second) in [((20, 2), (60, 2)), ((20, 1), (60, 1)), ((20, 2), (60, 9))] {
+            var level = track((.block, 60, 10), (.warpBlue, first.0, first.1), (.warpBlue, second.0, second.1), (.spikes, 40, 2), (.finish, 80, 2))
+            if second.1 != 9 { level.paint(.air, 60, 10) }
+            let result = ride(level), into = Level.index(first.0, first.1), out = Level.index(second.0, second.1)
+            XCTAssertEqual(result.events.filter { $0 != .land }, [.warpIn(at: into), .warpOut(at: out), .finish], "\(first) to \(second)")
+            XCTAssertLessThan(Double(result.ride.ticks) * Ride.tick, 9, "It is a short cut")
+        }
+    }
+
+    func testPairsOfPortalsDontMixAndOneAloneDoesNothing() {
+        let level = track((.warpRed, 15, 2), (.warpBlue, 20, 2), (.warpGreen, 24, 2), (.warpGreen, 40, 2), (.warpBlue, 50, 2), (.finish, 60, 2))
+        XCTAssertEqual(ride(level).events, [.warpIn(at: Level.index(20, 2)), .warpOut(at: Level.index(50, 2)), .finish])
+    }
+
+    func testAPortalGoingBackwardsLetsHimPastInTheEnd() {
+        let level = track((.warpPink, 20, 6), (.warpPink, 40, 2), (.finish, 60, 2))
+        let result = ride(level)
+        XCTAssertEqual(result.events.filter { $0 == .warpIn(at: Level.index(40, 2)) }.count, Ride.warpTrips)
+        XCTAssertEqual(result.events.last, .finish)
+        XCTAssertTrue(Ghost(result.ride).works(on: level))
+    }
+
+    func testPortalsWorkUpsideDown() {
+        var level = track((.portal, 14, 2), (.warpOrange, 24, 9), (.warpOrange, 50, 9), (.finish, 60, 2))
+        for column in 12...62 { level.paint(.block, column, 10) }
+        XCTAssertEqual(ride(level).events, [.flip(upsideDown: true), .land, .warpIn(at: Level.index(24, 9)), .warpOut(at: Level.index(50, 9)), .finish])
+    }
+
+    func testCanJumpOnTheWayOutOfAPortalInMidAir() {
+        let level = track((.warpOrange, 20, 2), (.warpOrange, 40, 8), (.finish, 60, 2))
+        XCTAssertEqual(ride(level, tapAt: [40.51]).events.filter { $0 != .land }, [.warpIn(at: Level.index(20, 2)), .warpOut(at: Level.index(40, 8)), .jump, .finish])
+    }
+
     func testTunnelKeepsJumpsIn() {
         var level = track((.finish, 40, 2))
         for column in 18...30 { level.paint(.tunnel, column, 2) }

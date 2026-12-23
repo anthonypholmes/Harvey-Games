@@ -1,31 +1,37 @@
 import AVFoundation
 
-/// Records his own voice to use as the crash sound. It is one file on this iPad: it is never sent anywhere,
-/// and it is left out of iCloud backups.
+/// Records his own version of any sound. Each is one file on this iPad: it is never sent anywhere, and it is left
+/// out of iCloud backups.
 @MainActor
 final class VoiceRecorder: ObservableObject {
     enum State { case ready, asking, recording, refused, tooQuiet, failed }
 
     static let longest = 3.0
-    static let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
+    static let format = SoundEngine.format
 
     @Published private(set) var state = State.ready
-    @Published private(set) var hasVoice = false
+    /// The sounds he has recorded.
+    @Published private(set) var recorded: Set<Sound> = []
 
     private let folder: URL
     private let sound: SoundEngine
     private var recorder: AVAudioRecorder?
-    private var file: URL { folder.appendingPathComponent("crash-voice.caf") }
-    private let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("new-crash-voice.caf")
+    private var recording = Sound.crash
+    private let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("new-voice.caf")
+
+    private func file(_ sound: Sound) -> URL { folder.appendingPathComponent("\(sound.rawValue)-voice.caf") }
 
     init(folder: URL, sound: SoundEngine) {
         self.folder = folder
         self.sound = sound
-        use(try? Self.read(file))
+        for one in Sound.allCases {
+            if let voice = try? SoundEngine.read(file(one)) { use(voice, for: one) }
+        }
     }
 
-    func record() {
+    func record(_ sound: Sound) {
         guard state != .asking, state != .recording else { return }
+        recording = sound
         state = .asking
         Task {
             let allowed = await Self.askToListen()
@@ -65,8 +71,8 @@ final class VoiceRecorder: ObservableObject {
         recorder?.stop()
         defer { stop() }
         do {
-            guard let voice = Self.tidy(try Self.read(scratch)) else { state = .tooQuiet; return }
-            try keep(voice)
+            guard let voice = Self.tidy(try SoundEngine.read(scratch)) else { state = .tooQuiet; return }
+            try keep(voice, for: recording)
             state = .ready
         } catch {
             state = .failed
@@ -79,23 +85,23 @@ final class VoiceRecorder: ObservableObject {
         state = .ready
     }
 
-    func remove() {
+    func remove(_ sound: Sound) {
         do {
-            try FileManager.default.removeItem(at: file)
-            use(nil)
+            try FileManager.default.removeItem(at: file(sound))
+            use(nil, for: sound)
             state = .ready
         } catch {
             state = .failed
         }
     }
 
-    func keep(_ voice: AVAudioPCMBuffer) throws {
+    func keep(_ voice: AVAudioPCMBuffer, for sound: Sound) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Self.write(voice, to: file)
-        var place = file, values = URLResourceValues()
+        var place = file(sound), values = URLResourceValues()
+        try Self.write(voice, to: place)
         values.isExcludedFromBackup = true
         try place.setResourceValues(values)
-        use(voice)
+        use(voice, for: sound)
     }
 
     private func stop() {
@@ -105,9 +111,9 @@ final class VoiceRecorder: ObservableObject {
         sound.stopListening()
     }
 
-    private func use(_ voice: AVAudioPCMBuffer?) {
-        sound.crashVoice = voice
-        hasVoice = voice != nil
+    private func use(_ voice: AVAudioPCMBuffer?, for one: Sound) {
+        sound.his[one] = voice
+        if voice == nil { recorded.remove(one) } else { recorded.insert(one) }
     }
 
     // MARK: Sound files
@@ -117,27 +123,19 @@ final class VoiceRecorder: ObservableObject {
         AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
     ]
 
-    private static func read(_ url: URL) throws -> AVAudioPCMBuffer {
-        let file = try AVAudioFile(forReading: url)
-        guard file.processingFormat == format, file.length > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(file.length)) else { throw CocoaError(.fileReadCorruptFile) }
-        try file.read(into: buffer)
-        return buffer
-    }
-
     private static func write(_ buffer: AVAudioPCMBuffer, to url: URL) throws {
         let file = try AVAudioFile(forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
         try file.write(from: buffer)
     }
 
-    /// Cuts the quiet off both ends, so it starts the moment he crashes, and makes a small voice loud.
+    /// Cuts the quiet off both ends, so it starts the moment it should, and makes a small voice loud.
     /// Nothing if there was nothing to hear.
     static func tidy(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
         let samples = UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))
         let peak = samples.reduce(0) { max($0, abs($1)) }
         guard peak > 0.02, let first = samples.firstIndex(where: { abs($0) > peak * 0.12 }),
               let last = samples.lastIndex(where: { abs($0) > peak * 0.12 }) else { return nil }
-        let from = max(0, first - 900), count = min(samples.count, last + 4_400) - from
+        let from = max(0, first - 441), count = min(samples.count, last + 4_400) - from
         let tidied = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
         tidied.frameLength = AVAudioFrameCount(count)
         let out = tidied.floatChannelData![0]

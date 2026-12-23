@@ -96,6 +96,29 @@ final class LevelTests: XCTestCase {
         XCTAssertNil(level.bigPiece(50, 13))
     }
 
+    func testPortalsPairThemselvesUp() {
+        var level = Level(), placed: [Tile] = []
+        while let next = level.nextWarp {
+            level.paint(next, 10 + placed.count * 4, 2)
+            placed.append(next)
+        }
+        XCTAssertEqual(placed, Tile.warps.flatMap { [$0, $0] })
+        level.paint(.air, 18, 2) // The first blue one.
+        XCTAssertEqual(level.nextWarp, .warpBlue, "Finds the one left on its own")
+        XCTAssertEqual(level.partner(ofWarpAt: Level.index(10, 2)), Level.index(14, 2))
+        XCTAssertNil(level.partner(ofWarpAt: Level.index(22, 2)))
+        XCTAssertEqual(level.bigPiece(10, 3)?.row, 2)
+    }
+
+    func testTracksWithTunnelsStillLoad() throws {
+        var level = Level()
+        for column in 20...25 { level.paint(.tunnel, column, 2) }
+        let again = try JSONDecoder().decode(Level.self, from: JSONEncoder().encode(level))
+        XCTAssertEqual(again, level)
+        XCTAssertEqual(again[22, 2], .tunnel)
+        XCTAssertFalse(Tile.stunts.contains(.tunnel), "Not in the toolbar any more")
+    }
+
     @MainActor
     func testUndoAndRedo() {
         let settings = UserDefaults(suiteName: folder.lastPathComponent)!

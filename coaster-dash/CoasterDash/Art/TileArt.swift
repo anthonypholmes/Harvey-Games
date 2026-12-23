@@ -25,6 +25,12 @@ enum TileArt {
                 tunnel(c, left: false, right: true)
             }
         case .cannon: return stunt(tile, pixelsPerSquare: 96)
+        case .warpOrange, .warpBlue, .warpGreen, .warpPink, .warpYellow, .warpRed:
+            return Drawing.square(pixels) { c in
+                c.translateBy(x: 0.25, y: 0)
+                c.scaleBy(x: 0.5, y: 0.5)
+                warp(c, tile)
+            }
         case .loop:
             // Chunkier than the real one, so it still shows up this small.
             return Drawing.square(pixels) { c in
@@ -43,7 +49,7 @@ enum TileArt {
     static func room(_ tile: Tile) -> (width: CGFloat, height: CGFloat, below: CGFloat) {
         switch tile {
         case .loop: return (5, 5, 0.25)
-        case .tunnel: return (1, 2, 0)
+        case .tunnel, .warpOrange, .warpBlue, .warpGreen, .warpPink, .warpYellow, .warpRed: return (1, 2, 0)
         case .cannon: return (2, 2, 0)
         default: return (1, 1, 0)
         }
@@ -58,7 +64,7 @@ enum TileArt {
             case .loop: loop(c)
             case .tunnel: tunnel(c, left: left, right: right)
             case .cannon: cannon(c)
-            default: break
+            default: warp(c, tile)
             }
         }
     }
@@ -88,6 +94,40 @@ enum TileArt {
             c.fill(ink, .box(x, 0, 0.28, 2, 0.04))
             for i in 0..<4 { c.fill(.hex(i % 2 == 0 ? 0xC7BFDD : 0x9A92B5), .box(x + 0.04, 0.04 + CGFloat(i) * 0.49, 0.2, 0.44, 0.05)) }
         }
+    }
+
+    /// What colour each pair of portals is.
+    static func warpColor(_ tile: Tile) -> UInt32 {
+        switch tile {
+        case .warpBlue: return 0x1E8BFF
+        case .warpGreen: return 0x1FBF4E
+        case .warpPink: return 0xFF5FB0
+        case .warpYellow: return 0xFFD21F
+        case .warpRed: return 0xE8263A
+        default: return 0xFF8A1F
+        }
+    }
+
+    /// A tall glowing doorway. Each pair has its own shape as well as its own colour.
+    private static func warp(_ c: CGContext, _ tile: Tile) {
+        let color = CGColor.hex(warpColor(tile)), middle: CGFloat = 1
+        c.outlined(color, .oval(0.5, middle, 0.46, 0.94), width: 0.06)
+        c.fill(.hex(0xFFFFFF, 0.75), .oval(0.5, middle, 0.37, 0.82))
+        c.fill(.hex(0x15102B), .oval(0.5, middle, 0.32, 0.76))
+        // Rings going away into the distance.
+        for (size, faint) in [(0.8, 0.45), (0.56, 0.65), (0.34, 0.9)] as [(CGFloat, CGFloat)] {
+            c.stroke(.hex(warpColor(tile), faint), 0.05, .oval(0.5 + (1 - size) * 0.06, middle, 0.32 * size, 0.76 * size))
+        }
+        let badge: CGPath
+        switch tile {
+        case .warpBlue: badge = .oval(0.5, middle, 0.15, 0.15)
+        case .warpGreen: badge = .shape([(0.32, middle - 0.14), (0.5, middle + 0.19), (0.68, middle - 0.14)])
+        case .warpPink: badge = .heart(0.5, middle, 0.15)
+        case .warpYellow: badge = .box(0.36, middle - 0.14, 0.28, 0.28, 0.03)
+        case .warpRed: badge = .shape([(0.5, middle - 0.21), (0.67, middle), (0.5, middle + 0.21), (0.33, middle)])
+        default: badge = .star(0.5, middle, 0.2)
+        }
+        c.outlined(white, badge, width: 0.05)
     }
 
     private static func cannon(_ c: CGContext) {
@@ -187,7 +227,7 @@ enum TileArt {
             case .finish: finish(c)
             case .checkpoint: checkpoint(c, raised)
             case .lift: lift(c)
-            case .air, .block, .rampUp, .rampDown, .loop, .tunnel, .cannon: break
+            case .air, .block, .rampUp, .rampDown, .loop, .tunnel, .cannon, .warpOrange, .warpBlue, .warpGreen, .warpPink, .warpYellow, .warpRed: break
             default: SurpriseArt.draw(tile, c)
             }
         }

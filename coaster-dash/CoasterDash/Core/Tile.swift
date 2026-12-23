@@ -15,7 +15,8 @@ enum Tile: Int, CaseIterable {
     case checkpoint = 10
     case rampDown = 11
     case loop = 12
-    /// One square of tunnel, two high. Any number in a row join up.
+    /// One square of tunnel, two high. Any number in a row join up. Portals took its place in the toolbar, but
+    /// tracks that already have tunnels keep them.
     case tunnel = 13
     /// A platform that goes up and down while he rides.
     case lift = 14
@@ -31,11 +32,19 @@ enum Tile: Int, CaseIterable {
     case rocketShow = 23
     case melon = 24
     case dino = 25
+    // Teleport portals, two of each colour: into one and out of the other.
+    case warpOrange = 26
+    case warpBlue = 27
+    case warpGreen = 28
+    case warpPink = 29
+    case warpYellow = 30
+    case warpRed = 31
 
     /// The toolbar, in order. The eraser is `air`.
     static let toolbar: [Tile] = [.block, .rampUp, .rampDown, .spikes, .jumpPad, .boost, .slime, .portal, .star, .checkpoint, .finish, .air]
     static let surprises: [Tile] = [.melon, .dino, .present, .giant, .tiny, .whoopee, .disco, .ducks, .bubbles, .rocketShow]
-    static let stunts: [Tile] = [.loop, .tunnel, .lift, .cannon]
+    static let stunts: [Tile] = [.loop, .warpOrange, .lift, .cannon]
+    static let warps: [Tile] = [.warpOrange, .warpBlue, .warpGreen, .warpPink, .warpYellow, .warpRed]
 
     var name: String {
         switch self {
@@ -65,13 +74,19 @@ enum Tile: Int, CaseIterable {
         case .rocketShow: return "Fireworks"
         case .melon: return "Melon"
         case .dino: return "Dino"
+        case .warpOrange, .warpBlue, .warpGreen, .warpPink, .warpYellow, .warpRed: return "Portal"
         }
     }
 
     var isSurprise: Bool { rawValue >= Tile.present.rawValue && rawValue <= Tile.dino.rawValue }
 
+    var isWarp: Bool { Self.warps.contains(self) }
+
+    /// Pieces with a picture bigger than one square.
+    var isBig: Bool { self == .loop || self == .tunnel || self == .cannon || isWarp }
+
     var isRamp: Bool { self == .rampUp || self == .rampDown }
 
     /// Tiles that still work when they are painted into the floor instead of on top of it.
-    var canSink: Bool { [.jumpPad, .boost, .slime, .loop, .cannon].contains(self) || isSurprise }
+    var canSink: Bool { [.jumpPad, .boost, .slime, .loop, .cannon].contains(self) || isSurprise || isWarp }
 }

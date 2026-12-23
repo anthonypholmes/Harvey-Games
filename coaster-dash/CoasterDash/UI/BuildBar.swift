@@ -56,9 +56,12 @@ struct BuildBar: View {
         case .stunts, .surprises:
             HStack(spacing: 7) {
                 ForEach([.air] + (model.palette == .stunts ? Tile.stunts : Tile.surprises), id: \.self) { tile in
+                    // The portal button shows the colour that comes next.
+                    let shown = tile.isWarp ? model.level.nextWarp : tile
                     ToolButton(name: tile.name, chosen: model.tool == .tile(tile), corner: 0) {
-                        TileArt.icon(tile, model.theme.look)
+                        TileArt.icon(shown ?? tile, model.theme.look)
                     } action: { model.pick(tile) }
+                    .opacity(shown == nil ? 0.4 : 1)
                 }
                 Spacer(minLength: 0)
             }

@@ -185,13 +185,16 @@ enum StarterLevels {
         return track
     }()
 
-    /// Shows off the loops, tunnels, lifts and cannons.
+    /// Shows off the loops, portals, lifts and cannons.
     static let stuntShow: Level = {
         var track = Level(theme: .park)
         track.stars((8, 2), (9, 2))
         track.paint(.loop, 16, 2)
         track.stars((14, 4), (16, 5), (18, 4))
-        track.fill(.tunnel, 24...31, 2...2)
+        // In on the ground, out in mid-air.
+        track.paint(.warpOrange, 24, 2)
+        track.paint(.warpOrange, 30, 7)
+        track.stars((31, 6))
         track.paint(.spikes, 37, 2)
         track.stars((37, 5))
         track.fill(.lift, 44...50, 1...1)

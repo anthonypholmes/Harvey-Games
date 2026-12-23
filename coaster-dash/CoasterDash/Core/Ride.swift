@@ -6,6 +6,8 @@ enum RideEvent: Equatable {
     case star(column: Int, row: Int)
     case checkpoint(column: Int)
     case loop, load, fire
+    /// Into one portal and out of its partner. Both are places in the grid.
+    case warpIn(at: Int), warpOut(at: Int)
     case surprise(Tile, column: Int, row: Int)
     case crash, respawn, finish
 }
@@ -37,6 +39,11 @@ struct Ride {
     /// From the rail at the bottom of a loop to its middle.
     static let loopRadius = 2.2
     static let cannonPause = 0.7
+    /// Long enough for the view to get to the other portal before he does.
+    static let warpPause = 0.45
+    /// How many times one portal takes him before letting him past. Without this, one that sends him backwards could
+    /// go round for ever.
+    static let warpTrips = 3
     static let cannonSpeed = 24.0
     static let cannonBoost = 1.0
     /// How far lifts go up, and how long they take to come back down again.
@@ -52,6 +59,7 @@ struct Ride {
         /// `angle` goes from 0 at the bottom to a full turn. `base` is the height of the rail at the bottom.
         case loop(center: Double, base: Double, angle: Double)
         case cannon(Double)
+        case warp(to: Int, left: Double)
     }
 
     private struct Spawn {
@@ -72,6 +80,9 @@ struct Ride {
     private let checkpointColumns: Set<Int>
     /// The rows with lifts in, for each column that has any.
     private let lifts: [Int: [Int]]
+    /// The portals in each column: where each is, the rows it opens on to, and its partner.
+    private let warps: [Int: [Warp]]
+    private struct Warp { let index: Int, rows: ClosedRange<Int>, partner: Int }
 
     private(set) var phase = Phase.waiting(Ride.startPause)
     private(set) var x: Double
@@ -94,7 +105,10 @@ struct Ride {
     /// The ticks he tapped at, to ride it again as a ghost.
     private(set) var taps: [Int] = []
 
-    private var onLift = false
+    private(set) var onLift = false
+    /// The portal he just came out of, so it doesn't take him straight back.
+    private var spentWarp: Int?
+    private var trips: [Int: Int] = [:]
     /// The cannon he was just fired from, so it doesn't swallow him again on the way out.
     private var spentCannon: Int?
     private var tap = 0.0
@@ -128,6 +142,13 @@ struct Ride {
         finishColumns = finishes
         checkpointColumns = checkpoints
         self.lifts = lifts
+        var warps: [Int: [Warp]] = [:]
+        for index in level.tiles.indices where level.tiles[index].isWarp {
+            guard let partner = level.partner(ofWarpAt: index) else { continue }
+            let column = index % Level.columns
+            warps[column, default: []].append(Warp(index: index, rows: level.warpRows(column, index / Level.columns), partner: partner))
+        }
+        self.warps = warps
         x = spawn.x
         feet = spawn.feet
     }
@@ -197,6 +218,7 @@ struct Ride {
         guard clearAhead() else { return crash(&events) }
         moveVertically(dt, &events)
         guard touchTiles(&events) else { return crash(&events) }
+        if stunt == nil, !warps.isEmpty, enterWarp(&events) { return }
         if feet < -1.5 { return crash(&events) }
         passFlags(&events)
         if phase == .rolling, stunt == nil, grounded, !onLift { enterLoop(from: before, &events) }
@@ -237,7 +259,35 @@ struct Ride {
             launch(Self.cannonSpeed)
             boost = Self.cannonBoost
             events.append(.fire)
+        case .warp(let to, let left):
+            if left > dt { stunt = .warp(to: to, left: left - dt); return }
+            stunt = nil
+            events.append(.warpOut(at: to))
         }
+    }
+
+    /// Takes him into a portal once his middle is in it. He is moved to the other one at once, and waits there.
+    private mutating func enterWarp(_ events: inout [RideEvent]) -> Bool {
+        if let spent = spentWarp, spent % Level.columns != middle { spentWarp = nil }
+        guard x >= Double(middle) + 0.5, let here = warps[middle] else { return false }
+        for warp in here where warp.index != spentWarp && trips[warp.index, default: 0] < Self.warpTrips {
+            guard y > Double(warp.rows.lowerBound), y < Double(warp.rows.upperBound + 1) else { continue }
+            let column = warp.partner % Level.columns, rows = level.warpRows(column, warp.partner / Level.columns)
+            trips[warp.index, default: 0] += 1
+            spentWarp = warp.partner
+            x = Double(column) + 0.5
+            feet = Double(upsideDown ? Level.rows - 1 - rows.upperBound : rows.lowerBound)
+            climb = 0
+            // Even in mid-air, so a quick tap on the way out still jumps.
+            grounded = true
+            slope = 0
+            onLift = false
+            tap = 0
+            stunt = .warp(to: warp.partner, left: Self.warpPause)
+            events.append(.warpIn(at: warp.index))
+            return true
+        }
+        return false
     }
 
     private mutating func collect(_ column: Int, _ row: Int, _ events: inout [RideEvent]) {
@@ -571,6 +621,8 @@ struct Ride {
         stunt = nil
         onLift = false
         spentCannon = nil
+        spentWarp = nil
+        trips = [:]
         touchingPortal = false
         touchingBoost = false
         checkpointPending = false

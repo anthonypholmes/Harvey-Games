@@ -31,8 +31,9 @@ final class GameModel: ObservableObject {
     @Published var choosingTrack = false
     @Published private(set) var garage: Garage
     @Published private(set) var inGarage = false
-    /// Recording his own crash sound.
-    @Published private(set) var inVoice = false
+    /// Making his own sounds, and which one he is looking at.
+    @Published private(set) var inStudio = false
+    @Published private(set) var studioSound = Sound.crash
     /// The cart he is painting, if he is.
     @Published private(set) var paintingCart: String?
     /// Something he hasn't bought yet, tried on in the garage.
@@ -42,6 +43,15 @@ final class GameModel: ObservableObject {
         didSet {
             sound.muted = muted
             settings.set(muted, forKey: "muted")
+            playMusic()
+        }
+    }
+
+    /// Turns off just the music. `muted` turns off everything.
+    @Published var musicOff: Bool {
+        didSet {
+            settings.set(musicOff, forKey: "musicOff")
+            playMusic()
         }
     }
 
@@ -71,6 +81,7 @@ final class GameModel: ObservableObject {
         themeID = level.theme
         starTotal = level.starCount
         muted = settings.bool(forKey: "muted")
+        musicOff = settings.bool(forKey: "musicOff")
         racing = !settings.bool(forKey: "noGhost")
         sound.muted = muted
         scene.model = self
@@ -79,6 +90,9 @@ final class GameModel: ObservableObject {
     }
 
     var theme: Theme { .of(themeID) }
+
+    /// Starts the tune for this track's look, or stops it. Not in the studio, where it would be in the way.
+    func playMusic() { sound.music(muted || musicOff || inStudio ? nil : themeID) }
 
     // MARK: Buttons
 
@@ -91,6 +105,7 @@ final class GameModel: ObservableObject {
         newStars = 0
         mode = .ride
         ghost = store.loadGhost(slot).flatMap { $0.works(on: level) ? $0 : nil }
+        sound.getReady()
         sound.play(.tap)
         scene.startRide()
     }
@@ -157,7 +172,7 @@ final class GameModel: ObservableObject {
         load(other, resetCamera: false)
         unsaved = true
         save()
-        sound.play(back ? .erase : .place)
+        sound.play(back ? .undo : .place)
     }
 
     private func remember(_ old: Level) {
@@ -174,6 +189,7 @@ final class GameModel: ObservableObject {
         unsaved = true
         save()
         sound.play(.checkpoint)
+        playMusic()
         scene.show(level, resetCamera: false)
     }
 
@@ -203,6 +219,7 @@ final class GameModel: ObservableObject {
         level = newLevel
         themeID = newLevel.theme
         starTotal = newLevel.starCount
+        playMusic()
         scene.show(newLevel, resetCamera: resetCamera)
     }
 
@@ -221,15 +238,25 @@ final class GameModel: ObservableObject {
         inGarage = true
     }
 
-    func openVoice() {
+    func openStudio() {
         sound.play(.tap)
-        inVoice = true
+        inStudio = true
+        playMusic()
     }
 
-    func closeVoice() {
+    /// Looks at a sound in the studio, and plays it.
+    func pick(_ sound: Sound) {
+        guard voice.state != .recording, voice.state != .asking else { return }
+        voice.cancel()
+        studioSound = sound
+        self.sound.hear(sound)
+    }
+
+    func closeStudio() {
         voice.cancel()
         sound.play(.tap)
-        inVoice = false
+        inStudio = false
+        playMusic()
     }
 
     func startPainting() {
@@ -264,7 +291,7 @@ final class GameModel: ObservableObject {
 
     func buy() {
         guard let item = tryingOn, garage.buy(item.key, price: item.price) else { return }
-        sound.play(.fanfare)
+        sound.play(.buy)
         wear(item)
     }
 
