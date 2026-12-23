@@ -41,7 +41,7 @@ enum Slot: String, CaseIterable, Identifiable {
     }
 }
 
-/// Keeps each track, and the garage, in its own small file on the iPad.
+/// Keeps each track, his best ride on it, and the garage, in its own small file on the iPad.
 struct LevelStore {
     let folder: URL
 
@@ -57,6 +57,10 @@ struct LevelStore {
     func loadGarage() -> Garage { read("garage") ?? Garage() }
 
     func save(_ garage: Garage) throws { try write(garage, "garage") }
+
+    func loadGhost(_ slot: Slot) -> Ghost? { read(slot.rawValue + "-ghost") }
+
+    func save(_ ghost: Ghost, for slot: Slot) throws { try write(ghost, slot.rawValue + "-ghost") }
 
     private func file(_ name: String) -> URL { folder.appendingPathComponent(name + ".json") }
 

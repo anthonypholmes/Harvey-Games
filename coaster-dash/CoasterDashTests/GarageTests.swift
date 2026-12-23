@@ -83,8 +83,15 @@ final class GarageTests: XCTestCase {
         let model = GameModel(store: store, settings: settings)
         model.play()
         XCTAssertTrue(model.rideFound(star.0, star.1))
-        model.rideFinished(stars: 3, squares: 100)
+        var track = Level()
+        for column in 8...10 { track.paint(.star, column, 2) }
+        track.paint(.finish, 102, 2)
+        var ride = Ride(level: track), events: [RideEvent] = []
+        while ride.phase != .finished { ride.advance(&events) }
+        model.rideFinished(ride)
         XCTAssertEqual(model.result?.earned, 1 + 3 + 2)
+        XCTAssertNil(model.result?.best)
+        XCTAssertEqual(store.loadGhost(model.slot), Ghost(ride))
         XCTAssertEqual(store.loadGarage().stars, 16)
 
         model.openGarage()

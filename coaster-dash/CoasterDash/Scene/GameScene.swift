@@ -33,6 +33,9 @@ final class GameScene: SKScene {
     private let tileLayer = SKNode()
     private let effects = SKNode()
     private let cart = CartNode(size: GameScene.unit * CGFloat(Ride.size))
+    /// His best ride, to race against.
+    private let ghostCart = CartNode(size: GameScene.unit * CGFloat(Ride.size))
+    private var racer: Ghost.Racer?
     /// The tiles in slices, so the ones off the screen can be switched off.
     private let chunks = (0...(Level.columns - 1) / GameScene.chunkColumns).map { _ in SKNode() }
     private var tileNodes: [Int: SKSpriteNode] = [:]
@@ -45,6 +48,8 @@ final class GameScene: SKScene {
     private var trail = Trail.all[0]
     private var trailPictures: [SKTexture] = []
     private var sparkleTimer = 0.0
+
+    private let ghostTag = SKNode()
 
     // Painting
     private var touches: [UITouch: CGPoint] = [:]
@@ -67,9 +72,25 @@ final class GameScene: SKScene {
         station.zPosition = 2
         tileLayer.zPosition = 10
         cart.zPosition = 20
+        ghostCart.zPosition = 16
+        ghostCart.ghost = true
+        ghostCart.isHidden = true
+        let tag = SKLabelNode(attributedText: NSAttributedString(string: "BEST", attributes: [
+            .font: UIFont.systemFont(ofSize: 17, weight: .black), .foregroundColor: UIColor.white,
+        ]))
+        tag.verticalAlignmentMode = .center
+        tag.zPosition = 1
+        let plate = SKShapeNode(rectOf: CGSize(width: 62, height: 26), cornerRadius: 13)
+        plate.fillColor = UIColor(cgColor: CartArt.ink)
+        plate.strokeColor = .clear
+        plate.position.y = Self.unit * 1.35
+        plate.addChild(tag)
+        ghostTag.addChild(plate)
+        ghostTag.zPosition = 17
+        ghostTag.isHidden = true
         effects.zPosition = 30
         chunks.forEach(tileLayer.addChild)
-        for node in [grid, station, tileLayer, cart, effects] { world.addChild(node) }
+        for node in [grid, station, tileLayer, ghostCart, ghostTag, cart, effects] { world.addChild(node) }
         for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint, .lift] {
             textures["\(tile)"] = SKTexture(cgImage: TileArt.special(tile))
         }
@@ -297,6 +318,7 @@ final class GameScene: SKScene {
 
     func wear(_ outfit: Outfit) {
         cart.wear(outfit)
+        ghostCart.wear(outfit)
         trail = outfit.trail
         trailPictures = trail.pictures.map { SKTexture(cgImage: Drawing.square(96, $0)) }
     }
@@ -311,6 +333,11 @@ final class GameScene: SKScene {
         rideCameraY = 0
         placeCartAtStart()
         cart.ghost = false
+        racer = model.ghost.map { Ghost.Racer($0, on: level) }
+        ghostCart.reset()
+        ghostCart.turnOver(false, animated: false)
+        ghostCart.position = cart.position
+        showGhost(model.racing)
         effects.removeAllChildren()
         removeAction(forKey: "fireworks")
         restoreCollectables()
@@ -320,6 +347,8 @@ final class GameScene: SKScene {
     func startBuilding() {
         let place = ride.map { CGPoint(x: $0.x, y: $0.y) }
         ride = nil
+        racer = nil
+        showGhost(false)
         if let place {
             buildCameraX = clampCamera(place.x - viewColumns(buildTileSize) / 2, tile: buildTileSize)
             buildCameraY = clampHeight(rideCameraY)
@@ -425,10 +454,13 @@ final class GameScene: SKScene {
         guard var ride else { return }
         spareTime += dt
         var events: [RideEvent] = []
+        var ghostEvents: [RideEvent] = []
         while spareTime >= Ride.tick {
             spareTime -= Ride.tick
             ride.advance(&events)
+            racer?.advance(&ghostEvents)
         }
+        moveGhost(ghostEvents, dt)
         self.ride = ride
         for (index, node) in tileNodes where level.tiles[index] == .lift {
             node.position.y = (CGFloat(index / Level.columns) + 0.5 + CGFloat(ride.liftHeight)) * Self.unit
@@ -445,11 +477,7 @@ final class GameScene: SKScene {
                 leave(picture)
             }
         }
-        let climb = CGFloat(ride.climb / Ride.padSpeed)
-        cart.lean(ride.grounded ? 0 : climb)
-        if case .loop(_, _, let angle) = ride.stunt { cart.roll(CGFloat(angle)) } else { cart.tilt(ride.slope, dt: dt) }
-        cart.look(x: 1, y: ride.grounded ? 0 : max(-1, min(1, climb * 1.6)))
-        cart.face(ride.grounded && ride.boost == 0 ? .smile : .wow)
+        cart.pose(ride, dt: dt)
         if ride.boost > 0 {
             trailTimer -= dt
             if trailTimer <= 0 {
@@ -457,6 +485,27 @@ final class GameScene: SKScene {
                 leaveTrail()
             }
         }
+    }
+
+    func showGhost(_ shown: Bool) {
+        ghostCart.isHidden = !shown || racer == nil
+        ghostTag.isHidden = ghostCart.isHidden
+    }
+
+    private func moveGhost(_ events: [RideEvent], _ dt: TimeInterval) {
+        guard let ghost = racer?.ride else { return }
+        for case .flip(let upsideDown) in events { ghostCart.turnOver(upsideDown, animated: true) }
+        if events.contains(.respawn) {
+            ghostCart.reset()
+            ghostCart.turnOver(ghost.upsideDown, animated: false)
+        }
+        ghostCart.position = center(CGFloat(ghost.x), CGFloat(ghost.y))
+        ghostTag.position = ghostCart.position
+        var away = false
+        if case .crashed = ghost.phase { away = true }
+        if case .cannon = ghost.stunt { away = true }
+        showGhost(model.racing && !away)
+        if ghost.phase == .rolling { ghostCart.pose(ghost, dt: dt) }
     }
 
     private func react(to event: RideEvent) {
@@ -617,7 +666,7 @@ final class GameScene: SKScene {
         run(.sequence([.wait(forDuration: 1.1), .run { [weak self] in
             // He may have pressed Edit while the fireworks were starting.
             guard let self, self.ride?.phase == .finished else { return }
-            self.model.rideFinished(stars: ride.stars.count, squares: Int(ride.x - 1.5))
+            self.model.rideFinished(ride)
         }]), withKey: "result")
     }
 

@@ -86,8 +86,10 @@ struct Ride {
     private(set) var checkpoints: Set<Int> = []
 
     private(set) var stunt: Stunt?
-    /// Seconds since PLAY.
-    private(set) var time = 0.0
+    /// Ticks since PLAY.
+    private(set) var ticks = 0
+    /// The ticks he tapped at, to ride it again as a ghost.
+    private(set) var taps: [Int] = []
 
     private var onLift = false
     /// The cannon he was just fired from, so it doesn't swallow him again on the way out.
@@ -135,6 +137,9 @@ struct Ride {
 
     var currentSpeed: Double { boost > 0 ? Self.boostedSpeed : Self.speed }
 
+    /// Seconds since PLAY.
+    private var time: Double { Double(ticks) * Self.tick }
+
     /// How far up the lifts are now.
     var liftHeight: Double { Self.liftReach * (1 - cos(2 * .pi * time / Self.liftTime)) / 2 }
 
@@ -145,13 +150,15 @@ struct Ride {
     }
 
     mutating func press() {
-        if phase == .rolling { tap = Self.tapMemory }
+        guard phase == .rolling else { return }
+        tap = Self.tapMemory
+        taps.append(ticks)
     }
 
     /// Moves the ride on by one tick and adds whatever happened to `events`.
     mutating func advance(_ events: inout [RideEvent]) {
         let dt = Self.tick
-        if phase != .finished { time += dt }
+        if phase != .finished { ticks += 1 }
         switch phase {
         case .finished:
             return

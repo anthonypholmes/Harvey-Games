@@ -74,6 +74,9 @@ struct ContentView: View {
                 Text("Not saved: is the iPad full?").font(.chunky(16)).foregroundStyle(.white)
                     .padding(10).background(Capsule().fill(.red))
             }
+            if model.mode == .ride, model.ghost != nil {
+                square(model.racing ? "flag.2.crossed.fill" : "flag.2.crossed", model.racing ? "Hide your best ride" : "Race your best ride") { model.toggleGhost() }
+            }
             square(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", model.muted ? "Turn sound on" : "Turn sound off") { model.muted.toggle() }
             Button { model.mode == .build ? model.play() : model.edit() } label: {
                 Label(model.mode == .build ? "PLAY" : "EDIT", systemImage: model.mode == .build ? "play.fill" : "hammer.fill")
@@ -97,6 +100,14 @@ struct ResultPanel: View {
     @ObservedObject var model: GameModel
     let result: GameModel.Result
 
+    private var race: String {
+        let time = String(format: "%.1f", result.seconds)
+        guard let best = result.best else { return "\(time) seconds. Replay to race yourself!" }
+        if result.seconds < best { return "New best: \(time) seconds!" }
+        if result.seconds == best { return "\(time) seconds, as fast as your best!" }
+        return "\(time) seconds. Your best is \(String(format: "%.1f", best))"
+    }
+
     var body: some View {
         VStack(spacing: 18) {
             Text("You did it!").font(.chunky(52)).foregroundStyle(Color.ink)
@@ -107,6 +118,7 @@ struct ResultPanel: View {
             if result.earned > 0 {
                 Text("+\(result.earned) for your garage!").font(.chunky(24)).foregroundStyle(Color.ink)
             }
+            Label(race, systemImage: "stopwatch.fill").font(.chunky(24)).foregroundStyle(Color.ink)
             HStack(spacing: 18) {
                 Button { model.replay() } label: {
                     Label("Replay", systemImage: "arrow.clockwise").font(.chunky(28)).frame(width: 190, height: 76)

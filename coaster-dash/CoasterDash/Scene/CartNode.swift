@@ -84,6 +84,15 @@ final class CartNode: SKNode {
         }
     }
 
+    /// Everything about how the cart sits that follows from the ride.
+    func pose(_ ride: Ride, dt: TimeInterval) {
+        let climb = CGFloat(ride.climb / Ride.padSpeed)
+        lean(ride.grounded ? 0 : climb)
+        if case .loop(_, _, let angle) = ride.stunt { roll(CGFloat(angle)) } else { tilt(ride.slope, dt: dt) }
+        look(x: 1, y: ride.grounded ? 0 : max(-1, min(1, climb * 1.6)))
+        face(ride.grounded && ride.boost == 0 ? .smile : .wow)
+    }
+
     func look(x: CGFloat, y: CGFloat) {
         for (pupil, eye) in zip(pupils, eyes) {
             let room = (eye.children[0].frame.width - pupil.size.width) / 2 * 0.62
@@ -104,6 +113,8 @@ final class CartNode: SKNode {
     /// Tips the whole cart to match a ramp, turning about the wheels so they stay on the rail.
     func tilt(_ slope: Int, dt: TimeInterval) {
         let target = CGFloat(slope) * .pi / 4
+        // Coming out of a loop he has nearly gone all the way round, so carry on rather than turn back.
+        if slopeAngle > .pi { slopeAngle -= 2 * .pi }
         slopeAngle += (target - slopeAngle) * (1 - exp(-CGFloat(dt) * 28))
         placeOnSlope()
     }

@@ -244,4 +244,37 @@ final class RideTests: XCTestCase {
         XCTAssertEqual(solved.reachableStars.count, level.starCount)
         XCTAssertGreaterThan(solved.kindness, 0.25, "A tap has to be too exact")
     }
+
+    func testGhostRidesTheSameWayAgain() throws {
+        // Crashes into the spikes once, then makes it, with a lift on the way so timing matters.
+        let level = track((.checkpoint, 12, 2), (.spikes, 20, 2), (.lift, 30, 2), (.portal, 50, 8), (.finish, 60, 2))
+        var ride = Ride(level: level), events: [RideEvent] = []
+        while ride.phase != .finished {
+            if events.contains(.respawn), ride.x >= 18.9, !events.contains(.jump) { ride.press() }
+            ride.advance(&events)
+        }
+        XCTAssertTrue(events.contains(.crash))
+        let ghost = try JSONDecoder().decode(Ghost.self, from: JSONEncoder().encode(Ghost(ride)))
+        XCTAssertTrue(ghost.works(on: level))
+        var racer = Ghost.Racer(ghost, on: level), again: [RideEvent] = []
+        for _ in 0..<ghost.ticks { racer.advance(&again) }
+        XCTAssertEqual(again, events)
+
+        var painted = level
+        painted.paint(.block, 30, 1, material: 5)
+        painted.decorate(3, 40, 2)
+        XCTAssertTrue(ghost.works(on: painted), "Only the looks changed")
+        painted.paint(.spikes, 45, 2)
+        XCTAssertFalse(ghost.works(on: painted))
+    }
+
+    func testFasterRideBeatsTheGhost() {
+        func ghost(_ taps: [Double], _ level: Level) -> Ghost { Ghost(ride(level, tapAt: taps).ride) }
+        let level = track((.loop, 20, 2), (.star, 40, 5), (.finish, 60, 2))
+        let slow = ghost([], level), fast = ghost([19], level), starry = ghost([19, 39], level)
+        XCTAssertTrue(slow.isBeaten(by: fast))
+        XCTAssertFalse(fast.isBeaten(by: slow))
+        XCTAssertTrue(fast.isBeaten(by: starry), "Just as fast, with more stars")
+        XCTAssertFalse(fast.isBeaten(by: fast))
+    }
 }

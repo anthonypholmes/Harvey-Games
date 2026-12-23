@@ -10,6 +10,9 @@ final class GameModel: ObservableObject {
         let stars, total: Int
         /// Stars for the garage from this ride: new ones plus the finishing bonus.
         let earned: Int
+        let seconds: Double
+        /// His best before this ride, if he has finished this track before.
+        let best: Double?
     }
 
     @Published private(set) var mode = Mode.build
@@ -40,6 +43,10 @@ final class GameModel: ObservableObject {
         }
     }
 
+    /// His best ride on this track as it is now.
+    @Published private(set) var ghost: Ghost?
+    @Published private(set) var racing: Bool
+
     private(set) var level: Level
     let sound = SoundEngine()
     let scene = GameScene(size: CGSize(width: 1194, height: 834))
@@ -60,6 +67,7 @@ final class GameModel: ObservableObject {
         themeID = level.theme
         starTotal = level.starCount
         muted = settings.bool(forKey: "muted")
+        racing = !settings.bool(forKey: "noGhost")
         sound.muted = muted
         scene.model = self
         scene.show(level, resetCamera: true)
@@ -78,6 +86,7 @@ final class GameModel: ObservableObject {
         starsCollected = 0
         newStars = 0
         mode = .ride
+        ghost = store.loadGhost(slot).flatMap { $0.works(on: level) ? $0 : nil }
         sound.play(.tap)
         scene.startRide()
     }
@@ -97,6 +106,13 @@ final class GameModel: ObservableObject {
         newStars = 0
         sound.play(.tap)
         scene.startRide()
+    }
+
+    func toggleGhost() {
+        racing.toggle()
+        settings.set(!racing, forKey: "noGhost")
+        sound.play(.tap)
+        scene.showGhost(racing)
     }
 
     var paintsBlocks: Bool {
@@ -278,11 +294,17 @@ final class GameModel: ObservableObject {
         return true
     }
 
-    func rideFinished(stars: Int, squares: Int) {
+    func rideFinished(_ ride: Ride) {
+        let stars = ride.stars.count, squares = Int(ride.x - 1.5)
+        let now = Ghost(ride), before = ghost
+        if before?.isBeaten(by: now) ?? true {
+            ghost = now
+            do { try store.save(now, for: slot) } catch { saveFailed = true }
+        }
         let bonus = garage.finish(oldStars: stars - newStars, squares: squares)
         garageUnsaved = true
         save()
-        result = Result(stars: stars, total: starTotal, earned: newStars + bonus)
+        result = Result(stars: stars, total: starTotal, earned: newStars + bonus, seconds: now.seconds, best: before?.seconds)
     }
 
     func save() {

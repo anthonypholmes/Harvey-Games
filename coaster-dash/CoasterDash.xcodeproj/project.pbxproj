@@ -6,17 +6,52 @@
 	objectVersion = 77;
 	objects = {
 
-		C0A57E2DA50000000000000B = {
+/* Begin PBXContainerItemProxy section */
+		C0A57E2DA50000000000000B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = C0A57E2DA500000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = C0A57E2DA500000000000008;
 			remoteInfo = CoasterDash;
 		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
 		C0A57E2DA500000000000004 /* CoasterDash.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CoasterDash.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0A57E2DA500000000000005 /* CoasterDashTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CoasterDashTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		C0A57E2DA500000000000006 /* CoasterDash */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CoasterDash; sourceTree = "<group>"; };
-		C0A57E2DA500000000000007 /* CoasterDashTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CoasterDashTests; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		C0A57E2DA500000000000006 /* CoasterDash */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CoasterDash;
+			sourceTree = "<group>";
+		};
+		C0A57E2DA500000000000007 /* CoasterDashTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CoasterDashTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C0A57E2DA500000000000015 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0A57E2DA500000000000018 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
 		C0A57E2DA500000000000002 = {
 			isa = PBXGroup;
 			children = (
@@ -35,9 +70,12 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
 		C0A57E2DA500000000000008 /* CoasterDash */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C0A57E2DA50000000000001F;
+			buildConfigurationList = C0A57E2DA50000000000001F /* Build configuration list for PBXNativeTarget "CoasterDash" */;
 			buildPhases = (
 				C0A57E2DA500000000000014 /* Sources */,
 				C0A57E2DA500000000000015 /* Frameworks */,
@@ -52,12 +90,12 @@
 			);
 			name = CoasterDash;
 			productName = CoasterDash;
-			productReference = C0A57E2DA500000000000004;
+			productReference = C0A57E2DA500000000000004 /* CoasterDash.app */;
 			productType = "com.apple.product-type.application";
 		};
 		C0A57E2DA500000000000009 /* CoasterDashTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C0A57E2DA500000000000020;
+			buildConfigurationList = C0A57E2DA500000000000020 /* Build configuration list for PBXNativeTarget "CoasterDashTests" */;
 			buildPhases = (
 				C0A57E2DA500000000000017 /* Sources */,
 				C0A57E2DA500000000000018 /* Frameworks */,
@@ -66,21 +104,19 @@
 			buildRules = (
 			);
 			dependencies = (
-				C0A57E2DA50000000000000A,
+				C0A57E2DA50000000000000A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C0A57E2DA500000000000007 /* CoasterDashTests */,
 			);
 			name = CoasterDashTests;
 			productName = CoasterDashTests;
-			productReference = C0A57E2DA500000000000005;
+			productReference = C0A57E2DA500000000000005 /* CoasterDashTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		C0A57E2DA50000000000000A = {
-			isa = PBXTargetDependency;
-			target = C0A57E2DA500000000000008 /* CoasterDash */;
-			targetProxy = C0A57E2DA50000000000000B;
-		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
 		C0A57E2DA500000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
@@ -92,7 +128,7 @@
 					};
 				};
 			};
-			buildConfigurationList = C0A57E2DA50000000000001E;
+			buildConfigurationList = C0A57E2DA50000000000001E /* Build configuration list for PBXProject "CoasterDash" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -109,36 +145,11 @@
 				C0A57E2DA500000000000009 /* CoasterDashTests */,
 			);
 		};
-		C0A57E2DA500000000000014 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C0A57E2DA500000000000015 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
 		C0A57E2DA500000000000016 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C0A57E2DA500000000000017 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C0A57E2DA500000000000018 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -151,6 +162,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C0A57E2DA500000000000014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0A57E2DA500000000000017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C0A57E2DA50000000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0A57E2DA500000000000008 /* CoasterDash */;
+			targetProxy = C0A57E2DA50000000000000B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
 		C0A57E2DA500000000000028 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -158,18 +197,18 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8TGQ5A7M23;
+				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 2;
-				DEBUG_INFORMATION_FORMAT = "dwarf";
-				ENABLE_TESTABILITY = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
 			};
 			name = Debug;
 		};
@@ -180,15 +219,15 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8TGQ5A7M23;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0;
 				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 2;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -205,7 +244,10 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.holmeshouse.coasterdash;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -223,7 +265,10 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.holmeshouse.coasterdash;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -251,7 +296,10 @@
 			};
 			name = Release;
 		};
-		C0A57E2DA50000000000001E /* project */ = {
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C0A57E2DA50000000000001E /* Build configuration list for PBXProject "CoasterDash" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C0A57E2DA500000000000028 /* Debug */,
@@ -260,7 +308,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C0A57E2DA50000000000001F /* CoasterDash */ = {
+		C0A57E2DA50000000000001F /* Build configuration list for PBXNativeTarget "CoasterDash" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C0A57E2DA50000000000002A /* Debug */,
@@ -269,7 +317,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C0A57E2DA500000000000020 /* CoasterDashTests */ = {
+		C0A57E2DA500000000000020 /* Build configuration list for PBXNativeTarget "CoasterDashTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C0A57E2DA50000000000002C /* Debug */,
@@ -278,6 +326,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+/* End XCConfigurationList section */
 	};
 	rootObject = C0A57E2DA500000000000001 /* Project object */;
 }
