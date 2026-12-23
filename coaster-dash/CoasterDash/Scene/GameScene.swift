@@ -70,7 +70,7 @@ final class GameScene: SKScene {
         effects.zPosition = 30
         chunks.forEach(tileLayer.addChild)
         for node in [grid, station, tileLayer, cart, effects] { world.addChild(node) }
-        for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint] {
+        for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint, .lift] {
             textures["\(tile)"] = SKTexture(cgImage: TileArt.special(tile))
         }
         textures["raised"] = SKTexture(cgImage: TileArt.special(.checkpoint, raised: true))
@@ -209,6 +209,7 @@ final class GameScene: SKScene {
         node.removeAllChildren()
         node.zRotation = 0
         node.isHidden = false
+        node.position = center(CGFloat(column) + 0.5, CGFloat(row) + 0.5)
         node.zPosition = tile == .block ? 0 : tile.isRamp ? 0.5 : 1
         node.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         node.xScale = 1
@@ -238,6 +239,29 @@ final class GameScene: SKScene {
             node.anchorPoint = CGPoint(x: 0.5, y: (depth + 0.5) / (1 + depth))
             node.xScale = tile == .rampUp ? 1 : -1
             node.yScale = hangs ? -1 : 1
+            return
+        }
+        if Tile.stunts.contains(tile), tile != .lift {
+            let left = level[column - 1, row] != tile, right = level[column + 1, row] != tile
+            let name = tile == .tunnel ? "tunnel\(left)\(right)" : "\(tile)"
+            let texture = textures[name] ?? SKTexture(cgImage: TileArt.stunt(tile, left: left, right: right))
+            textures[name] = texture
+            let room = TileArt.room(tile), sunk = level.isSunk(column, row)
+            let front = sunk ? SKSpriteNode() : node
+            front.texture = texture
+            // Tunnels join up, so a touch wider to hide the gaps.
+            front.size = CGSize(width: room.width * Self.unit + (tile == .tunnel ? 0.6 : 0), height: room.height * Self.unit)
+            front.anchorPoint = CGPoint(x: 0.5, y: (room.below + 0.5) / room.height)
+            // Tunnels and cannons go in front of the cart, so he goes inside.
+            front.zPosition = tile == .loop ? 2 : 15
+            node.yScale = level.hangs(column, row) ? -1 : 1
+            if sunk {
+                node.texture = blockPicture
+                node.size = blockSize
+                node.yScale = 1
+                front.position = CGPoint(x: 0, y: Self.unit)
+                node.addChild(front)
+            }
             return
         }
         if level.isSunk(column, row) {
@@ -303,7 +327,7 @@ final class GameScene: SKScene {
         shake = 0
         removeAction(forKey: "fireworks")
         placeCartAtStart()
-        for index in level.tiles.indices where level.tiles[index] == .star || level.tiles[index] == .checkpoint {
+        for index in level.tiles.indices where [.star, .checkpoint, .lift].contains(level.tiles[index]) {
             refresh(index % Level.columns, index / Level.columns)
         }
         grid.run(.fadeIn(withDuration: 0.2))
@@ -373,7 +397,7 @@ final class GameScene: SKScene {
 
         var targetX = buildCameraX, targetY = buildCameraY
         if let ride {
-            targetX = clampCamera(CGFloat(ride.x) - viewColumns(rideTileSize) * Self.cartPlace, tile: rideTileSize)
+            targetX = clampCamera(CGFloat(ride.focus) - viewColumns(rideTileSize) * Self.cartPlace, tile: rideTileSize)
             // Only move up or down when the cart gets near the top or bottom of the view.
             let y = CGFloat(ride.y)
             targetY = clampHeight(min(max(rideCameraY, y - Self.viewRows + 3.6), y - 2.4))
@@ -406,10 +430,14 @@ final class GameScene: SKScene {
             ride.advance(&events)
         }
         self.ride = ride
-        cart.position = center(CGFloat(ride.x + (ride.phase == .rolling ? ride.currentSpeed * spareTime : 0)), CGFloat(ride.y))
+        for (index, node) in tileNodes where level.tiles[index] == .lift {
+            node.position.y = (CGFloat(index / Level.columns) + 0.5 + CGFloat(ride.liftHeight)) * Self.unit
+        }
+        cart.position = center(CGFloat(ride.x + (ride.phase == .rolling && ride.stunt == nil ? ride.currentSpeed * spareTime : 0)), CGFloat(ride.y))
         for event in events { react(to: event) }
 
         guard ride.phase == .rolling else { return }
+        if case .cannon = ride.stunt { return }
         if let picture = trailPictures.randomElement() {
             sparkleTimer -= dt
             if sparkleTimer <= 0 {
@@ -419,7 +447,7 @@ final class GameScene: SKScene {
         }
         let climb = CGFloat(ride.climb / Ride.padSpeed)
         cart.lean(ride.grounded ? 0 : climb)
-        cart.tilt(ride.slope, dt: dt)
+        if case .loop(_, _, let angle) = ride.stunt { cart.roll(CGFloat(angle)) } else { cart.tilt(ride.slope, dt: dt) }
         cart.look(x: 1, y: ride.grounded ? 0 : max(-1, min(1, climb * 1.6)))
         cart.face(ride.grounded && ride.boost == 0 ? .smile : .wow)
         if ride.boost > 0 {
@@ -452,6 +480,22 @@ final class GameScene: SKScene {
         case .boost:
             sound.play(.boost)
             if !UIAccessibility.isReduceMotionEnabled { shake = 7 }
+        case .loop:
+            sound.play(.loop)
+        case .load:
+            sound.play(.load)
+            cart.isHidden = true
+            if let ride, let cannon = tileNodes[Level.index(Int(ride.x), cannonRow(ride))] {
+                let squash = SKAction.scaleX(to: 1.12, y: 0.88 * cannon.yScale, duration: 0.12), back = SKAction.scaleX(to: 1, y: cannon.yScale, duration: 0.12)
+                cannon.run(.repeat(.sequence([squash, back]), count: 3))
+            }
+        case .fire:
+            sound.play(.fire)
+            cart.isHidden = false
+            cart.stretch()
+            cart.spin(0.9)
+            burst(at: cart.position, colors: [0xFF9A1F, 0xFFE14D, 0xFFFFFF, 0xC9CEDD], count: 24, reach: 2.4)
+            if !UIAccessibility.isReduceMotionEnabled { shake = 9 }
         case .bonk:
             sound.play(.land)
         case .flip(let upsideDown):
@@ -482,6 +526,12 @@ final class GameScene: SKScene {
         case .finish:
             celebrate()
         }
+    }
+
+    /// The row of the cannon he is in, which may be set into the floor under him.
+    private func cannonRow(_ ride: Ride) -> Int {
+        let column = Int(ride.x), row = Int(ride.y)
+        return [row, row - 1, row + 1].first { level[column, $0] == .cannon } ?? row
     }
 
     // MARK: Effects
@@ -666,6 +716,13 @@ final class GameScene: SKScene {
                 strokeErases = .tiles
                 return true
             }
+            // A loop is mostly outside its own square, so touching any of it will do.
+            if strokeErases == .anything, let place = level.bigPiece(column, row), model.paint(.air, place.column, place.row) {
+                strokeErases = .tiles
+                level = model.level
+                refreshAround(place.column, place.row)
+                return true
+            }
             guard strokeErases != .tiles, let place = Decoration.place(in: level, column, row),
                   model.decorate(0, place.column, place.row) else { return false }
             strokeErases = .decorations
@@ -673,6 +730,9 @@ final class GameScene: SKScene {
             refreshAround(place.column, place.row)
             return true
         case .tile(let tile):
+            // Leave room for big pieces when he drags along.
+            let width = tile == .loop ? 5 : tile == .cannon ? 2 : 1
+            for near in 1..<max(width, 1) where level[column - near, row] == tile || level[column + near, row] == tile { return false }
             return model.paint(tile, column, row)
         }
     }

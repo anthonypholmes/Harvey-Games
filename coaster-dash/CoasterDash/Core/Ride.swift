@@ -5,6 +5,7 @@ enum RideEvent: Equatable {
     case flip(upsideDown: Bool)
     case star(column: Int, row: Int)
     case checkpoint(column: Int)
+    case loop, load, fire
     case crash, respawn, finish
 }
 
@@ -32,10 +33,25 @@ struct Ride {
     static let cornerHelp = 0.34
     /// How far the wheels can be from a ramp and still be rolling on it. More than one tick of travel.
     static let rampReach = 0.1
+    /// From the rail at the bottom of a loop to its middle.
+    static let loopRadius = 2.2
+    static let cannonPause = 0.7
+    static let cannonSpeed = 24.0
+    static let cannonBoost = 1.0
+    /// How far lifts go up, and how long they take to come back down again.
+    static let liftReach = 2.0
+    static let liftTime = 3.2
     static let crashPause = 0.4
     static let startPause = 0.6
 
     enum Phase: Equatable { case waiting(Double), rolling, crashed(Double), finished }
+
+    /// While one of these is going on, it moves the cart and taps wait.
+    enum Stunt: Equatable {
+        /// `angle` goes from 0 at the bottom to a full turn. `base` is the height of the rail at the bottom.
+        case loop(center: Double, base: Double, angle: Double)
+        case cannon(Double)
+    }
 
     private struct Spawn {
         var x = 1.5
@@ -53,6 +69,8 @@ struct Ride {
     private let hanging: [Bool]
     private let finishColumns: Set<Int>
     private let checkpointColumns: Set<Int>
+    /// The rows with lifts in, for each column that has any.
+    private let lifts: [Int: [Int]]
 
     private(set) var phase = Phase.waiting(Ride.startPause)
     private(set) var x: Double
@@ -67,6 +85,13 @@ struct Ride {
     private(set) var stars: Set<Int> = []
     private(set) var checkpoints: Set<Int> = []
 
+    private(set) var stunt: Stunt?
+    /// Seconds since PLAY.
+    private(set) var time = 0.0
+
+    private var onLift = false
+    /// The cannon he was just fired from, so it doesn't swallow him again on the way out.
+    private var spentCannon: Int?
     private var tap = 0.0
     private var grace = 0.0
     private var touchingPortal = false
@@ -80,7 +105,7 @@ struct Ride {
         self.level = level
         var solid = Array(repeating: false, count: Level.columns * Level.rows)
         var sunk = solid, hanging = solid
-        var finishes = Set<Int>(), checkpoints = Set<Int>()
+        var finishes = Set<Int>(), checkpoints = Set<Int>(), lifts: [Int: [Int]] = [:]
         for column in 0..<Level.columns {
             for row in 0..<Level.rows {
                 let index = Level.index(column, row)
@@ -89,6 +114,7 @@ struct Ride {
                 hanging[index] = level.hangs(column, row)
                 if level[column, row] == .finish { finishes.insert(column) }
                 if level[column, row] == .checkpoint { checkpoints.insert(column) }
+                if level[column, row] == .lift { lifts[column, default: []].append(row) }
             }
         }
         self.solid = solid
@@ -96,6 +122,7 @@ struct Ride {
         self.hanging = hanging
         finishColumns = finishes
         checkpointColumns = checkpoints
+        self.lifts = lifts
         x = spawn.x
         feet = spawn.feet
     }
@@ -108,6 +135,15 @@ struct Ride {
 
     var currentSpeed: Double { boost > 0 ? Self.boostedSpeed : Self.speed }
 
+    /// How far up the lifts are now.
+    var liftHeight: Double { Self.liftReach * (1 - cos(2 * .pi * time / Self.liftTime)) / 2 }
+
+    /// What the camera should follow: going round a loop shouldn't make it sway.
+    var focus: Double {
+        if case .loop(let center, _, _) = stunt { return center }
+        return x
+    }
+
     mutating func press() {
         if phase == .rolling { tap = Self.tapMemory }
     }
@@ -115,6 +151,7 @@ struct Ride {
     /// Moves the ride on by one tick and adds whatever happened to `events`.
     mutating func advance(_ events: inout [RideEvent]) {
         let dt = Self.tick
+        if phase != .finished { time += dt }
         switch phase {
         case .finished:
             return
@@ -130,6 +167,10 @@ struct Ride {
 
         sinceSpawn += dt
         boost = max(0, boost - dt)
+        if let stunt {
+            tap = max(0, tap - dt)
+            return perform(stunt, dt, &events)
+        }
         if tap > 0 && (grounded || grace > 0) {
             climb = Self.jumpSpeed
             grounded = false
@@ -141,12 +182,81 @@ struct Ride {
         tap = max(0, tap - dt)
         grace = max(0, grace - dt)
 
+        let before = x
         x += currentSpeed * dt
         guard clearAhead() else { return crash(&events) }
         moveVertically(dt, &events)
         guard touchTiles(&events) else { return crash(&events) }
         if feet < -1.5 { return crash(&events) }
         passFlags(&events)
+        if phase == .rolling, stunt == nil, grounded, !onLift { enterLoop(from: before, &events) }
+    }
+
+    // MARK: Stunts
+
+    private mutating func enterLoop(from before: Double, _ events: inout [RideEvent]) {
+        let center = Double(middle) + 0.5, local = Int(feet.rounded())
+        guard before < center, x >= center, slope == 0 else { return }
+        let below = row(local - 1)
+        guard level[middle, row(local)] == .loop
+            || (level[middle, below] == .loop && sunk[Level.index(middle, below)]) else { return }
+        x = center
+        stunt = .loop(center: center, base: feet, angle: 0)
+        grounded = false
+        events.append(.loop)
+    }
+
+    private mutating func perform(_ now: Stunt, _ dt: Double, _ events: inout [RideEvent]) {
+        switch now {
+        case .loop(let center, let base, let angle):
+            let reach = Self.loopRadius - Self.size / 2
+            let next = angle + currentSpeed * 1.25 / reach * dt
+            if next >= 2 * .pi {
+                (x, feet, climb, grounded, stunt) = (center, base, 0, true, nil)
+                return
+            }
+            x = center + reach * sin(next)
+            feet = base + reach * (1 - cos(next))
+            stunt = .loop(center: center, base: base, angle: next)
+            for row in cells(y - Self.size / 2, y + Self.size / 2) {
+                for column in columnsUnderCart where level[column, row] == .star { collect(column, row, &events) }
+            }
+        case .cannon(let left):
+            if left > dt { stunt = .cannon(left - dt); return }
+            stunt = nil
+            launch(Self.cannonSpeed)
+            boost = Self.cannonBoost
+            events.append(.fire)
+        }
+    }
+
+    private mutating func collect(_ column: Int, _ row: Int, _ events: inout [RideEvent]) {
+        if stars.insert(Level.index(column, row)).inserted { events.append(.star(column: column, row: row)) }
+    }
+
+    /// The top of the highest lift the wheels could be on. Lifts only hold him up; they are never in the way.
+    private var liftTop: Double? {
+        guard !lifts.isEmpty else { return nil }
+        let up = liftHeight
+        var best: Double?
+        for column in columnsUnderCart {
+            for row in lifts[column] ?? [] {
+                let top = upsideDown ? Double(Level.rows - row) - 0.5 - up : Double(row + 1) + up
+                if top - feet <= Self.cornerHelp, top > best ?? -.infinity { best = top }
+            }
+        }
+        return best
+    }
+
+    /// Would going up to `next` hit the roof of a tunnel he is inside?
+    private func tunnelRoof(_ next: Double) -> Double? {
+        for column in columnsUnderCart {
+            for local in Int(feet.rounded(.down)) - 1...Int(feet.rounded(.down)) where level[column, row(local)] == .tunnel {
+                let roof = Double(local + 2)
+                if level[column, row(local + 1)] != .tunnel, feet + Self.size <= roof + 0.001, next + Self.size > roof { return roof }
+            }
+        }
+        return nil
     }
 
     // MARK: Movement
@@ -248,8 +358,17 @@ struct Ride {
     private mutating func moveVertically(_ dt: Double, _ events: inout [RideEvent]) {
         climb = max(climb - Self.gravity * dt, -Self.fallLimit)
         let next = feet + climb * dt
-        let wasOn = slope
+        let wasOn = slope, wasOnLift = onLift
         slope = 0
+        onLift = false
+        if climb <= 0, let top = liftTop, wasOnLift ? abs(top - feet) <= 0.1 : next <= top {
+            if !grounded { events.append(.land) }
+            feet = top
+            climb = 0
+            grounded = true
+            onLift = true
+            return
+        }
         // On the ground, stay glued to a ramp. In the air, land when it comes up to meet the wheels.
         if let ramp = rampHeight(near: feet, reach: grounded ? Self.rampReach : Self.rampReach * 2),
            grounded ? climb <= 0 : ramp.height >= next {
@@ -288,6 +407,10 @@ struct Ride {
                 feet = Double(head) - Self.size
                 climb = 0
                 events.append(.bonk)
+            } else if let roof = tunnelRoof(next) {
+                feet = roof - Self.size
+                climb = 0
+                events.append(.bonk)
             } else {
                 feet = next
             }
@@ -309,6 +432,7 @@ struct Ride {
         let half = Self.size / 2
         var portal = false, boosting = false
         var launchSpeed = 0.0
+        var cannon: (index: Int, local: Int)?
         // Reaches slightly below the wheels, so tiles sunk into the floor are felt too.
         for local in cells(feet - 0.04, feet + Self.size) {
             for column in columnsUnderCart {
@@ -336,15 +460,29 @@ struct Ride {
                 case .portal where !below:
                     portal = true
                 case .star where !below:
-                    if stars.insert(index).inserted {
-                        events.append(.star(column: column, row: row))
-                    }
+                    collect(column, row, &events)
+                case .cannon:
+                    if below ? sunk[index] : !sunk[index] { cannon = (index, below ? local + 1 : local) }
                 default:
                     break
                 }
             }
         }
 
+        if let cannon {
+            if cannon.index != spentCannon, cannon.index % Level.columns == middle {
+                x = Double(middle) + 0.5
+                feet = Double(cannon.local)
+                climb = 0
+                grounded = false
+                slope = 0
+                onLift = false
+                stunt = .cannon(Self.cannonPause)
+                spentCannon = cannon.index
+                events.append(.load)
+                return true
+            }
+        } else { spentCannon = nil }
         if launchSpeed > 0 {
             events.append(launchSpeed == Self.padSpeed ? .pad : .slime)
             launch(launchSpeed)
@@ -383,7 +521,7 @@ struct Ride {
             events.append(.checkpoint(column: column))
         }
         // Saved at the next landing, so he never comes back in mid-air.
-        if checkpointPending && grounded {
+        if checkpointPending && grounded && !onLift {
             checkpointPending = false
             quickCrashes = 0
             spawn = Spawn(x: x, feet: feet, upsideDown: upsideDown, boost: boost, stars: stars, checkpoints: checkpoints)
@@ -416,6 +554,9 @@ struct Ride {
         slope = 0
         tap = 0
         grace = 0
+        stunt = nil
+        onLift = false
+        spentCannon = nil
         touchingPortal = false
         touchingBoost = false
         checkpointPending = false

@@ -17,8 +17,105 @@ enum TileArt {
                 c.scaleBy(x: -1, y: 1)
                 slope(c, look, floor: 0)
             }
+        case .tunnel:
+            return Drawing.square(pixels) { c in
+                c.scaleBy(x: 0.5, y: 0.5)
+                tunnel(c, left: true, right: false)
+                c.translateBy(x: 1, y: 0)
+                tunnel(c, left: false, right: true)
+            }
+        case .cannon: return stunt(tile, pixelsPerSquare: 96)
+        case .loop:
+            // Chunkier than the real one, so it still shows up this small.
+            return Drawing.square(pixels) { c in
+                for (color, width) in [(ink, 0.2), (.hex(0xFF4D4D), 0.12), (.hex(0xFFD93B), 0.04)] as [(CGColor, CGFloat)] {
+                    c.stroke(color, width, .oval(0.5, 0.55, 0.32, 0.32))
+                    c.stroke(color, width, .shape([(0.12, 0.23), (0.88, 0.23)], closed: false))
+                }
+            }
         default: return special(tile, pixels: pixels)
         }
+    }
+
+    // MARK: Stunts
+
+    /// How big the picture of a tile is, in squares. It stands in the middle of its square, `below` its bottom edge.
+    static func room(_ tile: Tile) -> (width: CGFloat, height: CGFloat, below: CGFloat) {
+        switch tile {
+        case .loop: return (5, 5, 0.25)
+        case .tunnel: return (1, 2, 0)
+        case .cannon: return (2, 2, 0)
+        default: return (1, 1, 0)
+        }
+    }
+
+    /// `left` and `right` are for the two ends of a tunnel.
+    static func stunt(_ tile: Tile, left: Bool = false, right: Bool = false, pixelsPerSquare: Int = 128) -> CGImage {
+        let room = room(tile), side = CGFloat(pixelsPerSquare)
+        return Drawing.image(width: Int(room.width * side), height: Int(room.height * side)) { c in
+            c.scaleBy(x: side, y: side)
+            switch tile {
+            case .loop: loop(c)
+            case .tunnel: tunnel(c, left: left, right: right)
+            case .cannon: cannon(c)
+            default: break
+            }
+        }
+    }
+
+    private static func loop(_ c: CGContext) {
+        let r = CGFloat(Ride.loopRadius), x: CGFloat = 2.5, y = 0.25 + r
+        let ring = { (radius: CGFloat) in CGPath.oval(x, y, radius, radius) }
+        // Sleepers first, then the rail he rides on, on the inside.
+        for i in 0..<28 {
+            let angle = CGFloat(i) * .pi / 14
+            c.stroke(ink, 0.12, .shape([(x + cos(angle) * (r - 0.02), y + sin(angle) * (r - 0.02)), (x + cos(angle) * (r + 0.13), y + sin(angle) * (r + 0.13))], closed: false))
+        }
+        c.stroke(ink, 0.15, ring(r + 0.14))
+        c.stroke(.hex(0xFF4D4D), 0.08, ring(r + 0.14))
+        c.stroke(ink, 0.15, ring(r + 0.02))
+        c.stroke(.hex(0xFFD93B), 0.07, ring(r + 0.02))
+    }
+
+    /// Dark enough to hide in, but his eyes still show.
+    private static func tunnel(_ c: CGContext, left: Bool, right: Bool) {
+        c.fill(.hex(0x15102B, 0.68), .box(0, 0, 1, 1.6))
+        c.fill(.hex(0xFFD93B, 0.35), .oval(0.5, 1.4, 0.2, 0.2))
+        c.outlined(.hex(0xFFE88A), .oval(0.5, 1.45, 0.07, 0.09), width: 0.03)
+        c.fill(ink, .box(0, 1.55, 1, 0.45))
+        for i in 0..<2 { c.fill(.hex(i == 0 ? 0x8E86A8 : 0xA69EC0), .box(0.03 + CGFloat(i) * 0.5, 1.6, 0.44, 0.34, 0.06)) }
+        for (shown, x) in [(left, 0), (right, 0.72)] as [(Bool, CGFloat)] where shown {
+            c.fill(ink, .box(x, 0, 0.28, 2, 0.04))
+            for i in 0..<4 { c.fill(.hex(i % 2 == 0 ? 0xC7BFDD : 0x9A92B5), .box(x + 0.04, 0.04 + CGFloat(i) * 0.49, 0.2, 0.44, 0.05)) }
+        }
+    }
+
+    private static func cannon(_ c: CGContext) {
+        c.saveGState()
+        c.translateBy(x: 0.85, y: 0.65)
+        c.rotate(by: 0.95)
+        c.outlined(.hex(0x4A4468), .box(-0.42, -0.4, 1.35, 0.8, 0.3))
+        c.fill(.hex(0x6F688F), .box(-0.25, 0.12, 0.95, 0.14, 0.07))
+        c.outlined(.hex(0xFFD21F), .box(0.18, -0.42, 0.14, 0.84, 0.03), width: 0.04)
+        c.outlined(.hex(0xFF4D4D), .box(0.86, -0.48, 0.22, 0.96, 0.08))
+        c.restoreGState()
+        c.stroke(ink, 0.05, .shape([(0.5, 0.95), (0.3, 1.2)], closed: false))
+        c.fill(.hex(0xFF9A1F), .star(0.27, 1.27, 0.16))
+        c.outlined(.hex(0xB9773F), .oval(0.9, 0.4, 0.34, 0.34))
+        for i in 0..<3 {
+            let angle = CGFloat(i) * .pi / 3
+            c.stroke(ink, 0.05, .shape([(0.9 - cos(angle) * 0.3, 0.4 - sin(angle) * 0.3), (0.9 + cos(angle) * 0.3, 0.4 + sin(angle) * 0.3)], closed: false))
+        }
+        c.outlined(.hex(0xFFD21F), .oval(0.9, 0.4, 0.09, 0.09), width: 0.04)
+    }
+
+    private static func lift(_ c: CGContext) {
+        for (x, y, up) in [(0.3, 0.05, true), (0.7, 0.45, false)] as [(CGFloat, CGFloat, Bool)] {
+            c.outlined(.hex(0xFFE14D), .shape(up ? [(x - 0.14, y + 0.2), (x, y + 0.38), (x + 0.14, y + 0.2)] : [(x - 0.14, y - 0.18), (x, y - 0.36), (x + 0.14, y - 0.18)]), width: 0.03)
+        }
+        c.outlined(.hex(0x2FC6B0), .box(0.03, 0.54, 0.94, 0.42, 0.1))
+        c.fill(.hex(0x9FF3E4), .box(0.1, 0.82, 0.8, 0.07, 0.03))
+        for x in [0.2, 0.8] as [CGFloat] { c.fill(ink, .oval(x, 0.67, 0.05, 0.05)) }
     }
 
     static func block(_ look: Look, top: Bool, bottom: Bool, pixels: Int = 192) -> CGImage {
@@ -89,7 +186,8 @@ enum TileArt {
             case .star: star(c)
             case .finish: finish(c)
             case .checkpoint: checkpoint(c, raised)
-            case .air, .block, .rampUp, .rampDown: break
+            case .lift: lift(c)
+            case .air, .block, .rampUp, .rampDown, .loop, .tunnel, .cannon: break
             }
         }
     }

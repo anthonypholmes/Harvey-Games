@@ -4,7 +4,7 @@ import AVFoundation
 @MainActor
 final class SoundEngine {
     enum Sound: CaseIterable {
-        case jump, land, pad, slime, boost, star, flipUp, flipDown, checkpoint, crash, fanfare, firework, place, erase, tap
+        case jump, land, pad, slime, boost, star, loop, load, fire, flipUp, flipDown, checkpoint, crash, fanfare, firework, place, erase, tap
     }
 
     var muted = false
@@ -54,6 +54,9 @@ final class SoundEngine {
         case .slime: return sweep(0.36, from: 150, to: 520, volume: 0.5, wobble: 13)
         case .boost: return whoosh()
         case .star: return notes([(1318.5, 0), (1975.5, 0.07)], length: 0.35, volume: 0.28)
+        case .loop: return sweep(1.2, from: 220, to: 900, volume: 0.28, wobble: 3)
+        case .load: return sweep(0.6, from: 120, to: 260, volume: 0.4, wobble: 26)
+        case .fire: return pop(0.7, volume: 0.9, sparkle: false)
         case .flipUp: return sweep(0.4, from: 260, to: 1100, volume: 0.32, wobble: 34)
         case .flipDown: return sweep(0.4, from: 1100, to: 260, volume: 0.32, wobble: 34)
         case .checkpoint: return notes([(659.3, 0), (880, 0.09), (1108.7, 0.18)], length: 0.3, volume: 0.26)

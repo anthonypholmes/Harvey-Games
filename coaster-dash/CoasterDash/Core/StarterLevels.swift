@@ -184,6 +184,32 @@ enum StarterLevels {
         track.paint(.finish, 115, 2)
         return track
     }()
+
+    /// Shows off the loops, tunnels, lifts and cannons.
+    static let stuntShow: Level = {
+        var track = Level(theme: .park)
+        track.stars((8, 2), (9, 2))
+        track.paint(.loop, 16, 2)
+        track.stars((14, 4), (16, 5), (18, 4))
+        track.fill(.tunnel, 24...31, 2...2)
+        track.paint(.spikes, 37, 2)
+        track.stars((37, 5))
+        track.fill(.lift, 44...50, 1...1)
+        track.fill(.air, 44...50, 0...0)
+        track.stars((47, 4))
+        track.paint(.checkpoint, 54, 2)
+        // Fired over a canyon.
+        track.paint(.cannon, 60, 2)
+        track.fill(.air, 63...66, 0...1)
+        track.stars((62, 6), (64, 8), (67, 6))
+        track.paint(.checkpoint, 74, 2)
+        track.paint(.loop, 80, 2)
+        track.paint(.loop, 86, 2)
+        track.stars((80, 5), (86, 5))
+        track.hill(92, height: 3, top: 3)
+        track.paint(.finish, 106, 2)
+        return track
+    }()
 }
 
 private extension Level {

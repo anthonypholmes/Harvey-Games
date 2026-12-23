@@ -93,7 +93,23 @@ struct Level: Equatable {
 
     func isSolid(_ column: Int, _ row: Int) -> Bool {
         let tile = self[column, row]
-        return tile == .block || ((tile == .jumpPad || tile == .boost) && isSunk(column, row))
+        return tile == .block || (tile != .slime && isSunk(column, row))
+    }
+
+    /// The square of the big piece (a loop, tunnel or cannon) that can be seen in this empty square, if there is one.
+    func bigPiece(_ column: Int, _ row: Int) -> (column: Int, row: Int)? {
+        for (tile, side, tall) in [(Tile.tunnel, 0, 2), (.cannon, 1, 2), (.loop, 2, 5)] {
+            // A sunk one stands on top of its square, one higher.
+            for up in 0...tall {
+                for across in -side...side {
+                    for place in [(column + across, row - up), (column + across, row + up)] where self[place.0, place.1] == tile {
+                        let start = isSunk(place.0, place.1) ? 1 : 0
+                        if (place.1 > row) == (hangs(place.0, place.1) && up > 0), (start..<tall + start).contains(up) { return place }
+                    }
+                }
+            }
+        }
+        return nil
     }
 
     /// Spikes, pads, ramps and flags hang from the ceiling when that is all there is to hold them.

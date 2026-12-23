@@ -50,6 +50,7 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 
 ## Rules worth knowing
 
+- **Stunts:** loops always carry him round and collect the stars on the way, wherever they are. Lifts only ever hold him up, so they can't crash him. Cannons fire by themselves. A jump inside a tunnel stops at its roof.
 - **Blocks and decorations:** only for looks. Every block rides the same, and the cart passes in front of decorations. All of them are free; stars only buy things in the garage.
 - **Size:** tracks are 240 squares long and 24 tall. Tracks saved when it was 120 by 12 still load. It can grow again but must never shrink.
 - **Station:** the first four columns can't be edited, so a ride never starts with a crash.
@@ -57,5 +58,5 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 - **Save flags:** he comes back where he next landed after the flag, with the same gravity and stars. Three very quick crashes in a row send him back to the start, so he can't get stuck.
 - **Tiles in the floor:** a jump pad, boost or slime painted into the ground works from there and doesn't leave a hole.
 - **Ramps:** paint Up and Down corner to corner to make a hill. They work with or without blocks underneath, and upside down on a ceiling. Rolling off the top of a ramp into thin air throws the cart, further with a boost. The tall end of a ramp is a wall.
-- **Tracks:** six built in, easiest first (Starter Coaster, Happy Hills, Gravity Trick, Jungle Bounce, Moon Rocket, Neon Rush), and twelve of his own. Built-in tracks can be edited and put back.
+- **Tracks:** seven built in, easiest first (Starter Coaster, Happy Hills, Gravity Trick, Jungle Bounce, Moon Rocket, Neon Rush, and Stunt Show for the stunts), and twelve of his own. Built-in tracks can be edited and put back.
 - **Stars for the garage:** he starts with 10. Every star on a built-in track pays 1 the first time he touches it, even if he then crashes. Finishing any full-length track pays 3, plus up to 3 for stars that weren't new; a track shorter than 30 squares pays nothing. Stars he paints himself only count towards that bonus.

@@ -53,6 +53,16 @@ struct BuildBar: View {
                     } action: { model.pick(tile) }
                 }
             }
+        case .stunts:
+            HStack(spacing: 7) {
+                ForEach([.air] + Tile.stunts, id: \.self) { tile in
+                    ToolButton(name: tile.name, chosen: model.tool == .tile(tile), corner: 0) {
+                        TileArt.icon(tile, model.theme.look)
+                    } action: { model.pick(tile) }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity)
         case .blocks:
             swiping {
                 eraser

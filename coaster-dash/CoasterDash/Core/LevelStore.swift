@@ -3,7 +3,7 @@ import Foundation
 /// The tracks he can pick: the built-in ones, easiest first, then his own.
 /// The case names are the file names, so never rename them.
 enum Slot: String, CaseIterable, Identifiable {
-    case starterCoaster, happyHills, gravityTrick, jungleBounce, moonRocket, neonRush
+    case starterCoaster, happyHills, gravityTrick, jungleBounce, moonRocket, neonRush, stuntShow
     case track1, track2, track3, track4, track5, track6, track7, track8, track9, track10, track11, track12
 
     var id: String { rawValue }
@@ -16,6 +16,7 @@ enum Slot: String, CaseIterable, Identifiable {
         case .jungleBounce: return "Jungle Bounce"
         case .moonRocket: return "Moon Rocket"
         case .neonRush: return "Neon Rush"
+        case .stuntShow: return "Stunt Show"
         default: return "My Track \(rawValue.dropFirst("track".count))"
         }
     }
@@ -34,6 +35,7 @@ enum Slot: String, CaseIterable, Identifiable {
         case .jungleBounce: return StarterLevels.jungleBounce
         case .moonRocket: return StarterLevels.moonRocket
         case .neonRush: return StarterLevels.neonRush
+        case .stuntShow: return StarterLevels.stuntShow
         default: return Level(theme: [.park, .neon, .jungle, .space][Self.mine.firstIndex(of: self)! % 4])
         }
     }

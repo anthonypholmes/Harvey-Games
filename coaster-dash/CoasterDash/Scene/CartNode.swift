@@ -108,6 +108,14 @@ final class CartNode: SKNode {
         placeOnSlope()
     }
 
+    /// Turns with the rail of a loop. The ride already puts his middle in the right place.
+    func roll(_ angle: CGFloat) {
+        turner.zRotation = 0
+        slopeAngle = angle
+        fader.zRotation = angle
+        fader.position = .zero
+    }
+
     private func placeOnSlope() {
         fader.zRotation = slopeAngle
         fader.position = CGPoint(x: -sin(slopeAngle) * size / 2, y: (cos(slopeAngle) - 1) * size / 2)

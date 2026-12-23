@@ -175,6 +175,69 @@ final class RideTests: XCTestCase {
     func testMoonRocketIsFair() { checkFair(StarterLevels.moonRocket) }
     func testNeonRushIsFair() { checkFair(StarterLevels.neonRush) }
 
+    func testStuntShowIsFair() { checkFair(StarterLevels.stuntShow) }
+
+    func testLoopGoesAllTheWayRoundAndCarriesOn() {
+        for tile in [(20, 2), (20, 1)] {
+            let level = track((.loop, tile.0, tile.1), (.star, 20, 5), (.finish, 30, 2))
+            var top = 0.0, steepest = 0.0, last: (x: Double, y: Double)?
+            let result = ride(level) { ride, events in
+                top = max(top, ride.y)
+                if let last { steepest = max(steepest, abs(ride.x - last.x), abs(ride.y - last.y)) }
+                last = (ride.x, ride.y)
+                return events.contains(.finish) || events.contains(.crash)
+            }
+            XCTAssertEqual(result.events, [.loop, .star(column: 20, row: 5), .finish])
+            XCTAssertEqual(top, 2 + 2 * Ride.loopRadius - Ride.size / 2, accuracy: 0.01)
+            XCTAssertLessThan(steepest, 0.1, "Jumped")
+        }
+    }
+
+    func testCanJumpOverALoop() {
+        XCTAssertEqual(ride(track((.loop, 20, 2), (.finish, 30, 2)), tapAt: [19]).events, [.jump, .land, .finish])
+    }
+
+    func testCannonFiresOverAWideGap() {
+        for row in [1, 2] {
+            var level = track((.cannon, 20, row), (.finish, 40, 2))
+            for column in 22...26 { for row in 0...1 { level.paint(.air, column, row) } }
+            XCTAssertEqual(ride(level).events, [.load, .fire, .land, .finish], "cannon in row \(row)")
+        }
+    }
+
+    func testStuntsWorkUpsideDown() {
+        var level = track((.portal, 14, 2), (.loop, 24, 9), (.cannon, 32, 9), (.finish, 60, 2))
+        for column in 12...62 { level.paint(.block, column, 10) }
+        XCTAssertEqual(ride(level).events, [.flip(upsideDown: true), .land, .loop, .load, .fire, .land, .finish])
+    }
+
+    func testTunnelKeepsJumpsIn() {
+        var level = track((.finish, 40, 2))
+        for column in 18...30 { level.paint(.tunnel, column, 2) }
+        var top = 0.0
+        let result = ride(level, tapAt: [22]) { ride, events in top = max(top, ride.feet); return events.contains(.finish) }
+        XCTAssertEqual(result.events, [.jump, .bonk, .land, .finish])
+        XCTAssertLessThanOrEqual(top + Ride.size, 4.001)
+    }
+
+    func testLiftsCarryHimAndAreNeverInTheWay() {
+        var finished = 0, high = 0.0
+        // Loops on the way there make him arrive when the lifts are at different heights.
+        for loops in 0...4 {
+            var level = track((.finish, 80, 2))
+            for column in 40...70 { level.paint(.air, column, 0); level.paint(.lift, column, 1) }
+            for loop in 0..<loops { level.paint(.loop, 8 + loop * 6, 2) }
+            let events = ride(level) { ride, events in
+                if ride.grounded, (42...68).contains(ride.x) { high = max(high, ride.feet) }
+                return events.contains(.finish) || events.contains(.crash)
+            }.events
+            if events.last == .finish { finished += 1 }
+        }
+        XCTAssertGreaterThan(finished, 0)
+        XCTAssertGreaterThan(high, 3.5, "Never went up")
+        XCTAssertEqual(ride(track((.lift, 20, 2), (.lift, 21, 3), (.finish, 30, 2))).events, [.finish])
+    }
+
     private func checkFair(_ level: Level) {
         let solved = TrackSolver(level)
         XCTAssertTrue(solved.canFinish)

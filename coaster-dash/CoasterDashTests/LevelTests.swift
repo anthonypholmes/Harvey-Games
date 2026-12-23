@@ -34,7 +34,7 @@ final class LevelTests: XCTestCase {
     }
 
     func testStarterTracksCanBePutBack() {
-        XCTAssertEqual(Slot.builtIn.count, 6)
+        XCTAssertEqual(Slot.builtIn.count, 7)
         for slot in Slot.builtIn { XCTAssertGreaterThan(slot.original.starCount, 0, slot.name) }
     }
 
@@ -82,6 +82,18 @@ final class LevelTests: XCTestCase {
         }
         XCTAssertNil(Decoration.place(in: level, 30, 6))
         XCTAssertNil(Decoration.place(in: level, 34, 2))
+    }
+
+    func testABigPieceIsFoundFromAnySquareItCovers() {
+        var level = Level()
+        level.paint(.loop, 30, 2)
+        level.paint(.block, 50, 12)
+        level.paint(.loop, 50, 11)
+        for (column, row) in [(28, 4), (30, 6), (32, 4)] { XCTAssertEqual(level.bigPiece(column, row)?.column, 30, "\(column), \(row)") }
+        XCTAssertNil(level.bigPiece(33, 4))
+        XCTAssertNil(level.bigPiece(30, 7))
+        XCTAssertEqual(level.bigPiece(50, 8)?.row, 11, "Hanging")
+        XCTAssertNil(level.bigPiece(50, 13))
     }
 
     @MainActor

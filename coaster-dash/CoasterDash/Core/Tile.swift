@@ -14,9 +14,16 @@ enum Tile: Int, CaseIterable {
     case finish = 9
     case checkpoint = 10
     case rampDown = 11
+    case loop = 12
+    /// One square of tunnel, two high. Any number in a row join up.
+    case tunnel = 13
+    /// A platform that goes up and down while he rides.
+    case lift = 14
+    case cannon = 15
 
     /// The toolbar, in order. The eraser is `air`.
     static let toolbar: [Tile] = [.block, .rampUp, .rampDown, .spikes, .jumpPad, .boost, .slime, .portal, .star, .checkpoint, .finish, .air]
+    static let stunts: [Tile] = [.loop, .tunnel, .lift, .cannon]
 
     var name: String {
         switch self {
@@ -32,11 +39,15 @@ enum Tile: Int, CaseIterable {
         case .star: return "Star"
         case .finish: return "Finish"
         case .checkpoint: return "Save"
+        case .loop: return "Loop"
+        case .tunnel: return "Tunnel"
+        case .lift: return "Lift"
+        case .cannon: return "Cannon"
         }
     }
 
     var isRamp: Bool { self == .rampUp || self == .rampDown }
 
     /// Tiles that still work when they are painted into the floor instead of on top of it.
-    var canSink: Bool { self == .jumpPad || self == .boost || self == .slime }
+    var canSink: Bool { [.jumpPad, .boost, .slime, .loop, .cannon].contains(self) }
 }

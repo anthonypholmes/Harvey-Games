@@ -205,6 +205,9 @@ private struct TrackPreview: View {
         case .star: return .yellow
         case .finish: return .white
         case .checkpoint: return .mint
+        case .loop: return .red
+        case .tunnel, .cannon: return .gray
+        case .lift: return .teal
         }
     }
 }
