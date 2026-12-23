@@ -7,6 +7,8 @@ final class CartNode: SKNode {
     /// Turned by jumps and bounces.
     private let turner = SKNode()
     private let squasher = SKNode()
+    /// Everything he can change in the garage, rebuilt by `wear`.
+    private let clothes = SKNode()
     private var eyes: [SKNode] = []
     private var mouths: [CartArt.Mouth: SKSpriteNode] = [:]
     private var pupils: [SKSpriteNode] = []
@@ -21,35 +23,55 @@ final class CartNode: SKNode {
         addChild(fader)
         fader.addChild(turner)
         turner.addChild(squasher)
-        squasher.addChild(SKSpriteNode(texture: SKTexture(cgImage: CartArt.body()), size: CGSize(width: size, height: size)))
-        for mouth in CartArt.Mouth.allCases {
-            let node = SKSpriteNode(texture: SKTexture(cgImage: CartArt.mouth(mouth)), size: CGSize(width: size, height: size))
-            node.zPosition = 1
-            node.isHidden = mouth != .smile
-            mouths[mouth] = node
-            squasher.addChild(node)
-        }
-        let eye = SKTexture(cgImage: CartArt.eye()), pupil = SKTexture(cgImage: CartArt.pupil())
-        for place in CartArt.eyes {
-            let holder = SKNode()
-            holder.position = CGPoint(x: (place.x - 0.5) * size, y: (place.y - 0.5) * size)
-            holder.zPosition = 2
-            let across = CartArt.eyeRadius * 2 * size
-            holder.addChild(SKSpriteNode(texture: eye, size: CGSize(width: across, height: across)))
-            let dot = SKSpriteNode(texture: pupil, size: CGSize(width: across * 0.5, height: across * 0.5))
-            dot.zPosition = 1
-            holder.addChild(dot)
-            pupils.append(dot)
-            eyes.append(holder)
-            squasher.addChild(holder)
-        }
-        look(x: 1, y: 0)
-        let shut = SKAction.scaleY(to: 0.1, duration: 0.06), open = SKAction.scaleY(to: 1, duration: 0.08)
-        for eye in eyes {
-            // The same timing for both eyes: a wink every time would look odd.
-            eye.run(.repeatForever(.sequence([.wait(forDuration: 2.3), shut, open, .wait(forDuration: 1.1), shut, open, shut, open])))
-        }
+        squasher.addChild(clothes)
+        wear(Outfit())
     }
+
+    /// Dresses the cart. The ride rules never change: a big hat doesn't make him easier to hit.
+    func wear(_ outfit: Outfit) {
+        clothes.removeAllChildren()
+        mouths = [:]
+        eyes = []
+        pupils = []
+        add(CartArt.layer { outfit.cart.draw($0) }, z: 0)
+        for mouth in CartArt.Mouth.allCases {
+            mouths[mouth] = add(CartArt.layer { outfit.face.mouth($0, mouth) }, z: 1)
+        }
+        for eye in outfit.face.eyes { addEye(eye) }
+        add(CartArt.layer { outfit.face.over($0); outfit.hat.draw($0) }, z: 4)
+        face(.smile)
+        look(x: 1, y: 0)
+    }
+
+    @discardableResult
+    private func add(_ picture: CGImage, z: CGFloat) -> SKSpriteNode {
+        let frame = CartArt.frame
+        let node = SKSpriteNode(texture: SKTexture(cgImage: picture), size: CGSize(width: frame.width * size, height: frame.height * size))
+        node.position = CGPoint(x: (frame.midX - 0.5) * size, y: (frame.midY - 0.5) * size)
+        node.zPosition = z
+        clothes.addChild(node)
+        return node
+    }
+
+    private func addEye(_ eye: CartArt.Eye) {
+        let holder = SKNode()
+        holder.position = CGPoint(x: (eye.x - 0.5) * size, y: (eye.y - 0.5) * size)
+        holder.zPosition = 2
+        let across = eye.radius * 2 * size
+        holder.addChild(SKSpriteNode(texture: Self.eyeball, size: CGSize(width: across, height: across)))
+        let dot = SKSpriteNode(texture: Self.pupil, size: CGSize(width: across * 0.5, height: across * 0.5))
+        dot.zPosition = 1
+        holder.addChild(dot)
+        pupils.append(dot)
+        eyes.append(holder)
+        clothes.addChild(holder)
+        let shut = SKAction.scaleY(to: 0.1, duration: 0.06), open = SKAction.scaleY(to: 1, duration: 0.08)
+        // The same timing for every eye: a wink every time would look odd.
+        holder.run(.repeatForever(.sequence([.wait(forDuration: 2.3), shut, open, .wait(forDuration: 1.1), shut, open, shut, open])))
+    }
+
+    private static let eyeball = SKTexture(cgImage: Drawing.square(128, CartArt.eyeball))
+    private static let pupil = SKTexture(cgImage: Drawing.square(64, CartArt.pupil))
 
     required init?(coder: NSCoder) { fatalError("Not used") }
 
@@ -89,6 +111,11 @@ final class CartNode: SKNode {
     private func placeOnSlope() {
         fader.zRotation = slopeAngle
         fader.position = CGPoint(x: -sin(slopeAngle) * size / 2, y: (cos(slopeAngle) - 1) * size / 2)
+    }
+
+    /// The middle of the back of the cart, where a trail starts, and which way the cart is tipped there.
+    func tail(in node: SKNode) -> (point: CGPoint, angle: CGFloat) {
+        (node.convert(CGPoint(x: -size * 0.5, y: 0), from: fader), slopeAngle * yScale)
     }
 
     func spin(_ duration: TimeInterval) {

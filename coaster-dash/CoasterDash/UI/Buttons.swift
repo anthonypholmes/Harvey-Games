@@ -4,7 +4,15 @@ extension Color {
     static let ink = Color(cgColor: CartArt.ink)
     static let go = Color(cgColor: .hex(0x21B455))
     static let build = Color(cgColor: .hex(0x1277E8))
+    static let starGold = Color(cgColor: .hex(0xC27C00))
     static let panel = Color(cgColor: .hex(0xFFFFFF, 0.94))
+}
+
+extension View {
+    /// Keeps the system's edge swipes out of the way of a busy thumb, where iPadOS can (16 and newer).
+    @ViewBuilder func guardsScreenEdges() -> some View {
+        if #available(iOS 16, *) { persistentSystemOverlays(.hidden).defersSystemGestures(on: .all) } else { self }
+    }
 }
 
 extension Font {

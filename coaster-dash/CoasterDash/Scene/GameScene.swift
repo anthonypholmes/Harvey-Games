@@ -31,6 +31,9 @@ final class GameScene: SKScene {
     private var tileNodes: [Int: SKSpriteNode] = [:]
     private var textures: [String: SKTexture] = [:]
     private var trailTimer = 0.0
+    private var trail = Trail.all[0]
+    private var trailPictures: [SKTexture] = []
+    private var sparkleTimer = 0.0
 
     // Painting
     private var touches: [UITouch: CGPoint] = [:]
@@ -200,6 +203,12 @@ final class GameScene: SKScene {
         cart.position = center(1.5, CGFloat(Level.groundRows) + CGFloat(Ride.size) / 2)
     }
 
+    func wear(_ outfit: Outfit) {
+        cart.wear(outfit)
+        trail = outfit.trail
+        trailPictures = trail.pictures.map { SKTexture(cgImage: Drawing.square(96, $0)) }
+    }
+
     // MARK: Switching between building and riding
 
     func startRide() {
@@ -297,6 +306,13 @@ final class GameScene: SKScene {
         for event in events { react(to: event) }
 
         guard ride.phase == .rolling else { return }
+        if let picture = trailPictures.randomElement() {
+            sparkleTimer -= dt
+            if sparkleTimer <= 0 {
+                sparkleTimer = trail.every
+                leave(picture)
+            }
+        }
         let climb = CGFloat(ride.climb / Ride.padSpeed)
         cart.lean(ride.grounded ? 0 : climb)
         cart.tilt(ride.slope, dt: dt)
@@ -343,6 +359,7 @@ final class GameScene: SKScene {
             tileNodes[Level.index(column, row)]?.isHidden = true
             burst(at: center(CGFloat(column) + 0.5, CGFloat(row) + 0.5), colors: [0xFFD21F, 0xFFF3A8, 0xFFFFFF], count: 10, reach: 1.3, stars: true)
             model.rideCollected(ride?.stars.count ?? 0)
+            if model.rideFound(Level.index(column, row)) { plusOne(at: center(CGFloat(column) + 0.5, CGFloat(row) + 1)) }
         case .checkpoint(let column):
             sound.play(.checkpoint)
             for row in 0..<Level.rows where level[column, row] == .checkpoint {
@@ -403,6 +420,34 @@ final class GameScene: SKScene {
         streak.run(.sequence([.group([.fadeOut(withDuration: 0.35), .moveBy(x: -40, y: 0, duration: 0.35)]), .removeFromParent()]))
     }
 
+    /// One piece of the trail he bought.
+    private func leave(_ picture: SKTexture) {
+        let u = Self.unit, side = trail.size * u
+        let bit = SKSpriteNode(texture: picture, size: CGSize(width: side, height: side))
+        let tail = cart.tail(in: effects)
+        bit.position = CGPoint(x: tail.point.x, y: tail.point.y + .random(in: -1...1) * trail.scatter * u)
+        bit.zRotation = tail.angle
+        bit.zPosition = -20 // Behind the cart, in front of the tiles.
+        effects.addChild(bit)
+        let time = 0.6
+        let up: CGFloat = ride?.upsideDown == true ? -1 : 1
+        var moves: [SKAction] = [.fadeOut(withDuration: time), .moveBy(x: 0, y: trail.rise * up * u, duration: time)]
+        if trail.rise > 0 { moves.append(.scale(to: 0.5, duration: time)) }
+        bit.run(.sequence([.group(moves), .removeFromParent()]))
+    }
+
+    /// Shows that a star was a new one for the garage.
+    private func plusOne(at point: CGPoint) {
+        let label = SKLabelNode(attributedText: NSAttributedString(string: "+1", attributes: [
+            .font: UIFont.systemFont(ofSize: 44, weight: .black), .foregroundColor: UIColor(cgColor: .hex(0xFFD21F)),
+            .strokeColor: UIColor(cgColor: CartArt.ink), .strokeWidth: -7,
+        ]))
+        label.position = point
+        label.zPosition = 5
+        effects.addChild(label)
+        label.run(.sequence([.group([.moveBy(x: 0, y: Self.unit, duration: 0.8), .sequence([.wait(forDuration: 0.45), .fadeOut(withDuration: 0.35)])]), .removeFromParent()]))
+    }
+
     private func celebrate() {
         guard let ride else { return }
         model.sound.play(.fanfare)
@@ -418,7 +463,7 @@ final class GameScene: SKScene {
         run(.sequence([.wait(forDuration: 1.1), .run { [weak self] in
             // He may have pressed Edit while the fireworks were starting.
             guard let self, self.ride?.phase == .finished else { return }
-            self.model.rideFinished(stars: ride.stars.count)
+            self.model.rideFinished(stars: ride.stars.count, squares: Int(ride.x - 1.5))
         }]), withKey: "result")
     }
 

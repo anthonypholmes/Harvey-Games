@@ -43,27 +43,35 @@ enum Slot: String, CaseIterable, Identifiable {
     }
 }
 
-/// Keeps each track in its own small file on the iPad.
+/// Keeps each track, and the garage, in its own small file on the iPad.
 struct LevelStore {
     let folder: URL
 
-    init(folder: URL = URL.applicationSupportDirectory.appending(path: "Tracks")) {
+    init(folder: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Tracks")) {
         self.folder = folder
     }
 
-    private func file(_ slot: Slot) -> URL { folder.appending(path: slot.rawValue + ".json") }
+    func load(_ slot: Slot) -> Level { read(slot.rawValue) ?? slot.original }
 
-    func load(_ slot: Slot) -> Level {
-        guard let data = try? Data(contentsOf: file(slot)) else { return slot.original }
-        if let level = try? JSONDecoder().decode(Level.self, from: data) { return level }
+    func save(_ level: Level, to slot: Slot) throws { try write(level, slot.rawValue) }
+
+    func loadGarage() -> Garage { read("garage") ?? Garage() }
+
+    func save(_ garage: Garage) throws { try write(garage, "garage") }
+
+    private func file(_ name: String) -> URL { folder.appendingPathComponent(name + ".json") }
+
+    private func read<T: Decodable>(_ name: String) -> T? {
+        guard let data = try? Data(contentsOf: file(name)) else { return nil }
+        if let value = try? JSONDecoder().decode(T.self, from: data) { return value }
         // Keep a file that can't be read, rather than saving over the only copy.
-        let spare = folder.appending(path: "\(slot.rawValue)-unreadable-\(UUID().uuidString).json")
-        try? FileManager.default.moveItem(at: file(slot), to: spare)
-        return slot.original
+        try? FileManager.default.moveItem(at: file(name), to: file("\(name)-unreadable-\(UUID().uuidString)"))
+        return nil
     }
 
-    func save(_ level: Level, to slot: Slot) throws {
+    private func write<T: Encodable>(_ value: T, _ name: String) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try JSONEncoder().encode(level).write(to: file(slot), options: .atomic)
+        try JSONEncoder().encode(value).write(to: file(name), options: .atomic)
     }
 }

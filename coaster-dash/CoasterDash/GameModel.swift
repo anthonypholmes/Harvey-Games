@@ -4,7 +4,11 @@ import SwiftUI
 @MainActor
 final class GameModel: ObservableObject {
     enum Mode { case build, ride }
-    struct Result: Equatable { let stars, total: Int }
+    struct Result: Equatable {
+        let stars, total: Int
+        /// Stars for the garage from this ride: new ones plus the finishing bonus.
+        let earned: Int
+    }
 
     @Published private(set) var mode = Mode.build
     @Published var tool = Tile.block
@@ -14,6 +18,10 @@ final class GameModel: ObservableObject {
     @Published private(set) var starTotal = 0
     @Published private(set) var result: Result?
     @Published var choosingTrack = false
+    @Published private(set) var garage: Garage
+    @Published private(set) var inGarage = false
+    /// Something he hasn't bought yet, tried on in the garage.
+    @Published private(set) var tryingOn: (any GarageItem)?
     @Published private(set) var saveFailed = false
     @Published var muted: Bool {
         didSet {
@@ -28,6 +36,8 @@ final class GameModel: ObservableObject {
     private let store: LevelStore
     private let settings: UserDefaults
     private var unsaved = false
+    private var garageUnsaved = false
+    private var newStars = 0
 
     init(store: LevelStore = LevelStore(), settings: UserDefaults = .standard) {
         self.store = store
@@ -36,12 +46,14 @@ final class GameModel: ObservableObject {
         let level = store.load(slot)
         self.slot = slot
         self.level = level
+        garage = store.loadGarage()
         themeID = level.theme
         starTotal = level.starCount
         muted = settings.bool(forKey: "muted")
         sound.muted = muted
         scene.model = self
         scene.show(level, resetCamera: true)
+        scene.wear(Outfit(garage))
     }
 
     var theme: Theme { .of(themeID) }
@@ -54,6 +66,7 @@ final class GameModel: ObservableObject {
         save()
         result = nil
         starsCollected = 0
+        newStars = 0
         mode = .ride
         sound.play(.tap)
         scene.startRide()
@@ -61,6 +74,7 @@ final class GameModel: ObservableObject {
 
     func edit() {
         guard mode == .ride else { return }
+        save()
         result = nil
         mode = .build
         sound.play(.tap)
@@ -70,6 +84,7 @@ final class GameModel: ObservableObject {
     func replay() {
         result = nil
         starsCollected = 0
+        newStars = 0
         sound.play(.tap)
         scene.startRide()
     }
@@ -111,6 +126,47 @@ final class GameModel: ObservableObject {
         scene.show(newLevel, resetCamera: true)
     }
 
+    // MARK: Garage
+
+    /// What the cart looks like in the garage, with anything he is trying on.
+    var outfit: Outfit {
+        var outfit = Outfit(garage)
+        if let tryingOn { outfit.put(on: tryingOn) }
+        return outfit
+    }
+
+    func openGarage() {
+        edit()
+        sound.play(.tap)
+        inGarage = true
+    }
+
+    func closeGarage() {
+        inGarage = false
+        tryingOn = nil
+        save()
+    }
+
+    /// Puts on something he has, or tries on something he hasn't.
+    func pick(_ item: any GarageItem) {
+        sound.play(.tap)
+        if garage.has(item) { wear(item) } else { tryingOn = item }
+    }
+
+    func buy() {
+        guard let item = tryingOn, garage.buy(item.key, price: item.price) else { return }
+        sound.play(.fanfare)
+        wear(item)
+    }
+
+    private func wear(_ item: any GarageItem) {
+        tryingOn = nil
+        garage.wear(item.id, as: type(of: item).kind.rawValue)
+        garageUnsaved = true
+        save()
+        scene.wear(Outfit(garage))
+    }
+
     // MARK: From the track
 
     func paint(_ tile: Tile, _ column: Int, _ row: Int) -> Bool {
@@ -129,13 +185,28 @@ final class GameModel: ObservableObject {
 
     func rideCollected(_ stars: Int) { starsCollected = stars }
 
-    func rideFinished(stars: Int) { result = Result(stars: stars, total: starTotal) }
+    /// Returns true if the star is a new one for the garage.
+    func rideFound(_ square: Int) -> Bool {
+        guard garage.find(square, on: slot) else { return false }
+        newStars += 1
+        garageUnsaved = true
+        return true
+    }
+
+    func rideFinished(stars: Int, squares: Int) {
+        let bonus = garage.finish(oldStars: stars - newStars, squares: squares)
+        garageUnsaved = true
+        save()
+        result = Result(stars: stars, total: starTotal, earned: newStars + bonus)
+    }
 
     func save() {
-        guard unsaved else { return }
+        guard unsaved || garageUnsaved else { return }
         do {
-            try store.save(level, to: slot)
+            if unsaved { try store.save(level, to: slot) }
             unsaved = false
+            if garageUnsaved { try store.save(garage) }
+            garageUnsaved = false
             saveFailed = false
         } catch {
             saveFailed = true

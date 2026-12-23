@@ -18,14 +18,15 @@ struct ContentView: View {
             .padding(.bottom, 16)
             .ignoresSafeArea()
             if model.choosingTrack { TrackPicker(model: model) }
+            if model.inGarage { GarageView(model: model) }
             if let result = model.result { ResultPanel(model: model, result: result) }
         }
         .animation(.easeOut(duration: 0.2), value: model.mode)
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: model.result)
         .animation(.easeOut(duration: 0.15), value: model.choosingTrack)
+        .animation(.easeOut(duration: 0.15), value: model.inGarage)
         .statusBarHidden()
-        .persistentSystemOverlays(.hidden)
-        .defersSystemGestures(on: .all)
+        .guardsScreenEdges()
         .onChange(of: scenePhase) { phase in
             if phase != .active { model.scene.endStroke(); model.save() }
         }
@@ -51,6 +52,15 @@ struct ContentView: View {
                 }
                 .accessibilityLabel("Change look. Now \(model.theme.name)")
                 square(model.slot.isStarter ? "arrow.counterclockwise" : "trash.fill", "Start again") { confirmingStartAgain = true }
+                Button { model.openGarage() } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "car.fill")
+                        Image(systemName: "star.fill").foregroundStyle(Color.starGold)
+                        Text("\(model.garage.stars)").monospacedDigit()
+                    }
+                    .font(.chunky(20)).padding(.horizontal, 16).frame(height: 56)
+                }
+                .accessibilityLabel("Garage. \(model.garage.stars) stars to spend")
             } else {
                 Label("\(model.starsCollected) / \(model.starTotal)", systemImage: "star.fill")
                     .font(.chunky(24)).monospacedDigit()
@@ -127,7 +137,10 @@ struct ResultPanel: View {
             Text("You did it!").font(.chunky(52)).foregroundStyle(Color.ink)
             if result.total > 0 {
                 Label("\(result.stars) of \(result.total) stars", systemImage: "star.fill")
-                    .font(.chunky(30)).foregroundStyle(Color(cgColor: .hex(0xC27C00)))
+                    .font(.chunky(30)).foregroundStyle(Color.starGold)
+            }
+            if result.earned > 0 {
+                Text("+\(result.earned) for your garage!").font(.chunky(24)).foregroundStyle(Color.ink)
             }
             HStack(spacing: 18) {
                 Button { model.replay() } label: {
@@ -138,6 +151,10 @@ struct ResultPanel: View {
                     Label("Edit", systemImage: "hammer.fill").font(.chunky(28)).frame(width: 190, height: 76)
                 }
                 .buttonStyle(ChunkyStyle(color: .build, text: .white))
+                Button { model.openGarage() } label: {
+                    Label("Garage", systemImage: "car.fill").font(.chunky(28)).frame(width: 190, height: 76)
+                }
+                .buttonStyle(ChunkyStyle(color: .yellow))
             }
         }
         .padding(34)
@@ -170,13 +187,19 @@ struct TrackPicker: View {
             ForEach(slots) { slot in
                 Button { model.choose(slot) } label: {
                     HStack(spacing: 12) {
-                        Text(slot.name).font(.chunky(20)).lineLimit(1).frame(width: 172, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(slot.name).font(.chunky(20)).lineLimit(1)
+                            if slot.isStarter {
+                                Label("\(model.garage.foundCount(on: slot)) of \(slot.original.starCount)", systemImage: "star.fill")
+                                    .font(.chunky(15)).foregroundStyle(Color.starGold)
+                            }
+                        }
+                        .frame(width: 172, alignment: .leading)
                         TrackPreview(level: model.preview(slot))
                     }
                     .padding(10)
                 }
                 .buttonStyle(ChunkyStyle(color: slot == model.slot ? .yellow : .white))
-                .accessibilityLabel(slot.name)
             }
         }
     }

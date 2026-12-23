@@ -7,7 +7,7 @@ An iPad game: build a roller coaster out of big tiles, press PLAY, and tap to ju
 1. Open `coaster-dash/CoasterDash.xcodeproj` in Xcode.
 2. Pick an iPad, or an iPad simulator, at the top and press ▶.
 
-It needs iPadOS 16 or newer and plays in landscape.
+It plays in landscape and is built for iPadOS 15 or newer, though only newer versions have been tried. TestFlight itself needs iPadOS 16 (checked December 2026), so put it on an older iPad straight from Xcode with a cable.
 
 ## Send it to TestFlight
 
@@ -28,15 +28,19 @@ Each upload needs a higher build number: **CoasterDash target → General → Bu
 
 | Folder | What it does |
 | --- | --- |
-| `CoasterDash/Core` | The grid, the ride rules, the built-in tracks and saving. No drawing. |
+| `CoasterDash/Core` | The grid, the ride rules, the built-in tracks, his stars and saving. No drawing. |
 | `CoasterDash/Art` | Every picture and colour, drawn in code. |
 | `CoasterDash/Scene` | The moving game: track, cart, camera, painting, confetti. |
-| `CoasterDash/UI` | Buttons, toolbar, track picker and the "You did it!" panel. |
+| `CoasterDash/UI` | Buttons, toolbar, track picker, garage and the "You did it!" panel. |
 | `CoasterDash/SoundEngine.swift` | Every sound, made in code. |
 
 To change how it feels, edit the numbers at the top of `Core/Ride.swift` (speed, jump height, how forgiving taps are), then run the tests with ⌘U. They play every built-in track in every possible way and fail if one can't be finished, a star can't be reached, or a jump needs a tap that is too exact.
 
 `tools/make-icon.sh` redraws the app icon.
+
+## Add something to the garage
+
+Add one entry to the carts, faces, hats or trails list in `Art/GarageItems.swift`: an id, a name, a price in stars and how to draw it. It shows up in the garage by itself. Never change an id once he might own it.
 
 ## Rules worth knowing
 
@@ -46,3 +50,4 @@ To change how it feels, edit the numbers at the top of `Core/Ride.swift` (speed,
 - **Tiles in the floor:** a jump pad, boost or slime painted into the ground works from there and doesn't leave a hole.
 - **Ramps:** paint Up and Down corner to corner to make a hill. They work with or without blocks underneath, and upside down on a ceiling. Rolling off the top of a ramp into thin air throws the cart, further with a boost. The tall end of a ramp is a wall.
 - **Tracks:** six built in, easiest first (Starter Coaster, Happy Hills, Gravity Trick, Jungle Bounce, Moon Rocket, Neon Rush), and three of his own. Built-in tracks can be edited and put back.
+- **Stars for the garage:** he starts with 10. Every star on a built-in track pays 1 the first time he touches it, even if he then crashes. Finishing any full-length track pays 3, plus up to 3 for stars that weren't new; a track shorter than 30 squares pays nothing. Stars he paints himself only count towards that bonus.

@@ -4,7 +4,7 @@ import XCTest
 final class LevelTests: XCTestCase {
     private var folder: URL!
 
-    override func setUp() { folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString) }
+    override func setUp() { folder = FileManager.default.temporaryDirectory.appendingPathComponent( UUID().uuidString) }
     override func tearDown() { try? FileManager.default.removeItem(at: folder) }
 
     func testTheStationCannotBePainted() {
@@ -26,7 +26,7 @@ final class LevelTests: XCTestCase {
 
     func testAnUnreadableFileIsKeptAndTheOriginalLoads() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Data("oops".utf8).write(to: folder.appending(path: "track1.json"))
+        try Data("oops".utf8).write(to: folder.appendingPathComponent( "track1.json"))
         XCTAssertEqual(LevelStore(folder: folder).load(.track1), Slot.track1.original)
         let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         XCTAssertEqual(files.count, 1)
