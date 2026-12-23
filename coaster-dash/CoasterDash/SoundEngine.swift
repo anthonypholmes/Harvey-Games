@@ -4,7 +4,7 @@ import AVFoundation
 @MainActor
 final class SoundEngine {
     enum Sound: CaseIterable {
-        case jump, land, pad, slime, boost, star, loop, load, fire, flipUp, flipDown, checkpoint, crash, fanfare, firework, place, erase, tap
+        case jump, land, pad, slime, boost, star, loop, load, fire, parp, quack, grow, shrink, disco, bubbles, flipUp, flipDown, checkpoint, crash, fanfare, firework, place, erase, tap
     }
 
     var muted = false
@@ -57,6 +57,14 @@ final class SoundEngine {
         case .loop: return sweep(1.2, from: 220, to: 900, volume: 0.28, wobble: 3)
         case .load: return sweep(0.6, from: 120, to: 260, volume: 0.4, wobble: 26)
         case .fire: return pop(0.7, volume: 0.9, sparkle: false)
+        case .parp: return sweep(0.75, from: 150, to: 62, volume: 0.6, wobble: 31)
+        case .quack: return sweep(0.2, from: 620, to: 330, volume: 0.4, wobble: 48)
+        case .grow: return sweep(0.7, from: 420, to: 90, volume: 0.45, wobble: 9)
+        case .shrink: return sweep(0.5, from: 420, to: 1700, volume: 0.28, wobble: 16)
+        case .disco:
+            let tune = [392.0, 392, 523.3, 392, 587.3, 523.3, 392, 466.2, 392, 392, 523.3, 587.3, 698.5, 587.3, 523.3, 784]
+            return notes(tune.enumerated().map { ($1, Double($0) * 0.22) } + (0..<8).map { (98, Double($0) * 0.44) }, length: 0.4, volume: 0.2)
+        case .bubbles: return notes((0..<9).map { (500 * pow(1.12, Double($0 * 5 % 9)), Double($0) * 0.11) }, length: 0.2, volume: 0.2)
         case .flipUp: return sweep(0.4, from: 260, to: 1100, volume: 0.32, wobble: 34)
         case .flipDown: return sweep(0.4, from: 1100, to: 260, volume: 0.32, wobble: 34)
         case .checkpoint: return notes([(659.3, 0), (880, 0.09), (1108.7, 0.18)], length: 0.3, volume: 0.26)

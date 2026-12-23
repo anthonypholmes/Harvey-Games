@@ -220,6 +220,7 @@ private struct TrackPreview: View {
         case .loop: return .red
         case .tunnel, .cannon: return .gray
         case .lift: return .teal
+        default: return .pink
         }
     }
 }

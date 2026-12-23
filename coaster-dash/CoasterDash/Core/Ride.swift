@@ -6,6 +6,7 @@ enum RideEvent: Equatable {
     case star(column: Int, row: Int)
     case checkpoint(column: Int)
     case loop, load, fire
+    case surprise(Tile, column: Int, row: Int)
     case crash, respawn, finish
 }
 
@@ -86,6 +87,8 @@ struct Ride {
     private(set) var checkpoints: Set<Int> = []
 
     private(set) var stunt: Stunt?
+    /// Surprises that have gone off. Only once a ride, even if he crashes and comes back.
+    private(set) var popped: Set<Int> = []
     /// Ticks since PLAY.
     private(set) var ticks = 0
     /// The ticks he tapped at, to ride it again as a ghost.
@@ -226,7 +229,7 @@ struct Ride {
             feet = base + reach * (1 - cos(next))
             stunt = .loop(center: center, base: base, angle: next)
             for row in cells(y - Self.size / 2, y + Self.size / 2) {
-                for column in columnsUnderCart where level[column, row] == .star { collect(column, row, &events) }
+                for column in columnsUnderCart { collect(column, row, &events) }
             }
         case .cannon(let left):
             if left > dt { stunt = .cannon(left - dt); return }
@@ -238,7 +241,9 @@ struct Ride {
     }
 
     private mutating func collect(_ column: Int, _ row: Int, _ events: inout [RideEvent]) {
-        if stars.insert(Level.index(column, row)).inserted { events.append(.star(column: column, row: row)) }
+        let tile = level[column, row]
+        if tile.isSurprise, popped.insert(Level.index(column, row)).inserted { events.append(.surprise(tile, column: column, row: row)) }
+        if tile == .star, stars.insert(Level.index(column, row)).inserted { events.append(.star(column: column, row: row)) }
     }
 
     /// The top of the highest lift the wheels could be on. Lifts only hold him up; they are never in the way.
@@ -467,6 +472,8 @@ struct Ride {
                 case .portal where !below:
                     portal = true
                 case .star where !below:
+                    collect(column, row, &events)
+                case let tile where tile.isSurprise && (!below || sunk[index]):
                     collect(column, row, &events)
                 case .cannon:
                     if below ? sunk[index] : !sunk[index] { cannon = (index, below ? local + 1 : local) }

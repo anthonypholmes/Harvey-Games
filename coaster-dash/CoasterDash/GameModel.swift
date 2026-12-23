@@ -5,7 +5,7 @@ import SwiftUI
 final class GameModel: ObservableObject {
     enum Mode { case build, ride }
     enum Tool: Equatable { case tile(Tile), decoration(Int) }
-    enum Palette: String, CaseIterable { case track = "Track", stunts = "Stunts", blocks = "Blocks", decorations = "Things" }
+    enum Palette: String, CaseIterable { case track = "Track", stunts = "Stunts", blocks = "Blocks", decorations = "Things", surprises = "Surprises" }
     struct Result: Equatable {
         let stars, total: Int
         /// Stars for the garage from this ride: new ones plus the finishing bonus.

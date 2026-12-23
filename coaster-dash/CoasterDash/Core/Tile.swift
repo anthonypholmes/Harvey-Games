@@ -20,9 +20,19 @@ enum Tile: Int, CaseIterable {
     /// A platform that goes up and down while he rides.
     case lift = 14
     case cannon = 15
+    // Surprises. They never change the ride, only how silly it looks and sounds.
+    case present = 16
+    case giant = 17
+    case tiny = 18
+    case whoopee = 19
+    case disco = 20
+    case ducks = 21
+    case bubbles = 22
+    case rocketShow = 23
 
     /// The toolbar, in order. The eraser is `air`.
     static let toolbar: [Tile] = [.block, .rampUp, .rampDown, .spikes, .jumpPad, .boost, .slime, .portal, .star, .checkpoint, .finish, .air]
+    static let surprises: [Tile] = [.present, .giant, .tiny, .whoopee, .disco, .ducks, .bubbles, .rocketShow]
     static let stunts: [Tile] = [.loop, .tunnel, .lift, .cannon]
 
     var name: String {
@@ -43,11 +53,21 @@ enum Tile: Int, CaseIterable {
         case .tunnel: return "Tunnel"
         case .lift: return "Lift"
         case .cannon: return "Cannon"
+        case .present: return "Present"
+        case .giant: return "Giant"
+        case .tiny: return "Tiny"
+        case .whoopee: return "Parp"
+        case .disco: return "Disco"
+        case .ducks: return "Ducks"
+        case .bubbles: return "Bubbles"
+        case .rocketShow: return "Fireworks"
         }
     }
+
+    var isSurprise: Bool { rawValue >= Tile.present.rawValue && rawValue <= Tile.rocketShow.rawValue }
 
     var isRamp: Bool { self == .rampUp || self == .rampDown }
 
     /// Tiles that still work when they are painted into the floor instead of on top of it.
-    var canSink: Bool { [.jumpPad, .boost, .slime, .loop, .cannon].contains(self) }
+    var canSink: Bool { [.jumpPad, .boost, .slime, .loop, .cannon].contains(self) || isSurprise }
 }

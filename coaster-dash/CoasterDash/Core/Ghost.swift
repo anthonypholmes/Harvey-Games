@@ -50,8 +50,8 @@ struct Ghost: Codable, Equatable {
 }
 
 extension Level {
-    /// A number that changes when anything the cart can touch does. Colours and decorations don't count.
+    /// A number that changes when anything the cart can bump into does. Colours, decorations and surprises don't count.
     var fingerprint: UInt64 {
-        tiles.reduce(14_695_981_039_346_656_037) { ($0 ^ UInt64($1.rawValue)) &* 1_099_511_628_211 }
+        tiles.reduce(14_695_981_039_346_656_037) { ($0 ^ UInt64($1.isSurprise ? 0 : $1.rawValue)) &* 1_099_511_628_211 }
     }
 }

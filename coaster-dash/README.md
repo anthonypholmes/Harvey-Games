@@ -50,6 +50,7 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 
 ## Rules worth knowing
 
+- **Surprises:** eight silly things that only change how the ride looks and sounds. On a ride they all look like the same mystery box, so nobody but the builder knows what is coming. Each goes off once a ride.
 - **Stunts:** loops always carry him round and collect the stars on the way, wherever they are. Lifts only ever hold him up, so they can't crash him. Cannons fire by themselves. A jump inside a tunnel stops at its roof.
 - **Blocks and decorations:** only for looks. Every block rides the same, and the cart passes in front of decorations. All of them are free; stars only buy things in the garage.
 - **Size:** tracks are 240 squares long and 24 tall. Tracks saved when it was 120 by 12 still load. It can grow again but must never shrink.

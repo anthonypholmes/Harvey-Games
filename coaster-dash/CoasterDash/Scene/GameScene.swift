@@ -32,6 +32,8 @@ final class GameScene: SKScene {
     private let station = SKShapeNode()
     private let tileLayer = SKNode()
     private let effects = SKNode()
+    /// What the surprises throw about. Stays still on the screen while the track goes by.
+    private let sillies = SKNode()
     private let cart = CartNode(size: GameScene.unit * CGFloat(Ride.size))
     /// His best ride, to race against.
     private let ghostCart = CartNode(size: GameScene.unit * CGFloat(Ride.size))
@@ -91,10 +93,13 @@ final class GameScene: SKScene {
         effects.zPosition = 30
         chunks.forEach(tileLayer.addChild)
         for node in [grid, station, tileLayer, ghostCart, ghostTag, cart, effects] { world.addChild(node) }
-        for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint, .lift] {
+        for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint, .lift] + Tile.surprises {
             textures["\(tile)"] = SKTexture(cgImage: TileArt.special(tile))
         }
         textures["raised"] = SKTexture(cgImage: TileArt.special(.checkpoint, raised: true))
+        textures["mystery"] = SKTexture(cgImage: Drawing.square(192, SurpriseArt.mystery))
+        sillies.zPosition = 60
+        addChild(sillies)
         drawGrid()
         placeCartAtStart()
     }
@@ -339,6 +344,7 @@ final class GameScene: SKScene {
         ghostCart.position = cart.position
         showGhost(model.racing)
         effects.removeAllChildren()
+        sillies.removeAllChildren()
         removeAction(forKey: "fireworks")
         restoreCollectables()
         grid.run(.fadeOut(withDuration: 0.2))
@@ -354,9 +360,10 @@ final class GameScene: SKScene {
             buildCameraY = clampHeight(rideCameraY)
         }
         shake = 0
+        sillies.removeAllChildren()
         removeAction(forKey: "fireworks")
         placeCartAtStart()
-        for index in level.tiles.indices where [.star, .checkpoint, .lift].contains(level.tiles[index]) {
+        for index in level.tiles.indices where [.star, .checkpoint, .lift].contains(level.tiles[index]) || level.tiles[index].isSurprise {
             refresh(index % Level.columns, index / Level.columns)
         }
         grid.run(.fadeIn(withDuration: 0.2))
@@ -367,6 +374,12 @@ final class GameScene: SKScene {
         guard let ride else { return }
         for (index, node) in tileNodes {
             if level.tiles[index] == .star { node.isHidden = ride.stars.contains(index) }
+            if level.tiles[index].isSurprise {
+                // One set into the floor is a picture on top of a block, and the block has to stay.
+                let box = (node.children.first as? SKSpriteNode) ?? node
+                box.texture = textures["mystery"]
+                box.isHidden = ride.popped.contains(index)
+            }
             if level.tiles[index] == .checkpoint {
                 node.texture = textures[ride.checkpoints.contains(index % Level.columns) ? "raised" : "checkpoint"]
             }
@@ -529,6 +542,9 @@ final class GameScene: SKScene {
         case .boost:
             sound.play(.boost)
             if !UIAccessibility.isReduceMotionEnabled { shake = 7 }
+        case .surprise(let tile, let column, let row):
+            if let node = tileNodes[Level.index(column, row)] { (node.children.first ?? node).isHidden = true }
+            surprise(tile, at: center(CGFloat(column) + 0.5, CGFloat(row) + 0.5))
         case .loop:
             sound.play(.loop)
         case .load:
@@ -615,6 +631,106 @@ final class GameScene: SKScene {
         }
     }
 
+    // MARK: Surprises
+
+    private func surprise(_ tile: Tile, at point: CGPoint) {
+        burst(at: point, colors: Self.party, count: 16, reach: 2)
+        let sound = model.sound
+        switch tile {
+        case .present:
+            sound.play(.star)
+            let toy = Decoration.all.randomElement()!, tall = CGFloat(toy.height) * Self.unit
+            let gift = SKSpriteNode(texture: SKTexture(cgImage: toy.picture()), size: CGSize(width: CGFloat(toy.width) * Self.unit, height: tall))
+            gift.position = point
+            gift.setScale(0.1)
+            effects.addChild(gift)
+            let rise = SKAction.group([.scale(to: 1.3, duration: 0.4), .moveBy(x: 2.4 * Self.unit, y: 2.6 * Self.unit, duration: 0.4)])
+            rise.timingMode = .easeOut
+            let wobble = SKAction.sequence([.rotate(toAngle: 0.2, duration: 0.2), .rotate(toAngle: -0.2, duration: 0.2)])
+            gift.run(.sequence([rise, .repeat(wobble, count: 3), .group([.scale(to: 0, duration: 0.3), .rotate(byAngle: 6, duration: 0.3)]), .removeFromParent()]))
+        case .giant:
+            sound.play(.grow)
+            cart.resize(2.3, for: 3)
+        case .tiny:
+            sound.play(.shrink)
+            cart.resize(0.5, for: 3)
+        case .whoopee:
+            sound.play(.parp)
+            for i in 0..<9 {
+                let puff = SKShapeNode(circleOfRadius: .random(in: 12...26))
+                puff.fillColor = UIColor(cgColor: .hex([0x9BE36B, 0xC4F59B, 0x7CC74E].randomElement()!, 0.85))
+                puff.strokeColor = .clear
+                puff.isHidden = true
+                effects.addChild(puff)
+                puff.run(.sequence([.wait(forDuration: Double(i) * 0.07), .run { [weak self, weak puff] in
+                    guard let self else { return }
+                    puff?.position = CGPoint(x: self.cart.position.x - 0.5 * Self.unit, y: self.cart.position.y)
+                    puff?.isHidden = false
+                }, .group([.scale(to: 2.2, duration: 0.9), .fadeOut(withDuration: 0.9), .moveBy(x: -60, y: .random(in: -10...70), duration: 0.9)]), .removeFromParent()]))
+            }
+        case .disco: disco()
+        case .ducks:
+            let picture = SKTexture(cgImage: Drawing.square(192, SurpriseArt.duck))
+            for i in 0..<18 {
+                let side = CGFloat.random(in: 60...120), duck = SKSpriteNode(texture: picture, size: CGSize(width: side, height: side))
+                duck.position = CGPoint(x: .random(in: 0...size.width), y: size.height + side)
+                duck.zRotation = .random(in: -0.5...0.5)
+                sillies.addChild(duck)
+                let fall = SKAction.moveTo(y: -side, duration: .random(in: 1.4...2.2))
+                fall.timingMode = .easeIn
+                var moves: [SKAction] = [.wait(forDuration: Double(i) * 0.12)]
+                if i % 3 == 0 { moves.append(.run { [weak self] in self?.model.sound.play(.quack) }) }
+                duck.run(.sequence(moves + [.group([fall, .rotate(byAngle: .random(in: -3...3), duration: 1.8)]), .removeFromParent()]))
+            }
+        case .bubbles:
+            sound.play(.bubbles)
+            let picture = SKTexture(cgImage: Drawing.square(192, SurpriseArt.bubble))
+            for i in 0..<30 {
+                let side = CGFloat.random(in: 30...110), bubble = SKSpriteNode(texture: picture, size: CGSize(width: side, height: side))
+                bubble.position = CGPoint(x: .random(in: 0...size.width), y: -side)
+                sillies.addChild(bubble)
+                let sway = SKAction.sequence([.moveBy(x: 30, y: 0, duration: 0.5), .moveBy(x: -30, y: 0, duration: 0.5)])
+                bubble.run(.repeatForever(sway))
+                bubble.run(.sequence([.wait(forDuration: Double(i) * 0.08), .moveTo(y: size.height + side, duration: .random(in: 2.2...3.6)), .removeFromParent()]))
+            }
+        case .rocketShow:
+            run(.repeat(.sequence([firework, .wait(forDuration: 0.3)]), count: 8), withKey: "fireworks")
+        default: break
+        }
+    }
+
+    /// A glitter ball and coloured lights. The colours glide slowly, with no flashing.
+    private func disco() {
+        model.sound.play(.disco)
+        sillies.childNode(withName: "disco")?.removeFromParent()
+        let party = SKNode(), time = 3.8
+        party.name = "disco"
+        sillies.addChild(party)
+        let light = SKSpriteNode(color: UIColor(cgColor: .hex(0xA64DFF)), size: size)
+        light.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        light.alpha = 0
+        party.addChild(light)
+        let colors = [0xFF4D9A, 0x2F8CFF, 0x3DDC6B, 0xFFB21F, 0xA64DFF].map { SKAction.colorize(with: UIColor(cgColor: .hex($0)), colorBlendFactor: 1, duration: 0.7) }
+        light.run(.sequence(colors))
+        light.run(.sequence([.fadeAlpha(to: 0.3, duration: 0.4), .wait(forDuration: time - 0.8), .fadeOut(withDuration: 0.4)]))
+        let ball = SKSpriteNode(texture: SKTexture(cgImage: Drawing.square(384, SurpriseArt.discoBall)), size: CGSize(width: 190, height: 190))
+        ball.position = CGPoint(x: size.width / 2, y: size.height + 100)
+        party.addChild(ball)
+        ball.run(.sequence([.moveTo(y: size.height - 180, duration: 0.5), .wait(forDuration: time - 1), .moveTo(y: size.height + 100, duration: 0.5)]))
+        ball.run(.repeatForever(.sequence([.rotate(toAngle: 0.15, duration: 0.44), .rotate(toAngle: -0.15, duration: 0.44)])))
+        for i in 0..<14 {
+            let spot = SKShapeNode(ellipseOf: CGSize(width: 90, height: 60))
+            spot.fillColor = UIColor(cgColor: .hex(Self.party[i % Self.party.count], 0.55))
+            spot.strokeColor = .clear
+            spot.position = CGPoint(x: CGFloat(i) / 13 * size.width, y: .random(in: 0.1...0.8) * size.height)
+            spot.alpha = 0
+            party.addChild(spot)
+            spot.run(.group([.moveBy(x: .random(in: -260...260), y: .random(in: -120...120), duration: time),
+                             .sequence([.fadeIn(withDuration: 0.5), .wait(forDuration: time - 1), .fadeOut(withDuration: 0.5)])]))
+        }
+        party.run(.sequence([.wait(forDuration: time), .removeFromParent()]))
+    }
+
     private func leaveTrail() {
         let streak = SKSpriteNode(color: UIColor(cgColor: .hex([0x5FD0FF, 0xFFF27A, 0xFFFFFF].randomElement()!, 0.8)),
                                   size: CGSize(width: .random(in: 24...60), height: 5))
@@ -651,17 +767,20 @@ final class GameScene: SKScene {
         label.run(.sequence([.group([.moveBy(x: 0, y: Self.unit, duration: 0.8), .sequence([.wait(forDuration: 0.45), .fadeOut(withDuration: 0.35)])]), .removeFromParent()]))
     }
 
+    private var firework: SKAction {
+        .run { [weak self] in
+            guard let self else { return }
+            let x = self.cameraX + self.viewColumns(self.tileSize) * .random(in: 0.12...0.88)
+            self.model.sound.play(.firework)
+            self.burst(at: self.center(x, self.cameraY + .random(in: 5.5...11)), colors: [Self.party.randomElement()!, 0xFFFFFF], count: 34, reach: 2.6, stars: true)
+        }
+    }
+
     private func celebrate() {
         guard let ride else { return }
         model.sound.play(.fanfare)
         cart.face(.wow)
         cart.spin(0.8)
-        let firework = SKAction.run { [weak self] in
-            guard let self else { return }
-            let x = self.cameraX + self.viewColumns(self.tileSize) * .random(in: 0.12...0.88)
-            self.model.sound.play(.firework)
-            self.burst(at: self.center(x, .random(in: 5.5...11)), colors: [Self.party.randomElement()!, 0xFFFFFF], count: 34, reach: 2.6, stars: true)
-        }
         run(.sequence([.wait(forDuration: 0.3), .repeat(.sequence([firework, .wait(forDuration: 0.32)]), count: 12)]), withKey: "fireworks")
         run(.sequence([.wait(forDuration: 1.1), .run { [weak self] in
             // He may have pressed Edit while the fireworks were starting.

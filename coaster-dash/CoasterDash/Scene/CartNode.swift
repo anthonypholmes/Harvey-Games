@@ -137,6 +137,16 @@ final class CartNode: SKNode {
         (node.convert(CGPoint(x: -size * 0.5, y: 0), from: fader), slopeAngle * yScale)
     }
 
+    /// Grows or shrinks him, wheels still on the rail. Only for looks: the ride doesn't change.
+    func resize(_ scale: CGFloat, for time: TimeInterval) {
+        let change = { (scale: CGFloat) -> SKAction in
+            let grow = SKAction.group([.scale(to: scale, duration: 0.35), .moveTo(y: (scale - 1) * self.size / 2, duration: 0.35)])
+            grow.timingMode = .easeInEaseOut
+            return grow
+        }
+        clothes.run(.sequence([change(scale), .wait(forDuration: time), change(1)]), withKey: "size")
+    }
+
     func spin(_ duration: TimeInterval) {
         turner.removeAllActions()
         turner.zRotation = 0
@@ -174,6 +184,9 @@ final class CartNode: SKNode {
         spinning = false
         turner.zRotation = 0
         squasher.setScale(1)
+        clothes.removeAction(forKey: "size")
+        clothes.setScale(1)
+        clothes.position = .zero
         slopeAngle = 0
         placeOnSlope()
         face(.smile)

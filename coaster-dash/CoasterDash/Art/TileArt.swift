@@ -188,6 +188,7 @@ enum TileArt {
             case .checkpoint: checkpoint(c, raised)
             case .lift: lift(c)
             case .air, .block, .rampUp, .rampDown, .loop, .tunnel, .cannon: break
+            default: SurpriseArt.draw(tile, c)
             }
         }
     }

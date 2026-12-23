@@ -13,7 +13,7 @@ struct BuildBar: View {
                         model.palette = palette
                         model.sound.play(.tap)
                     } label: {
-                        Text(palette.rawValue).font(.chunky(20)).frame(width: 104, height: 44)
+                        Text(palette.rawValue).font(.chunky(19)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 104, height: 44)
                     }
                     .buttonStyle(ChunkyStyle(color: chosen ? .yellow : .panel))
                     .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -53,9 +53,9 @@ struct BuildBar: View {
                     } action: { model.pick(tile) }
                 }
             }
-        case .stunts:
+        case .stunts, .surprises:
             HStack(spacing: 7) {
-                ForEach([.air] + Tile.stunts, id: \.self) { tile in
+                ForEach([.air] + (model.palette == .stunts ? Tile.stunts : Tile.surprises), id: \.self) { tile in
                     ToolButton(name: tile.name, chosen: model.tool == .tile(tile), corner: 0) {
                         TileArt.icon(tile, model.theme.look)
                     } action: { model.pick(tile) }

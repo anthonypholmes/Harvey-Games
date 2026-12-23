@@ -277,4 +277,19 @@ final class RideTests: XCTestCase {
         XCTAssertTrue(fast.isBeaten(by: starry), "Just as fast, with more stars")
         XCTAssertFalse(fast.isBeaten(by: fast))
     }
+
+    func testSurprisesGoOffOnceAndNeverChangeTheRide() {
+        for tile in Tile.surprises {
+            for row in [1, 2] {
+                let level = track((.checkpoint, 12, 2), (tile, 20, row), (.spikes, 26, 2), (.finish, 40, 2))
+                var ride = Ride(level: level), events: [RideEvent] = []
+                while ride.phase != .finished {
+                    if events.contains(.respawn), ride.x >= 24.9, !events.contains(.jump) { ride.press() }
+                    ride.advance(&events)
+                }
+                XCTAssertEqual(events, [.checkpoint(column: 12), .surprise(tile, column: 20, row: row), .crash, .respawn, .jump, .land, .finish], "\(tile) in row \(row)")
+                if row == 2 { XCTAssertTrue(Ghost(ride).works(on: track((.checkpoint, 12, 2), (.spikes, 26, 2), (.finish, 40, 2)))) }
+            }
+        }
+    }
 }
