@@ -1,4 +1,6 @@
-# Coaster Dash
+# Spike Dash
+
+It used to be called Coaster Dash. The folders, the Xcode project and the bundle ID keep the old name, because the bundle ID is how the iPad knows the tracks and stars already on it belong to this app.
 
 An iPad game: build a roller coaster out of big tiles, press PLAY, and tap to jump. It is a native Swift app (SwiftUI and SpriteKit), separate from the Meadow Clubhouse app. No ads, no accounts, no internet, and nothing leaves the iPad.
 
