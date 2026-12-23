@@ -11,8 +11,11 @@ final class GameScene: SKScene {
 
     private var level = Level()
     private var ride: Ride?
-    private var lastTime: TimeInterval = 0
+    private var clock = FrameClock()
     private var spareTime = 0.0
+    /// Where he and his ghost were one tick ago, and where they are drawn.
+    private var before = Spot(), ghostBefore = Spot()
+    private var shown = Spot()
 
     // Where the view is: left edge in tiles, tile size and bottom edge in points. These glide to their targets.
     private var cameraX: CGFloat = 0
@@ -56,6 +59,35 @@ final class GameScene: SKScene {
     private var sparkleTimer = 0.0
 
     private let ghostTag = SKNode()
+    private var liftNodes: [(node: SKSpriteNode, height: CGFloat)] = []
+    /// What might come out of the presents on this ride.
+    private var toys: [Decoration] = []
+
+    /// Where things are at one moment of a ride. The ride moves in ticks that don't line up with the frames, so
+    /// everything is drawn part of the way between two of them. Without that it moves in uneven steps.
+    private struct Spot {
+        var x = 0.0, y = 0.0, focus = 0.0, lift = 0.0, turn = 0.0
+
+        init() {}
+
+        init(_ ride: Ride) {
+            (x, y, focus, lift) = (ride.x, ride.y, ride.focus, ride.liftHeight)
+            if case .loop(_, _, let angle) = ride.stunt { turn = angle }
+        }
+
+        func toward(_ next: Spot, _ part: Double) -> Spot {
+            // Back at a flag, or through a portal: he was never in between.
+            guard abs(next.x - x) < 0.5, abs(next.y - y) < 0.5 else { return next }
+            var spot = next
+            spot.x = x + (next.x - x) * part
+            spot.y = y + (next.y - y) * part
+            // Going into a loop, the camera's target moves to its middle.
+            if abs(next.focus - focus) < 0.5 { spot.focus = focus + (next.focus - focus) * part }
+            spot.lift = lift + (next.lift - lift) * part
+            if next.turn > turn { spot.turn = turn + (next.turn - turn) * part }
+            return spot
+        }
+    }
 
     // Painting
     private var touches: [UITouch: CGPoint] = [:]
@@ -203,9 +235,7 @@ final class GameScene: SKScene {
             decorationNodes.removeValue(forKey: index)?.removeFromParent()
             return
         }
-        let name = "decoration\(decoration.id)"
-        let texture = textures[name] ?? SKTexture(cgImage: decoration.picture())
-        textures[name] = texture
+        let texture = picture(of: decoration)
         let node = decorationNodes[index] ?? SKSpriteNode()
         if node.parent == nil {
             node.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -336,8 +366,15 @@ final class GameScene: SKScene {
 
     func startRide() {
         level = model.level
-        ride = Ride(level: level)
+        let ride = Ride(level: level)
+        self.ride = ride
         spareTime = 0
+        before = Spot(ride)
+        ghostBefore = before
+        shown = before
+        clock.rate = Double(view?.window?.windowScene?.screen.maximumFramesPerSecond ?? 60)
+        liftNodes = tileNodes.filter { level.tiles[$0.key] == .lift }.map { ($0.value, (CGFloat($0.key / Level.columns) + 0.5) * Self.unit) }
+        getPicturesReady()
         scrolling = .zero
         rideCameraY = 0
         placeCartAtStart()
@@ -354,6 +391,38 @@ final class GameScene: SKScene {
         restoreCollectables()
         grid.run(.fadeOut(withDuration: 0.2))
     }
+
+    /// Draws everything this ride could need before it starts. Drawing during the ride would hold up a frame.
+    private func getPicturesReady() {
+        toys = Array(Decoration.all.shuffled().prefix(3))
+        for tile in Set(level.tiles) {
+            switch tile {
+            case .present: toys.forEach { _ = picture(of: $0) }
+            case .melon: _ = (slicePicture, splatPicture)
+            case .dino: _ = dinoPicture
+            case .ducks: _ = duckPicture
+            case .bubbles: _ = bubblePicture
+            case .disco: _ = ballPicture
+            default: break
+            }
+        }
+        SKTexture.preload(Array(textures.values) + Array(blockTextures.values) + trailPictures + [Self.starTexture]) {}
+    }
+
+    private func picture(_ name: String, _ draw: () -> CGImage) -> SKTexture {
+        if let known = textures[name] { return known }
+        let texture = SKTexture(cgImage: draw())
+        textures[name] = texture
+        return texture
+    }
+
+    private func picture(of decoration: Decoration) -> SKTexture { picture("decoration\(decoration.id)") { decoration.picture() } }
+    private var slicePicture: SKTexture { picture("slice") { Drawing.square(192, SurpriseArt.melonSlice) } }
+    private var splatPicture: SKTexture { picture("splat") { Drawing.square(256, SurpriseArt.splat) } }
+    private var dinoPicture: SKTexture { picture("dinosaur") { SurpriseArt.dinosaur.picture() } }
+    private var duckPicture: SKTexture { picture("duck") { Drawing.square(192, SurpriseArt.duck) } }
+    private var bubblePicture: SKTexture { picture("bubble") { Drawing.square(192, SurpriseArt.bubble) } }
+    private var ballPicture: SKTexture { picture("ball") { Drawing.square(384, SurpriseArt.discoBall) } }
 
     func startBuilding() {
         let place = ride.map { CGPoint(x: $0.x, y: $0.y) }
@@ -435,8 +504,7 @@ final class GameScene: SKScene {
     // MARK: Every frame
 
     override func update(_ currentTime: TimeInterval) {
-        let dt = min(max(currentTime - lastTime, 0), 0.05)
-        lastTime = currentTime
+        let dt = clock.step(to: currentTime)
 
         if riding { moveRide(dt) } else if scrolling != .zero {
             let speed = CGFloat(dt) * (zoomedOut ? 30 : 16)
@@ -445,10 +513,10 @@ final class GameScene: SKScene {
         }
 
         var targetX = buildCameraX, targetY = buildCameraY
-        if let ride {
-            targetX = clampCamera(CGFloat(ride.focus) - viewColumns(rideTileSize) * Self.cartPlace, tile: rideTileSize)
+        if riding {
+            targetX = clampCamera(CGFloat(shown.focus) - viewColumns(rideTileSize) * Self.cartPlace, tile: rideTileSize)
             // Only move up or down when the cart gets near the top or bottom of the view.
-            let y = CGFloat(ride.y)
+            let y = CGFloat(shown.y)
             targetY = clampHeight(min(max(rideCameraY, y - Self.viewRows + 3.6), y - 2.4))
             rideCameraY = targetY
         }
@@ -477,15 +545,16 @@ final class GameScene: SKScene {
         var ghostEvents: [RideEvent] = []
         while spareTime >= Ride.tick {
             spareTime -= Ride.tick
+            before = Spot(ride)
             ride.advance(&events)
+            if let racer { ghostBefore = Spot(racer.ride) }
             racer?.advance(&ghostEvents)
         }
         moveGhost(ghostEvents, dt)
         self.ride = ride
-        for (index, node) in tileNodes where level.tiles[index] == .lift {
-            node.position.y = (CGFloat(index / Level.columns) + 0.5 + CGFloat(ride.liftHeight)) * Self.unit
-        }
-        cart.position = center(CGFloat(ride.x + (ride.phase == .rolling && ride.stunt == nil ? ride.currentSpeed * spareTime : 0)), CGFloat(ride.y))
+        shown = before.toward(Spot(ride), spareTime / Ride.tick)
+        for lift in liftNodes { lift.node.position.y = lift.height + CGFloat(shown.lift) * Self.unit }
+        cart.position = center(CGFloat(shown.x), CGFloat(shown.y))
         for event in events { react(to: event) }
         chase(ride, dt)
 
@@ -498,7 +567,7 @@ final class GameScene: SKScene {
                 leave(picture)
             }
         }
-        cart.pose(ride, dt: dt)
+        cart.pose(ride, turn: shown.turn, dt: dt)
         if ride.boost > 0 {
             trailTimer -= dt
             if trailTimer <= 0 {
@@ -520,13 +589,14 @@ final class GameScene: SKScene {
             ghostCart.reset()
             ghostCart.turnOver(ghost.upsideDown, animated: false)
         }
-        ghostCart.position = center(CGFloat(ghost.x), CGFloat(ghost.y))
+        let spot = ghostBefore.toward(Spot(ghost), spareTime / Ride.tick)
+        ghostCart.position = center(CGFloat(spot.x), CGFloat(spot.y))
         ghostTag.position = ghostCart.position
         var away = false
         if case .crashed = ghost.phase { away = true }
         if case .cannon = ghost.stunt { away = true }
         showGhost(model.racing && !away)
-        if ghost.phase == .rolling { ghostCart.pose(ghost, dt: dt) }
+        if ghost.phase == .rolling { ghostCart.pose(ghost, turn: spot.turn, dt: dt) }
     }
 
     private func react(to event: RideEvent) {
@@ -648,8 +718,8 @@ final class GameScene: SKScene {
         switch tile {
         case .present:
             sound.play(.star)
-            let toy = Decoration.all.randomElement()!, tall = CGFloat(toy.height) * Self.unit
-            let gift = SKSpriteNode(texture: SKTexture(cgImage: toy.picture()), size: CGSize(width: CGFloat(toy.width) * Self.unit, height: tall))
+            let toy = toys.randomElement()!, tall = CGFloat(toy.height) * Self.unit
+            let gift = SKSpriteNode(texture: picture(of: toy), size: CGSize(width: CGFloat(toy.width) * Self.unit, height: tall))
             gift.position = point
             gift.setScale(0.1)
             effects.addChild(gift)
@@ -681,7 +751,7 @@ final class GameScene: SKScene {
         case .melon: explode(at: point)
         case .dino: callDino()
         case .ducks:
-            let picture = SKTexture(cgImage: Drawing.square(192, SurpriseArt.duck))
+            let picture = duckPicture
             for i in 0..<18 {
                 let side = CGFloat.random(in: 60...120), duck = SKSpriteNode(texture: picture, size: CGSize(width: side, height: side))
                 duck.position = CGPoint(x: .random(in: 0...size.width), y: size.height + side)
@@ -695,7 +765,7 @@ final class GameScene: SKScene {
             }
         case .bubbles:
             sound.play(.bubbles)
-            let picture = SKTexture(cgImage: Drawing.square(192, SurpriseArt.bubble))
+            let picture = bubblePicture
             for i in 0..<30 {
                 let side = CGFloat.random(in: 30...110), bubble = SKSpriteNode(texture: picture, size: CGSize(width: side, height: side))
                 bubble.position = CGPoint(x: .random(in: 0...size.width), y: -side)
@@ -714,7 +784,7 @@ final class GameScene: SKScene {
         model.sound.play(.splat)
         if !UIAccessibility.isReduceMotionEnabled { shake = 8 }
         burst(at: point, colors: [0xFF4D5E, 0xFF8A95, 0x2A2140, 0x4CC35A], count: 40, reach: 3.4, falls: true)
-        let slice = SKTexture(cgImage: Drawing.square(192, SurpriseArt.melonSlice)), splat = SKTexture(cgImage: Drawing.square(256, SurpriseArt.splat))
+        let slice = slicePicture, splat = splatPicture
         for i in 0..<7 {
             let side = CGFloat.random(in: 0.7...1.1) * Self.unit, piece = SKSpriteNode(texture: slice, size: CGSize(width: side, height: side))
             piece.position = point
@@ -743,7 +813,7 @@ final class GameScene: SKScene {
         model.sound.play(.roar)
         dinoTime = 0
         guard dino == nil else { return }
-        let dino = SKSpriteNode(texture: SKTexture(cgImage: SurpriseArt.dinosaur.picture()), size: CGSize(width: 4 * Self.unit, height: 4 * Self.unit))
+        let dino = SKSpriteNode(texture: dinoPicture, size: CGSize(width: 4 * Self.unit, height: 4 * Self.unit))
         dino.anchorPoint = CGPoint(x: 0.5, y: 0)
         dino.zPosition = 15
         dino.position = CGPoint(x: cart.position.x - 12 * Self.unit, y: cart.position.y - Self.unit / 2)
@@ -769,7 +839,7 @@ final class GameScene: SKScene {
         let feet = cart.position.y + (ride.upsideDown ? 0.5 : -0.5) * Self.unit
         let hop = abs(sin(dinoTime * .pi / 0.3)) * 0.3 * Self.unit * (ride.upsideDown ? -1 : 1)
         dinoFeet = dinoTime == dt ? feet : dinoFeet + (ride.stunt == nil ? (feet - dinoFeet) * (1 - exp(-CGFloat(dt) * 7)) : 0)
-        dino.position = CGPoint(x: (CGFloat(ride.focus) - gap) * Self.unit, y: dinoFeet + hop)
+        dino.position = CGPoint(x: (CGFloat(shown.focus) - gap) * Self.unit, y: dinoFeet + hop)
         dino.yScale = ride.upsideDown ? -1 : 1
         dino.zRotation = CGFloat(sin(dinoTime * .pi / 0.3)) * 0.09
     }
@@ -788,7 +858,7 @@ final class GameScene: SKScene {
         let colors = [0xFF4D9A, 0x2F8CFF, 0x3DDC6B, 0xFFB21F, 0xA64DFF].map { SKAction.colorize(with: UIColor(cgColor: .hex($0)), colorBlendFactor: 1, duration: 0.7) }
         light.run(.sequence(colors))
         light.run(.sequence([.fadeAlpha(to: 0.3, duration: 0.4), .wait(forDuration: time - 0.8), .fadeOut(withDuration: 0.4)]))
-        let ball = SKSpriteNode(texture: SKTexture(cgImage: Drawing.square(384, SurpriseArt.discoBall)), size: CGSize(width: 190, height: 190))
+        let ball = SKSpriteNode(texture: ballPicture, size: CGSize(width: 190, height: 190))
         ball.position = CGPoint(x: size.width / 2, y: size.height + 100)
         party.addChild(ball)
         ball.run(.sequence([.moveTo(y: size.height - 180, duration: 0.5), .wait(forDuration: time - 1), .moveTo(y: size.height + 100, duration: 0.5)]))
