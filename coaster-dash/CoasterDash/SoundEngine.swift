@@ -4,7 +4,7 @@ import AVFoundation
 @MainActor
 final class SoundEngine {
     enum Sound: CaseIterable {
-        case jump, land, pad, slime, boost, star, loop, load, fire, parp, quack, grow, shrink, disco, bubbles, flipUp, flipDown, checkpoint, crash, fanfare, firework, place, erase, tap
+        case jump, land, pad, slime, boost, star, loop, load, fire, parp, quack, grow, shrink, disco, bubbles, splat, roar, stomp, flipUp, flipDown, checkpoint, crash, fanfare, firework, place, erase, tap
     }
 
     var muted = false
@@ -28,8 +28,28 @@ final class SoundEngine {
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
     }
 
+    /// His own recording, played when he crashes in place of the usual pop.
+    var crashVoice: AVAudioPCMBuffer?
+
     func play(_ sound: Sound) {
-        guard !muted, let buffer = buffers[sound], ready() else { return }
+        guard !muted, let buffer = sound == .crash ? crashVoice ?? buffers[.crash] : buffers[sound] else { return }
+        play(buffer)
+    }
+
+    /// For hearing his recording back, even if the game's sound is off.
+    func playVoice() { crashVoice.map(play) }
+
+    /// Makes way for the microphone. The rest of the time the app can't use it.
+    func listen() throws {
+        engine.stop()
+        try AVAudioSession.sharedInstance().setCategory(.record)
+        try AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    func stopListening() { try? AVAudioSession.sharedInstance().setCategory(.ambient) }
+
+    private func play(_ buffer: AVAudioPCMBuffer) {
+        guard ready() else { return }
         let voice = voices[nextVoice]
         nextVoice = (nextVoice + 1) % voices.count
         voice.scheduleBuffer(buffer, at: nil, options: .interrupts)
@@ -65,6 +85,9 @@ final class SoundEngine {
             let tune = [392.0, 392, 523.3, 392, 587.3, 523.3, 392, 466.2, 392, 392, 523.3, 587.3, 698.5, 587.3, 523.3, 784]
             return notes(tune.enumerated().map { ($1, Double($0) * 0.22) } + (0..<8).map { (98, Double($0) * 0.44) }, length: 0.4, volume: 0.2)
         case .bubbles: return notes((0..<9).map { (500 * pow(1.12, Double($0 * 5 % 9)), Double($0) * 0.11) }, length: 0.2, volume: 0.2)
+        case .splat: return pop(0.5, volume: 1, sparkle: false)
+        case .roar: return growl(1.1)
+        case .stomp: return sweep(0.16, from: 95, to: 38, volume: 0.6)
         case .flipUp: return sweep(0.4, from: 260, to: 1100, volume: 0.32, wobble: 34)
         case .flipDown: return sweep(0.4, from: 1100, to: 260, volume: 0.32, wobble: 34)
         case .checkpoint: return notes([(659.3, 0), (880, 0.09), (1108.7, 0.18)], length: 0.3, volume: 0.26)
@@ -123,6 +146,18 @@ final class SoundEngine {
             smooth += (Double.random(in: -1...1) - smooth) * (0.04 + 0.3 * along)
             phase += 2 * .pi * (120 + 380 * along) / rate
             return sin(.pi * along) * (0.7 * smooth + 0.14 * sin(phase))
+        }
+    }
+
+    private func growl(_ seconds: Double) -> AVAudioPCMBuffer {
+        var smooth = 0.0, phase = 0.0
+        return buffer(seconds) { [rate = format.sampleRate] time in
+            let along = time / seconds
+            smooth += (Double.random(in: -1...1) - smooth) * 0.12
+            phase += 2 * .pi * (85 + 75 * sin(.pi * along)) / rate
+            // A buzzy note, fluttering like a very big throat.
+            let buzz = sin(phase) + 0.6 * sin(phase * 2) + 0.4 * sin(phase * 3) + 0.3 * sin(phase * 5)
+            return 0.42 * sin(.pi * pow(along, 0.6)) * (buzz + 1.6 * smooth) * (0.7 + 0.3 * sin(2 * .pi * 27 * time))
         }
     }
 

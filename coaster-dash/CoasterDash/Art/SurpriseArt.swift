@@ -1,6 +1,7 @@
 import CoreGraphics
 
-/// The surprises he can hide in a track. While he builds he sees what each one is; on the ride they are all mystery boxes.
+/// The surprises he can hide in a track. While he builds he sees what each one is; on the ride
+/// they are all mystery boxes, apart from the watermelon, which is asking to be hit.
 enum SurpriseArt {
     static func draw(_ tile: Tile, _ c: CGContext) {
         switch tile {
@@ -19,8 +20,52 @@ enum SurpriseArt {
                 c.restoreGState()
             }
         case .rocketShow: rocket(c)
+        case .melon: melon(c)
+        case .dino:
+            c.translateBy(x: 0.04, y: 0.04)
+            c.scaleBy(x: 0.23, y: 0.23)
+            dinosaur.draw(c)
         default: break
         }
+    }
+
+    static let dinosaur = Decoration.all.first { $0.name == "Dinosaur" }!
+
+    private static func melon(_ c: CGContext) {
+        let skin = CGPath.oval(0.5, 0.42, 0.44, 0.38)
+        c.stroke(CartArt.ink, 0.1, .shape([(0.5, 0.78), (0.58, 0.94)], closed: false))
+        c.outlined(.hex(0x4CC35A), skin)
+        c.saveGState()
+        c.addPath(skin)
+        c.clip()
+        for (x, bend) in [(0.2, -0.16), (0.4, -0.06), (0.6, 0.06), (0.8, 0.16)] as [(CGFloat, CGFloat)] {
+            c.stroke(.hex(0x1E7D3A), 0.07, .shape([(x - bend * 0.6, 0.86), (x + bend * 0.1, 0.62), (x + bend * 0.4, 0.42), (x + bend * 0.1, 0.22), (x - bend * 0.6, 0)], closed: false))
+        }
+        c.restoreGState()
+        c.fill(.hex(0xFFFFFF, 0.5), .oval(0.32, 0.62, 0.09, 0.05))
+    }
+
+    static func melonSlice(_ c: CGContext) {
+        func wedge(_ inset: CGFloat) -> CGPath {
+            let path = CGMutablePath()
+            path.addArc(center: CGPoint(x: 0.5, y: 0.75), radius: 0.44 - inset, startAngle: 0, endAngle: .pi, clockwise: true)
+            path.closeSubpath()
+            return path
+        }
+        c.outlined(.hex(0x2E9E48), wedge(0))
+        c.fill(.hex(0xE9FFD6), wedge(0.06))
+        c.fill(.hex(0xFF4D5E), wedge(0.1))
+        for (x, y) in [(0.34, 0.65), (0.5, 0.55), (0.66, 0.65)] as [(CGFloat, CGFloat)] { c.fill(CartArt.ink, .oval(x, y, 0.025, 0.04)) }
+    }
+
+    static func splat(_ c: CGContext) {
+        c.fill(.hex(0xFF4D5E), .oval(0.5, 0.55, 0.26, 0.24))
+        for (x, y, r) in [(0.2, 0.62, 0.1), (0.32, 0.84, 0.08), (0.66, 0.86, 0.1), (0.85, 0.6, 0.08), (0.78, 0.36, 0.1), (0.14, 0.38, 0.06)] as [(CGFloat, CGFloat, CGFloat)] {
+            c.stroke(.hex(0xFF4D5E), r, .shape([(0.5, 0.55), (x, y)], closed: false))
+            c.fill(.hex(0xFF4D5E), .oval(x, y, r, r))
+        }
+        for (x, length) in [(0.38, 0.3), (0.52, 0.46), (0.62, 0.25)] as [(CGFloat, CGFloat)] { c.stroke(.hex(0xFF4D5E), 0.08, .shape([(x, 0.5), (x, 0.52 - length)], closed: false)) }
+        for (x, y) in [(0.4, 0.6), (0.55, 0.5), (0.6, 0.67)] as [(CGFloat, CGFloat)] { c.fill(CartArt.ink, .oval(x, y, 0.025, 0.04)) }
     }
 
     static func mystery(_ c: CGContext) {

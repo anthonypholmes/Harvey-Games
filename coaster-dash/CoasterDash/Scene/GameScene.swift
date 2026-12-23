@@ -34,6 +34,10 @@ final class GameScene: SKScene {
     private let effects = SKNode()
     /// What the surprises throw about. Stays still on the screen while the track goes by.
     private let sillies = SKNode()
+    /// The dinosaur that chases him, and how long it has been at it.
+    private var dino: SKSpriteNode?
+    private var dinoTime = 0.0
+    private var dinoFeet: CGFloat = 0
     private let cart = CartNode(size: GameScene.unit * CGFloat(Ride.size))
     /// His best ride, to race against.
     private let ghostCart = CartNode(size: GameScene.unit * CGFloat(Ride.size))
@@ -345,6 +349,7 @@ final class GameScene: SKScene {
         showGhost(model.racing)
         effects.removeAllChildren()
         sillies.removeAllChildren()
+        sendDinoHome()
         removeAction(forKey: "fireworks")
         restoreCollectables()
         grid.run(.fadeOut(withDuration: 0.2))
@@ -361,6 +366,7 @@ final class GameScene: SKScene {
         }
         shake = 0
         sillies.removeAllChildren()
+        sendDinoHome()
         removeAction(forKey: "fireworks")
         placeCartAtStart()
         for index in level.tiles.indices where [.star, .checkpoint, .lift].contains(level.tiles[index]) || level.tiles[index].isSurprise {
@@ -375,9 +381,10 @@ final class GameScene: SKScene {
         for (index, node) in tileNodes {
             if level.tiles[index] == .star { node.isHidden = ride.stars.contains(index) }
             if level.tiles[index].isSurprise {
+                let tile = level.tiles[index]
                 // One set into the floor is a picture on top of a block, and the block has to stay.
                 let box = (node.children.first as? SKSpriteNode) ?? node
-                box.texture = textures["mystery"]
+                if tile != .melon { box.texture = textures["mystery"] }
                 box.isHidden = ride.popped.contains(index)
             }
             if level.tiles[index] == .checkpoint {
@@ -480,6 +487,7 @@ final class GameScene: SKScene {
         }
         cart.position = center(CGFloat(ride.x + (ride.phase == .rolling && ride.stunt == nil ? ride.currentSpeed * spareTime : 0)), CGFloat(ride.y))
         for event in events { react(to: event) }
+        chase(ride, dt)
 
         guard ride.phase == .rolling else { return }
         if case .cannon = ride.stunt { return }
@@ -584,6 +592,7 @@ final class GameScene: SKScene {
             cart.isHidden = true
             burst(at: cart.position, colors: Self.party, count: 46, reach: 4, falls: true)
         case .respawn:
+            sendDinoHome()
             cart.reset()
             cart.isHidden = false
             if let ride { cart.turnOver(ride.upsideDown, animated: false) }
@@ -634,7 +643,7 @@ final class GameScene: SKScene {
     // MARK: Surprises
 
     private func surprise(_ tile: Tile, at point: CGPoint) {
-        burst(at: point, colors: Self.party, count: 16, reach: 2)
+        if tile != .melon { burst(at: point, colors: Self.party, count: 16, reach: 2) }
         let sound = model.sound
         switch tile {
         case .present:
@@ -669,6 +678,8 @@ final class GameScene: SKScene {
                 }, .group([.scale(to: 2.2, duration: 0.9), .fadeOut(withDuration: 0.9), .moveBy(x: -60, y: .random(in: -10...70), duration: 0.9)]), .removeFromParent()]))
             }
         case .disco: disco()
+        case .melon: explode(at: point)
+        case .dino: callDino()
         case .ducks:
             let picture = SKTexture(cgImage: Drawing.square(192, SurpriseArt.duck))
             for i in 0..<18 {
@@ -697,6 +708,70 @@ final class GameScene: SKScene {
             run(.repeat(.sequence([firework, .wait(forDuration: 0.3)]), count: 8), withKey: "fireworks")
         default: break
         }
+    }
+
+    private func explode(at point: CGPoint) {
+        model.sound.play(.splat)
+        if !UIAccessibility.isReduceMotionEnabled { shake = 8 }
+        burst(at: point, colors: [0xFF4D5E, 0xFF8A95, 0x2A2140, 0x4CC35A], count: 40, reach: 3.4, falls: true)
+        let slice = SKTexture(cgImage: Drawing.square(192, SurpriseArt.melonSlice)), splat = SKTexture(cgImage: Drawing.square(256, SurpriseArt.splat))
+        for i in 0..<7 {
+            let side = CGFloat.random(in: 0.7...1.1) * Self.unit, piece = SKSpriteNode(texture: slice, size: CGSize(width: side, height: side))
+            piece.position = point
+            effects.addChild(piece)
+            let across = (CGFloat(i) - 2) * 1.5 * Self.unit, up = CGFloat.random(in: 2.5...5) * Self.unit
+            let rise = SKAction.moveBy(x: 0, y: up, duration: 0.45), drop = SKAction.moveBy(x: 0, y: -up - 3 * Self.unit, duration: 0.65)
+            rise.timingMode = .easeOut
+            drop.timingMode = .easeIn
+            piece.run(.sequence([.group([.sequence([rise, drop]), .moveBy(x: across, y: 0, duration: 1.1), .rotate(byAngle: .random(in: -9...9), duration: 1.1),
+                                         .sequence([.wait(forDuration: 0.9), .fadeOut(withDuration: 0.2)])]), .removeFromParent()]))
+        }
+        // Juice on the screen, kept above where he is riding so he can see to jump.
+        for i in 0..<4 {
+            let side = CGFloat.random(in: 110...210), juice = SKSpriteNode(texture: splat, size: CGSize(width: side, height: side))
+            juice.position = CGPoint(x: size.width * (0.14 + 0.24 * CGFloat(i) + .random(in: -0.05...0.05)), y: size.height * .random(in: 0.62...0.85))
+            juice.alpha = 0.85
+            juice.setScale(0.2)
+            sillies.addChild(juice)
+            juice.run(.sequence([.wait(forDuration: Double(i) * 0.06), .scale(to: 1, duration: 0.1),
+                                 .group([.moveBy(x: 0, y: -60, duration: 1.8), .sequence([.wait(forDuration: 0.9), .fadeOut(withDuration: 0.9)])]), .removeFromParent()]))
+        }
+    }
+
+    /// A dinosaur chases him for a while, then runs out of puff. It never catches him.
+    private func callDino() {
+        model.sound.play(.roar)
+        dinoTime = 0
+        guard dino == nil else { return }
+        let dino = SKSpriteNode(texture: SKTexture(cgImage: SurpriseArt.dinosaur.picture()), size: CGSize(width: 4 * Self.unit, height: 4 * Self.unit))
+        dino.anchorPoint = CGPoint(x: 0.5, y: 0)
+        dino.zPosition = 15
+        dino.position = CGPoint(x: cart.position.x - 12 * Self.unit, y: cart.position.y - Self.unit / 2)
+        world.addChild(dino)
+        self.dino = dino
+    }
+
+    private func sendDinoHome() {
+        dino?.removeFromParent()
+        dino = nil
+    }
+
+    private func chase(_ ride: Ride, _ dt: TimeInterval) {
+        guard let dino else { return }
+        let chasing = 5.0, before = dinoTime
+        dinoTime += dt
+        guard dinoTime < chasing + 1.5 else { return sendDinoHome() }
+        if Int(before / 0.3) != Int(dinoTime / 0.3), dinoTime < chasing { model.sound.play(.stomp) }
+        if before < 2.8, dinoTime >= 2.8 { model.sound.play(.roar) }
+        // In from behind, snapping at his wheels, then dropping back.
+        var gap = 3.1 + 0.5 * sin(dinoTime * 3)
+        gap += 9 * pow(max(0, 1 - dinoTime / 0.9), 2) + 9 * pow(max(0, (dinoTime - chasing) / 1.5), 2)
+        let feet = cart.position.y + (ride.upsideDown ? 0.5 : -0.5) * Self.unit
+        let hop = abs(sin(dinoTime * .pi / 0.3)) * 0.3 * Self.unit * (ride.upsideDown ? -1 : 1)
+        dinoFeet = dinoTime == dt ? feet : dinoFeet + (ride.stunt == nil ? (feet - dinoFeet) * (1 - exp(-CGFloat(dt) * 7)) : 0)
+        dino.position = CGPoint(x: (CGFloat(ride.focus) - gap) * Self.unit, y: dinoFeet + hop)
+        dino.yScale = ride.upsideDown ? -1 : 1
+        dino.zRotation = CGFloat(sin(dinoTime * .pi / 0.3)) * 0.09
     }
 
     /// A glitter ball and coloured lights. The colours glide slowly, with no flashing.

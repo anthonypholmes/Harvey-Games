@@ -29,10 +29,12 @@ enum Tile: Int, CaseIterable {
     case ducks = 21
     case bubbles = 22
     case rocketShow = 23
+    case melon = 24
+    case dino = 25
 
     /// The toolbar, in order. The eraser is `air`.
     static let toolbar: [Tile] = [.block, .rampUp, .rampDown, .spikes, .jumpPad, .boost, .slime, .portal, .star, .checkpoint, .finish, .air]
-    static let surprises: [Tile] = [.present, .giant, .tiny, .whoopee, .disco, .ducks, .bubbles, .rocketShow]
+    static let surprises: [Tile] = [.melon, .dino, .present, .giant, .tiny, .whoopee, .disco, .ducks, .bubbles, .rocketShow]
     static let stunts: [Tile] = [.loop, .tunnel, .lift, .cannon]
 
     var name: String {
@@ -61,10 +63,12 @@ enum Tile: Int, CaseIterable {
         case .ducks: return "Ducks"
         case .bubbles: return "Bubbles"
         case .rocketShow: return "Fireworks"
+        case .melon: return "Melon"
+        case .dino: return "Dino"
         }
     }
 
-    var isSurprise: Bool { rawValue >= Tile.present.rawValue && rawValue <= Tile.rocketShow.rawValue }
+    var isSurprise: Bool { rawValue >= Tile.present.rawValue && rawValue <= Tile.dino.rawValue }
 
     var isRamp: Bool { self == .rampUp || self == .rampDown }
 

@@ -31,6 +31,8 @@ final class GameModel: ObservableObject {
     @Published var choosingTrack = false
     @Published private(set) var garage: Garage
     @Published private(set) var inGarage = false
+    /// Recording his own crash sound.
+    @Published private(set) var inVoice = false
     /// The cart he is painting, if he is.
     @Published private(set) var paintingCart: String?
     /// Something he hasn't bought yet, tried on in the garage.
@@ -49,6 +51,7 @@ final class GameModel: ObservableObject {
 
     private(set) var level: Level
     let sound = SoundEngine()
+    let voice: VoiceRecorder
     let scene = GameScene(size: CGSize(width: 1194, height: 834))
     private let store: LevelStore
     private let settings: UserDefaults
@@ -58,6 +61,7 @@ final class GameModel: ObservableObject {
 
     init(store: LevelStore = LevelStore(), settings: UserDefaults = .standard) {
         self.store = store
+        voice = VoiceRecorder(folder: store.folder, sound: sound)
         self.settings = settings
         let slot = settings.string(forKey: "slot").flatMap(Slot.init) ?? .starterCoaster
         let level = store.load(slot)
@@ -215,6 +219,17 @@ final class GameModel: ObservableObject {
         edit()
         sound.play(.tap)
         inGarage = true
+    }
+
+    func openVoice() {
+        sound.play(.tap)
+        inVoice = true
+    }
+
+    func closeVoice() {
+        voice.cancel()
+        sound.play(.tap)
+        inVoice = false
     }
 
     func startPainting() {

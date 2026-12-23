@@ -19,16 +19,21 @@ struct ContentView: View {
             .ignoresSafeArea()
             if model.choosingTrack { TrackPicker(model: model) }
             if model.inGarage { GarageView(model: model) }
+            if model.inVoice { VoiceView(model: model, voice: model.voice) }
             if let result = model.result { ResultPanel(model: model, result: result) }
         }
         .animation(.easeOut(duration: 0.2), value: model.mode)
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: model.result)
         .animation(.easeOut(duration: 0.15), value: model.choosingTrack)
         .animation(.easeOut(duration: 0.15), value: model.inGarage)
+        .animation(.easeOut(duration: 0.15), value: model.inVoice)
         .statusBarHidden()
         .guardsScreenEdges()
         .onChange(of: scenePhase) { phase in
-            if phase != .active { model.scene.endStroke(); model.save() }
+            guard phase != .active else { return }
+            model.scene.endStroke()
+            model.save()
+            if model.voice.state == .recording { model.voice.cancel() }
         }
         .alert(model.slot.isStarter ? "Put \(model.slot.name) back how it was?" : "Clear \(model.slot.name)?",
                isPresented: $confirmingStartAgain) {
@@ -77,6 +82,7 @@ struct ContentView: View {
             if model.mode == .ride, model.ghost != nil {
                 square(model.racing ? "flag.2.crossed.fill" : "flag.2.crossed", model.racing ? "Hide your best ride" : "Race your best ride") { model.toggleGhost() }
             }
+            if model.mode == .build { square("mic.fill", "Record your crash sound") { model.openVoice() } }
             square(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", model.muted ? "Turn sound on" : "Turn sound off") { model.muted.toggle() }
             Button { model.mode == .build ? model.play() : model.edit() } label: {
                 Label(model.mode == .build ? "PLAY" : "EDIT", systemImage: model.mode == .build ? "play.fill" : "hammer.fill")
