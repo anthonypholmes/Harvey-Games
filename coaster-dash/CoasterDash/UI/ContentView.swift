@@ -34,7 +34,7 @@ struct ContentView: View {
             model.scene.endStroke()
             model.save()
             model.sound.stopRepeating()
-            model.sound.music(nil)
+            model.sound.music.stop()
             if model.voice.state == .recording { model.voice.cancel() }
         }
         .alert(model.slot.isStarter ? "Put \(model.slot.name) back how it was?" : "Clear \(model.slot.name)?",
@@ -85,12 +85,10 @@ struct ContentView: View {
                 square(model.racing ? "flag.2.crossed.fill" : "flag.2.crossed", model.racing ? "Hide your best ride" : "Race your best ride") { model.toggleGhost() }
             }
             if model.mode == .build { square("mic.fill", "Sound studio") { model.openStudio() } }
-            if model.sound.hasMusic {
-                Button { model.musicOff.toggle() } label: {
-                    Image(systemName: "music.note").font(.system(size: 24, weight: .bold)).frame(width: 60, height: 56).opacity(model.musicOff ? 0.35 : 1)
-                }
-                .accessibilityLabel(model.musicOff ? "Turn music on" : "Turn music off")
+            Button { model.musicOff.toggle() } label: {
+                Image(systemName: "music.note").font(.system(size: 24, weight: .bold)).frame(width: 60, height: 56).opacity(model.musicOff ? 0.35 : 1)
             }
+            .accessibilityLabel(model.musicOff ? "Turn music on" : "Turn music off")
             square(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", model.muted ? "Turn sound on" : "Turn sound off") { model.muted.toggle() }
             Button { model.mode == .build ? model.play() : model.edit() } label: {
                 Label(model.mode == .build ? "PLAY" : "EDIT", systemImage: model.mode == .build ? "play.fill" : "hammer.fill")

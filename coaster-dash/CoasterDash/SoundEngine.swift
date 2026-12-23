@@ -104,9 +104,7 @@ final class SoundEngine {
     /// Players for the sounds that go on until they are told to stop.
     private var repeaters: [Sound: AVAudioPlayerNode] = [:]
     private var repeating: Set<Sound> = []
-    private lazy var band = addVoice()
-    private var tunes: [ThemeID: AVAudioPCMBuffer] = [:]
-    private var tune: ThemeID?
+    private(set) lazy var music = Music(engine) { [weak self] in self?.ready() ?? false }
 
     init() {
         for _ in 0..<12 { voices.append(addVoice()) }
@@ -116,11 +114,6 @@ final class SoundEngine {
                 Bundle.main.url(forResource: name, withExtension: "wav").flatMap { try? Self.read($0) }
             }
         }
-        // One tune for each theme that has a file, such as `music_park.wav`. Kept quiet, so the effects stand out.
-        for theme in ThemeID.allCases {
-            tunes[theme] = Bundle.main.url(forResource: "music_\(theme.rawValue)", withExtension: "wav").flatMap { try? Self.read($0) }
-        }
-        band.volume = 0.4
         // Ambient: obeys the iPad's silent setting and doesn't stop other music.
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
     }
@@ -182,23 +175,10 @@ final class SoundEngine {
 
     func stopRepeating() { repeating.forEach { `repeat`($0, false) } }
 
-    var hasMusic: Bool { !tunes.isEmpty }
-
-    /// Plays a theme's tune round and round, or stops the music with nil. Fine to call with the one that is playing.
-    func music(_ theme: ThemeID?) {
-        if theme == tune, theme == nil || (engine.isRunning && band.isPlaying) { return }
-        tune = nil
-        band.stop()
-        guard let theme, let buffer = tunes[theme], ready() else { return }
-        tune = theme
-        band.scheduleBuffer(buffer, at: nil, options: [.interrupts, .loops])
-        band.play()
-    }
-
     /// Makes way for the microphone. The rest of the time the app can't use it.
     func listen() throws {
         stopRepeating()
-        music(nil)
+        music.stop()
         engine.stop()
         try AVAudioSession.sharedInstance().setCategory(.record)
         try AVAudioSession.sharedInstance().setActive(true)

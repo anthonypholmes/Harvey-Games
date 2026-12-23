@@ -92,7 +92,7 @@ final class GameModel: ObservableObject {
     var theme: Theme { .of(themeID) }
 
     /// Starts the tune for this track's look, or stops it. Not in the studio, where it would be in the way.
-    func playMusic() { sound.music(muted || musicOff || inStudio ? nil : themeID) }
+    func playMusic() { sound.music.play(muted || musicOff || inStudio ? nil : themeID) }
 
     // MARK: Buttons
 

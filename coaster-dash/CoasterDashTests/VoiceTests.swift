@@ -64,7 +64,16 @@ final class VoiceTests: XCTestCase {
             used += sound.files
         }
         let all = Bundle.main.urls(forResourcesWithExtension: "wav", subdirectory: nil) ?? []
-        XCTAssertEqual(Set(used), Set(all.map { $0.deletingPathExtension().lastPathComponent }.filter { !$0.hasPrefix("music_") }), "Every file is used")
+        XCTAssertEqual(Set(used), Set(all.map { $0.deletingPathExtension().lastPathComponent }), "Every file is used")
+    }
+
+    func testEveryTuneJoinsUp() throws {
+        for theme in ThemeID.allCases {
+            let loop = try Music.Loop.of(theme).read(), samples = loop.floatChannelData![0], last = Int(loop.frameLength) - 1
+            XCTAssertEqual(loop.format.sampleRate, 48_000)
+            XCTAssertEqual(loop.format.channelCount, 2)
+            XCTAssertLessThan(abs(samples[0] - samples[last]), 0.02, "\(theme) would click where it goes round")
+        }
     }
 
     func testNeverTheSameCrashTwiceInARow() {
