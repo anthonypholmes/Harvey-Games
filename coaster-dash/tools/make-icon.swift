@@ -11,7 +11,7 @@ import ImageIO
                           space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         c.draw(SceneryArt.sky(theme), in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
         c.draw(SceneryArt.far(theme), in: CGRect(x: -140, y: 150, width: 2048, height: 1024))
-        for x in 0..<4 { c.draw(TileArt.block(theme, top: true, bottom: false, pixels: 512), in: CGRect(x: x * 300 - 60, y: -30, width: 300, height: 300)) }
+        for x in 0..<4 { c.draw(TileArt.block(theme.look, top: true, bottom: false, pixels: 512), in: CGRect(x: x * 300 - 60, y: -30, width: 300, height: 300)) }
         c.draw(TileArt.special(.star, pixels: 512), in: CGRect(x: 730, y: 710, width: 230, height: 230))
         c.translateBy(x: 170, y: 262)
         c.scaleBy(x: 640, y: 640)

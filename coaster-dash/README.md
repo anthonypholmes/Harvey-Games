@@ -38,16 +38,22 @@ To change how it feels, edit the numbers at the top of `Core/Ride.swift` (speed,
 
 `tools/make-icon.sh` redraws the app icon.
 
+## Add blocks or decorations
+
+Blocks are in `Art/Material.swift` and decorations are in `Art/Decoration.swift`. Add one entry to the end of the list with a new number and it shows up in the toolbar. The numbers are what gets saved in his tracks, so never change or reuse one.
+
 ## Add something to the garage
 
 Add one entry to the carts, faces, hats or trails list in `Art/GarageItems.swift`: an id, a name, a price in stars and how to draw it. It shows up in the garage by itself. Never change an id once he might own it.
 
 ## Rules worth knowing
 
+- **Blocks and decorations:** only for looks. Every block rides the same, and the cart passes in front of decorations. All of them are free; stars only buy things in the garage.
+- **Size:** tracks are 240 squares long and 24 tall. Tracks saved when it was 120 by 12 still load. It can grow again but must never shrink.
 - **Station:** the first four columns can't be edited, so a ride never starts with a crash.
 - **Flags:** Finish and Save work at any height, so a big bounce can't miss them. The end of the track counts as a finish too.
 - **Save flags:** he comes back where he next landed after the flag, with the same gravity and stars. Three very quick crashes in a row send him back to the start, so he can't get stuck.
 - **Tiles in the floor:** a jump pad, boost or slime painted into the ground works from there and doesn't leave a hole.
 - **Ramps:** paint Up and Down corner to corner to make a hill. They work with or without blocks underneath, and upside down on a ceiling. Rolling off the top of a ramp into thin air throws the cart, further with a boost. The tall end of a ramp is a wall.
-- **Tracks:** six built in, easiest first (Starter Coaster, Happy Hills, Gravity Trick, Jungle Bounce, Moon Rocket, Neon Rush), and three of his own. Built-in tracks can be edited and put back.
+- **Tracks:** six built in, easiest first (Starter Coaster, Happy Hills, Gravity Trick, Jungle Bounce, Moon Rocket, Neon Rush), and twelve of his own. Built-in tracks can be edited and put back.
 - **Stars for the garage:** he starts with 10. Every star on a built-in track pays 1 the first time he touches it, even if he then crashes. Finishing any full-length track pays 3, plus up to 3 for stars that weren't new; a track shorter than 30 squares pays nothing. Stars he paints himself only count towards that bonus.

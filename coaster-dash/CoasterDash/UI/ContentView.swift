@@ -11,7 +11,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 topBar
                 Spacer()
-                if model.mode == .build { Toolbar(model: model) }
+                if model.mode == .build { BuildBar(model: model) }
             }
             .padding(.horizontal, 14)
             .padding(.top, 12)
@@ -92,41 +92,6 @@ struct ContentView: View {
     }
 }
 
-/// The tiles to paint with, and the arrows to move along the track.
-struct Toolbar: View {
-    @ObservedObject var model: GameModel
-
-    var body: some View {
-        HStack(spacing: 7) {
-            ScrollArrow(symbol: "chevron.left", label: "Scroll left") { model.scene.scroll($0 ? -1 : 0) }
-            ForEach(Tile.toolbar, id: \.self) { tile in
-                let chosen = model.tool == tile
-                Button {
-                    model.tool = tile
-                    model.sound.play(.tap)
-                } label: {
-                    VStack(spacing: 2) {
-                        Image(decorative: TileArt.icon(tile, theme: model.theme), scale: 3)
-                            .resizable().scaledToFit().frame(maxWidth: 54, maxHeight: 54)
-                            .clipShape(RoundedRectangle(cornerRadius: tile == .block ? 8 : 0))
-                        Text(tile.name).font(.chunky(15)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .padding(.horizontal, 3)
-                    .frame(maxWidth: 96).frame(height: 92)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(chosen ? Color.yellow : Color.panel))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.ink, lineWidth: chosen ? 5 : 3))
-                    .scaleEffect(chosen ? 1.06 : 1)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tile.name)
-                .accessibilityAddTraits(chosen ? .isSelected : [])
-            }
-            ScrollArrow(symbol: "chevron.right", label: "Scroll right") { model.scene.scroll($0 ? 1 : 0) }
-        }
-        .animation(.easeOut(duration: 0.1), value: model.tool)
-    }
-}
-
 /// Shown after the finish flag.
 struct ResultPanel: View {
     @ObservedObject var model: GameModel
@@ -175,6 +140,7 @@ struct TrackPicker: View {
                 column("Pick a track", Slot.builtIn)
                 column("My tracks", Slot.mine)
             }
+            .frame(maxHeight: 620)
             .padding(28)
             .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color.panel))
             .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(Color.ink, lineWidth: 5))
@@ -184,24 +150,29 @@ struct TrackPicker: View {
     private func column(_ title: String, _ slots: [Slot]) -> some View {
         VStack(spacing: 14) {
             Text(title).font(.chunky(30)).foregroundStyle(Color.ink)
-            ForEach(slots) { slot in
-                Button { model.choose(slot) } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(slot.name).font(.chunky(20)).lineLimit(1)
-                            if slot.isStarter {
-                                Label("\(model.garage.foundCount(on: slot)) of \(slot.original.starCount)", systemImage: "star.fill")
-                                    .font(.chunky(15)).foregroundStyle(Color.starGold)
-                            }
-                        }
-                        .frame(width: 172, alignment: .leading)
-                        TrackPreview(level: model.preview(slot))
-                    }
-                    .padding(10)
-                }
-                .buttonStyle(ChunkyStyle(color: slot == model.slot ? .yellow : .white))
+            ScrollView {
+                LazyVStack(spacing: 14) { ForEach(slots) { button($0) } }.padding(4).padding(.bottom, 6)
             }
+            .frame(width: 466)
         }
+    }
+
+    private func button(_ slot: Slot) -> some View {
+        Button { model.choose(slot) } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(slot.name).font(.chunky(20)).lineLimit(1)
+                    if slot.isStarter {
+                        Label("\(model.garage.foundCount(on: slot)) of \(slot.original.starCount)", systemImage: "star.fill")
+                            .font(.chunky(15)).foregroundStyle(Color.starGold)
+                    }
+                }
+                .frame(width: 172, alignment: .leading)
+                TrackPreview(level: model.preview(slot))
+            }
+            .padding(10)
+        }
+        .buttonStyle(ChunkyStyle(color: slot == model.slot ? .yellow : .white))
     }
 }
 
@@ -209,13 +180,13 @@ private struct TrackPreview: View {
     let level: Level
 
     var body: some View {
-        let theme = Theme.of(level.theme)
+        let theme = Theme.of(level.theme), used = level.used
         Canvas { context, size in
-            let w = size.width / CGFloat(Level.columns), h = size.height / CGFloat(Level.rows)
+            let w = size.width / CGFloat(used.columns), h = size.height / CGFloat(used.rows)
             for (index, tile) in level.tiles.enumerated() where tile != .air {
-                let row = CGFloat(Level.rows - 1 - index / Level.columns)
+                let row = CGFloat(used.rows - 1 - index / Level.columns)
                 let square = CGRect(x: CGFloat(index % Level.columns) * w, y: row * h, width: w + 0.3, height: h + 0.3)
-                context.fill(Path(square), with: .color(color(tile, theme)))
+                context.fill(Path(square), with: .color(tile == .block || tile.isRamp ? Color(cgColor: Material.color(level.materials[index], theme)) : color(tile, theme)))
             }
         }
         .frame(width: 250, height: 48)
@@ -225,8 +196,7 @@ private struct TrackPreview: View {
 
     private func color(_ tile: Tile, _ theme: Theme) -> Color {
         switch tile {
-        case .air: return .clear
-        case .block, .rampUp, .rampDown: return Color(cgColor: theme.blockTop)
+        case .air, .block, .rampUp, .rampDown: return .clear
         case .spikes: return .red
         case .jumpPad: return .orange
         case .boost: return .blue

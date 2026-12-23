@@ -4,6 +4,8 @@ import SwiftUI
 @MainActor
 final class GameModel: ObservableObject {
     enum Mode { case build, ride }
+    enum Tool: Equatable { case tile(Tile), decoration(Int) }
+    enum Palette: String, CaseIterable { case track = "Track", blocks = "Blocks", decorations = "Things" }
     struct Result: Equatable {
         let stars, total: Int
         /// Stars for the garage from this ride: new ones plus the finishing bonus.
@@ -11,7 +13,13 @@ final class GameModel: ObservableObject {
     }
 
     @Published private(set) var mode = Mode.build
-    @Published var tool = Tile.block
+    @Published private(set) var tool = Tool.tile(.block)
+    @Published var palette = Palette.track
+    /// What blocks and ramps are made of from now on.
+    @Published private(set) var material = 0
+    @Published private(set) var past: [Level] = []
+    @Published private(set) var future: [Level] = []
+    @Published private(set) var zoomedOut = false
     @Published private(set) var slot: Slot
     @Published private(set) var themeID: ThemeID
     @Published private(set) var starsCollected = 0
@@ -89,7 +97,55 @@ final class GameModel: ObservableObject {
         scene.startRide()
     }
 
+    var paintsBlocks: Bool {
+        guard case .tile(let tile) = tool else { return false }
+        return tile == .block || tile.isRamp
+    }
+
+    func pick(_ tile: Tile) {
+        tool = .tile(tile)
+        sound.play(.tap)
+    }
+
+    func pick(material: Int) {
+        self.material = material
+        // Stay on ramps if that is what he is painting.
+        if case .tile(let tile) = tool, tile.isRamp {} else { tool = .tile(.block) }
+        sound.play(.tap)
+    }
+
+    func pick(decoration: Int) {
+        tool = .decoration(decoration)
+        sound.play(.tap)
+    }
+
+    func toggleZoom() {
+        zoomedOut.toggle()
+        scene.zoom(out: zoomedOut)
+        sound.play(.tap)
+    }
+
+    func undo() { step(back: true) }
+    func redo() { step(back: false) }
+
+    private func step(back: Bool) {
+        scene.endStroke()
+        guard let other = back ? past.popLast() : future.popLast() else { return }
+        if back { future.append(level) } else { past.append(level) }
+        load(other, resetCamera: false)
+        unsaved = true
+        save()
+        sound.play(back ? .erase : .place)
+    }
+
+    private func remember(_ old: Level) {
+        past.append(old)
+        if past.count > 100 { past.removeFirst() }
+        future = []
+    }
+
     func nextTheme() {
+        remember(level)
         let all = ThemeID.allCases
         themeID = all[(all.firstIndex(of: themeID)! + 1) % all.count]
         level.theme = themeID
@@ -105,12 +161,14 @@ final class GameModel: ObservableObject {
         save()
         slot = newSlot
         settings.set(newSlot.rawValue, forKey: "slot")
-        load(store.load(newSlot))
+        load(store.load(newSlot), resetCamera: true)
+        (past, future) = ([], [])
     }
 
     /// Clears one of his own tracks, or puts a starter track back how it was.
     func startAgain() {
-        load(slot.original)
+        remember(level)
+        load(slot.original, resetCamera: true)
         unsaved = true
         save()
         sound.play(.erase)
@@ -119,11 +177,11 @@ final class GameModel: ObservableObject {
     /// For the little pictures in the track picker.
     func preview(_ slot: Slot) -> Level { slot == self.slot ? level : store.load(slot) }
 
-    private func load(_ newLevel: Level) {
+    private func load(_ newLevel: Level, resetCamera: Bool) {
         level = newLevel
         themeID = newLevel.theme
         starTotal = newLevel.starCount
-        scene.show(newLevel, resetCamera: true)
+        scene.show(newLevel, resetCamera: resetCamera)
     }
 
     // MARK: Garage
@@ -170,7 +228,13 @@ final class GameModel: ObservableObject {
     // MARK: From the track
 
     func paint(_ tile: Tile, _ column: Int, _ row: Int) -> Bool {
-        guard level.paint(tile, column, row) else { return false }
+        guard level.paint(tile, column, row, material: material) else { return false }
+        unsaved = true
+        return true
+    }
+
+    func decorate(_ decoration: Int, _ column: Int, _ row: Int) -> Bool {
+        guard level.decorate(decoration, column, row) else { return false }
         unsaved = true
         return true
     }
@@ -178,7 +242,8 @@ final class GameModel: ObservableObject {
     /// Undoes a stroke that turned out to be a two-finger scroll.
     func putBack(_ old: Level) { level = old }
 
-    func strokeEnded() {
+    func strokeEnded(from old: Level) {
+        if old != level { remember(old) }
         starTotal = level.starCount
         save()
     }
@@ -186,8 +251,8 @@ final class GameModel: ObservableObject {
     func rideCollected(_ stars: Int) { starsCollected = stars }
 
     /// Returns true if the star is a new one for the garage.
-    func rideFound(_ square: Int) -> Bool {
-        guard garage.find(square, on: slot) else { return false }
+    func rideFound(_ column: Int, _ row: Int) -> Bool {
+        guard garage.find(column, row, on: slot) else { return false }
         newStars += 1
         garageUnsaved = true
         return true

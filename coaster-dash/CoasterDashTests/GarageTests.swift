@@ -6,13 +6,13 @@ final class GarageTests: XCTestCase {
     override func setUp() { folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString) }
     override func tearDown() { try? FileManager.default.removeItem(at: folder) }
 
-    private let star = StarterLevels.starterCoaster.tiles.firstIndex(of: .star)!
+    private let star = (8, 2)
 
     func testAStarPaysOnlyTheFirstTime() {
         var garage = Garage()
         let before = garage.stars
-        XCTAssertTrue(garage.find(star, on: .starterCoaster))
-        XCTAssertFalse(garage.find(star, on: .starterCoaster))
+        XCTAssertTrue(garage.find(star.0, star.1, on: .starterCoaster))
+        XCTAssertFalse(garage.find(star.0, star.1, on: .starterCoaster))
         XCTAssertEqual(garage.stars, before + 1)
         XCTAssertEqual(garage.foundCount(on: .starterCoaster), 1)
         XCTAssertEqual(garage.foundCount(on: .happyHills), 0)
@@ -20,9 +20,8 @@ final class GarageTests: XCTestCase {
 
     func testStarsHePaintedHimselfAreNotNew() {
         var garage = Garage()
-        let empty = StarterLevels.starterCoaster.tiles.lastIndex(of: .air)!
-        XCTAssertFalse(garage.find(empty, on: .starterCoaster))
-        XCTAssertFalse(garage.find(star, on: .track1))
+        XCTAssertFalse(garage.find(5, 5, on: .starterCoaster))
+        XCTAssertFalse(garage.find(star.0, star.1, on: .track1))
         XCTAssertEqual(garage, Garage())
     }
 
@@ -49,7 +48,7 @@ final class GarageTests: XCTestCase {
         let store = LevelStore(folder: folder)
         XCTAssertEqual(store.loadGarage(), Garage())
         var garage = Garage()
-        _ = garage.find(star, on: .starterCoaster)
+        _ = garage.find(star.0, star.1, on: .starterCoaster)
         _ = garage.buy("hat/party", price: 8)
         garage.wear("party", as: "hat")
         try store.save(garage)
@@ -83,7 +82,7 @@ final class GarageTests: XCTestCase {
         let store = LevelStore(folder: folder)
         let model = GameModel(store: store, settings: settings)
         model.play()
-        XCTAssertTrue(model.rideFound(star))
+        XCTAssertTrue(model.rideFound(star.0, star.1))
         model.rideFinished(stars: 3, squares: 100)
         XCTAssertEqual(model.result?.earned, 1 + 3 + 2)
         XCTAssertEqual(store.loadGarage().stars, 16)

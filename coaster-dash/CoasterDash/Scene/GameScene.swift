@@ -4,6 +4,7 @@ import UIKit
 /// Draws the track, takes the touches, and runs the ride.
 final class GameScene: SKScene {
     private static let unit: CGFloat = 64
+    private static let chunkColumns = 12
     private static let cartPlace = 0.28 // how far across the screen the cart sits
 
     unowned var model: GameModel!
@@ -16,10 +17,14 @@ final class GameScene: SKScene {
     // Where the view is: left edge in tiles, tile size and bottom edge in points. These glide to their targets.
     private var cameraX: CGFloat = 0
     private var buildCameraX: CGFloat = 0
+    private var cameraY: CGFloat = 0
+    private var buildCameraY: CGFloat = 0
     private var tileSize: CGFloat = 0
     private var bottom: CGFloat = 0
     private var shake: CGFloat = 0
-    private var scrolling: CGFloat = 0
+    private var scrolling = CGVector.zero
+    /// Zoomed out, he can see the whole height of the grid while he builds.
+    private(set) var zoomedOut = false
 
     private let scenery = Scenery()
     private let world = SKNode()
@@ -28,8 +33,14 @@ final class GameScene: SKScene {
     private let tileLayer = SKNode()
     private let effects = SKNode()
     private let cart = CartNode(size: GameScene.unit * CGFloat(Ride.size))
+    /// The tiles in slices, so the ones off the screen can be switched off.
+    private let chunks = (0...(Level.columns - 1) / GameScene.chunkColumns).map { _ in SKNode() }
     private var tileNodes: [Int: SKSpriteNode] = [:]
+    private var decorationNodes: [Int: SKSpriteNode] = [:]
     private var textures: [String: SKTexture] = [:]
+    /// Pictures that depend on the theme or the material, made when first needed.
+    private var blockTextures: [String: SKTexture] = [:]
+    private var rideCameraY: CGFloat = 0
     private var trailTimer = 0.0
     private var trail = Trail.all[0]
     private var trailPictures: [SKTexture] = []
@@ -40,6 +51,8 @@ final class GameScene: SKScene {
     private var strokeTouch: UITouch?
     private var strokeStart: (level: Level, time: TimeInterval)?
     private var strokeCell: (Int, Int)?
+    private var strokeErases = Erases.anything
+    private enum Erases { case anything, tiles, decorations }
     private var panning = false
 
     private var riding: Bool { ride != nil }
@@ -55,6 +68,7 @@ final class GameScene: SKScene {
         tileLayer.zPosition = 10
         cart.zPosition = 20
         effects.zPosition = 30
+        chunks.forEach(tileLayer.addChild)
         for node in [grid, station, tileLayer, cart, effects] { world.addChild(node) }
         for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint] {
             textures["\(tile)"] = SKTexture(cgImage: TileArt.special(tile))
@@ -70,20 +84,24 @@ final class GameScene: SKScene {
 
     func show(_ level: Level, resetCamera: Bool) {
         endStroke()
+        let old = self.level
         self.level = level
-        let theme = Theme.of(level.theme)
-        for top in [false, true] {
-            for under in [false, true] {
-                textures["block\(top)\(under)"] = SKTexture(cgImage: TileArt.block(theme, top: top, bottom: under))
+        if resetCamera { (buildCameraX, buildCameraY) = (0, 0) }
+        if level.theme == old.theme, !blockTextures.isEmpty {
+            // The same track with a few squares different, as after an undo.
+            for index in level.tiles.indices where level.tiles[index] != old.tiles[index] || level.materials[index] != old.materials[index]
+                || level.decorations[index] != old.decorations[index] {
+                refreshAround(index % Level.columns, index / Level.columns)
             }
+            return
         }
-        for joined in [false, true] { textures["ramp\(joined)"] = SKTexture(cgImage: TileArt.ramp(theme, joined: joined)) }
+        blockTextures = [:]
+        let theme = Theme.of(level.theme)
         grid.strokeColor = UIColor(cgColor: theme.grid)
         scenery.show(theme, size: size)
         tileNodes.values.forEach { $0.removeFromParent() }
         tileNodes = [:]
         for index in level.tiles.indices { refresh(index % Level.columns, index / Level.columns) }
-        if resetCamera { buildCameraX = 0 }
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
@@ -128,9 +146,53 @@ final class GameScene: SKScene {
         station.addChild(sign)
     }
 
+    /// Neighbours change too: grass tops, hanging spikes, and tiles sunk into the floor along the row.
+    private func refreshAround(_ column: Int, _ row: Int) {
+        for near in max(0, column - 12)...min(Level.columns - 1, column + 12) {
+            for line in (row - 1)...(row + 1) { refresh(near, line) }
+        }
+    }
+
+    private func block(_ column: Int, _ row: Int, top: Bool, bottom: Bool) -> SKTexture {
+        let material = level.material(column, row)
+        return blockTexture("block\(material)\(top)\(bottom)") {
+            TileArt.block(Material.look(material, .of(self.level.theme)), top: top, bottom: bottom)
+        }
+    }
+
+    private func blockTexture(_ name: String, _ draw: () -> CGImage) -> SKTexture {
+        if let known = blockTextures[name] { return known }
+        let texture = SKTexture(cgImage: draw())
+        blockTextures[name] = texture
+        return texture
+    }
+
+    private func refreshDecoration(_ column: Int, _ row: Int) {
+        let index = Level.index(column, row)
+        guard let decoration = Decoration.with(level.decorations[index]) else {
+            decorationNodes.removeValue(forKey: index)?.removeFromParent()
+            return
+        }
+        let name = "decoration\(decoration.id)"
+        let texture = textures[name] ?? SKTexture(cgImage: decoration.picture())
+        textures[name] = texture
+        let node = decorationNodes[index] ?? SKSpriteNode()
+        if node.parent == nil {
+            node.anchorPoint = CGPoint(x: 0.5, y: 0)
+            node.position = center(CGFloat(column) + 0.5, CGFloat(row))
+            // Behind the tiles; lower ones in front of higher ones.
+            node.zPosition = -5 - CGFloat(row) * 0.02 - CGFloat(column) * 0.00005
+            chunks[column / Self.chunkColumns].addChild(node)
+            decorationNodes[index] = node
+        }
+        node.texture = texture
+        node.size = CGSize(width: CGFloat(decoration.width) * Self.unit, height: CGFloat(decoration.height) * Self.unit)
+    }
+
     /// Makes the picture for one square match the level.
     private func refresh(_ column: Int, _ row: Int) {
         guard Level.contains(column, row) else { return }
+        refreshDecoration(column, row)
         let index = Level.index(column, row), tile = level[column, row]
         guard tile != .air else {
             tileNodes.removeValue(forKey: index)?.removeFromParent()
@@ -139,7 +201,7 @@ final class GameScene: SKScene {
         let node = tileNodes[index] ?? {
             let node = SKSpriteNode()
             node.position = center(CGFloat(column) + 0.5, CGFloat(row) + 0.5)
-            tileLayer.addChild(node)
+            chunks[column / Self.chunkColumns].addChild(node)
             tileNodes[index] = node
             return node
         }()
@@ -152,12 +214,15 @@ final class GameScene: SKScene {
         node.xScale = 1
         let size = CGSize(width: Self.unit, height: Self.unit)
         let covered = { (row: Int) in self.level.isSolid(column, row) || self.level.isSunk(column, row) || self.level[column, row].isRamp }
-        let blockTexture = textures["block\(!covered(row + 1))\(row > 0 && !covered(row - 1))"]
+        // A tile set into the floor sits in whatever the floor beside it is made of.
+        var beside = column
+        while beside > 0, level[beside, row].canSink { beside -= 1 }
+        let blockPicture = block(beside, row, top: !covered(row + 1), bottom: row > 0 && !covered(row - 1))
         // A touch bigger than the square, so no gaps show between neighbours.
         let blockSize = CGSize(width: Self.unit + 0.6, height: Self.unit + 0.6)
 
         if tile == .block {
-            node.texture = blockTexture
+            node.texture = blockPicture
             node.size = blockSize
             node.yScale = 1
             return
@@ -165,7 +230,10 @@ final class GameScene: SKScene {
         if tile.isRamp {
             // The picture is taller than the square: the extra joins it to whatever it stands on.
             let hangs = level.hangs(column, row), depth = TileArt.rampDepth
-            node.texture = textures["ramp\(covered(hangs ? row + 1 : row - 1))"]
+            let joined = covered(hangs ? row + 1 : row - 1), material = level.material(column, row)
+            node.texture = blockTexture("ramp\(material)\(joined)") {
+                TileArt.ramp(Material.look(material, .of(self.level.theme)), joined: joined)
+            }
             node.size = CGSize(width: Self.unit + 0.6, height: (Self.unit + 0.6) * (1 + depth))
             node.anchorPoint = CGPoint(x: 0.5, y: (depth + 0.5) / (1 + depth))
             node.xScale = tile == .rampUp ? 1 : -1
@@ -174,7 +242,7 @@ final class GameScene: SKScene {
         }
         if level.isSunk(column, row) {
             // Set into the floor: a block behind, with the tile showing on it.
-            node.texture = blockTexture
+            node.texture = blockPicture
             node.size = blockSize
             node.yScale = 1
             let front = SKSpriteNode(texture: textures["\(tile)"], size: size)
@@ -215,7 +283,8 @@ final class GameScene: SKScene {
         level = model.level
         ride = Ride(level: level)
         spareTime = 0
-        scrolling = 0
+        scrolling = .zero
+        rideCameraY = 0
         placeCartAtStart()
         cart.ghost = false
         effects.removeAllChildren()
@@ -225,8 +294,12 @@ final class GameScene: SKScene {
     }
 
     func startBuilding() {
-        if let ride { buildCameraX = clampCamera(CGFloat(ride.x) - viewColumns(buildTileSize) / 2, tile: buildTileSize) }
+        let place = ride.map { CGPoint(x: $0.x, y: $0.y) }
         ride = nil
+        if let place {
+            buildCameraX = clampCamera(place.x - viewColumns(buildTileSize) / 2, tile: buildTileSize)
+            buildCameraY = clampHeight(rideCameraY)
+        }
         shake = 0
         removeAction(forKey: "fireworks")
         placeCartAtStart()
@@ -248,18 +321,31 @@ final class GameScene: SKScene {
         model.rideCollected(ride.stars.count)
     }
 
-    func scroll(_ direction: CGFloat) { scrolling = direction }
+    func scroll(across: CGFloat = 0, up: CGFloat = 0) { scrolling = CGVector(dx: across, dy: up) }
+
+    func zoom(out: Bool) {
+        // Keep the middle of the view where it is.
+        let middle = buildCameraX + viewColumns(buildTileSize) / 2
+        zoomedOut = out
+        buildCameraX = clampCamera(middle - viewColumns(buildTileSize) / 2, tile: buildTileSize)
+        buildCameraY = clampHeight(buildCameraY)
+    }
 
     // MARK: Layout
 
     // Room for the buttons above and below the track while building.
-    private var buildTileSize: CGFloat { max(20, min((size.height - 84 - 132) / CGFloat(Level.rows), size.width / 14)) }
-    private var rideTileSize: CGFloat { max(20, min((size.height - 76) / CGFloat(Level.rows), size.width / 14)) }
+    private static let aboveTrack: CGFloat = 84, belowTrack: CGFloat = 188
+    private static let viewRows: CGFloat = 12
+
+    private var buildRows: CGFloat { zoomedOut ? CGFloat(Level.rows) : Self.viewRows }
+    private var buildTileSize: CGFloat { max(12, min((size.height - Self.aboveTrack - Self.belowTrack) / buildRows, size.width / 14)) }
+    private var rideTileSize: CGFloat { max(20, min((size.height - 76) / Self.viewRows, size.width / 14)) }
     private var targetTileSize: CGFloat { riding ? rideTileSize : buildTileSize }
 
     private var targetBottom: CGFloat {
-        let used = targetTileSize * CGFloat(Level.rows)
-        return riding ? max(0, (size.height - 76 - used) / 2) : 132 + max(0, (size.height - 84 - 132 - used) / 2)
+        let used = targetTileSize * (riding ? Self.viewRows : buildRows)
+        return riding ? max(0, (size.height - 76 - used) / 2)
+            : Self.belowTrack + max(0, (size.height - Self.aboveTrack - Self.belowTrack - used) / 2)
     }
 
     private func viewColumns(_ tile: CGFloat) -> CGFloat { size.width / tile }
@@ -268,29 +354,47 @@ final class GameScene: SKScene {
         min(max(0, x), max(0, CGFloat(Level.columns) - viewColumns(tile)))
     }
 
+    /// How far up the grid the bottom of the view can go.
+    private func clampHeight(_ y: CGFloat) -> CGFloat {
+        min(max(0, y), CGFloat(Level.rows) - (riding ? Self.viewRows : buildRows))
+    }
+
     // MARK: Every frame
 
     override func update(_ currentTime: TimeInterval) {
         let dt = min(max(currentTime - lastTime, 0), 0.05)
         lastTime = currentTime
 
-        if riding { moveRide(dt) } else if scrolling != 0 {
-            buildCameraX = clampCamera(buildCameraX + scrolling * 16 * dt, tile: buildTileSize)
+        if riding { moveRide(dt) } else if scrolling != .zero {
+            let speed = CGFloat(dt) * (zoomedOut ? 30 : 16)
+            buildCameraX = clampCamera(buildCameraX + scrolling.dx * speed, tile: buildTileSize)
+            buildCameraY = clampHeight(buildCameraY + scrolling.dy * speed)
         }
 
-        var targetX = buildCameraX
+        var targetX = buildCameraX, targetY = buildCameraY
         if let ride {
             targetX = clampCamera(CGFloat(ride.x) - viewColumns(rideTileSize) * Self.cartPlace, tile: rideTileSize)
+            // Only move up or down when the cart gets near the top or bottom of the view.
+            let y = CGFloat(ride.y)
+            targetY = clampHeight(min(max(rideCameraY, y - Self.viewRows + 3.6), y - 2.4))
+            rideCameraY = targetY
         }
         let glide = 1 - exp(-CGFloat(dt) * 12)
         cameraX += (targetX - cameraX) * (panning ? 1 : glide)
+        cameraY += (targetY - cameraY) * (panning ? 1 : riding ? 1 - exp(-CGFloat(dt) * 8) : glide)
         tileSize += (targetTileSize - tileSize) * glide
         bottom += (targetBottom - bottom) * glide
         shake = max(0, shake - CGFloat(dt) * 14)
 
         world.setScale(tileSize / Self.unit)
-        world.position = CGPoint(x: -cameraX * tileSize + .random(in: -1...1) * shake, y: bottom + .random(in: -1...1) * shake)
-        scenery.scroll(to: max(0, cameraX) * tileSize, ground: bottom + tileSize)
+        world.position = CGPoint(x: -cameraX * tileSize + .random(in: -1...1) * shake, y: bottom - cameraY * tileSize + .random(in: -1...1) * shake)
+        // The hills sink with the ground as he climbs, as far as the bottom of the screen.
+        scenery.scroll(to: max(0, cameraX) * tileSize, ground: max(0, bottom + tileSize - cameraY * tileSize))
+        let seen = (cameraX - 3)...(cameraX + viewColumns(tileSize) + 3)
+        for (index, chunk) in chunks.enumerated() {
+            let left = CGFloat(index * Self.chunkColumns)
+            chunk.isHidden = left > seen.upperBound || left + CGFloat(Self.chunkColumns) < seen.lowerBound
+        }
     }
 
     private func moveRide(_ dt: TimeInterval) {
@@ -359,7 +463,7 @@ final class GameScene: SKScene {
             tileNodes[Level.index(column, row)]?.isHidden = true
             burst(at: center(CGFloat(column) + 0.5, CGFloat(row) + 0.5), colors: [0xFFD21F, 0xFFF3A8, 0xFFFFFF], count: 10, reach: 1.3, stars: true)
             model.rideCollected(ride?.stars.count ?? 0)
-            if model.rideFound(Level.index(column, row)) { plusOne(at: center(CGFloat(column) + 0.5, CGFloat(row) + 1)) }
+            if model.rideFound(column, row) { plusOne(at: center(CGFloat(column) + 0.5, CGFloat(row) + 1)) }
         case .checkpoint(let column):
             sound.play(.checkpoint)
             for row in 0..<Level.rows where level[column, row] == .checkpoint {
@@ -478,6 +582,7 @@ final class GameScene: SKScene {
             strokeTouch = touch
             strokeStart = (model.level, touch.timestamp)
             strokeCell = nil
+            strokeErases = .anything
             paint(at: touch.location(in: self))
         } else if let start = strokeStart, let touch = began.first, touch.timestamp - start.time < 0.25 {
             // Two fingers together means scroll, so take back the square the first finger just painted.
@@ -496,8 +601,12 @@ final class GameScene: SKScene {
     override func touchesMoved(_ moved: Set<UITouch>, with event: UIEvent?) {
         guard !riding else { return }
         if panning {
-            let distance = moved.reduce(CGFloat(0)) { $0 + $1.location(in: self).x - (touches[$1]?.x ?? $1.location(in: self).x) }
-            buildCameraX = clampCamera(buildCameraX - distance / CGFloat(max(1, touches.count)) / tileSize, tile: buildTileSize)
+            let share = CGFloat(max(1, touches.count)) * tileSize
+            for touch in moved {
+                let now = touch.location(in: self), before = touches[touch] ?? now
+                buildCameraX = clampCamera(buildCameraX - (now.x - before.x) / share, tile: buildTileSize)
+                buildCameraY = clampHeight(buildCameraY - (now.y - before.y) / share)
+            }
         } else if let touch = strokeTouch, moved.contains(touch) {
             paint(at: touch.location(in: self))
         }
@@ -513,11 +622,11 @@ final class GameScene: SKScene {
     override func touchesCancelled(_ cancelled: Set<UITouch>, with event: UIEvent?) { touchesEnded(cancelled, with: event) }
 
     func endStroke() {
-        guard strokeStart != nil else { return }
+        guard let start = strokeStart else { return }
         strokeTouch = nil
         strokeStart = nil
         strokeCell = nil
-        model.strokeEnded()
+        model.strokeEnded(from: start.level)
     }
 
     private func paint(at point: CGPoint) {
@@ -533,17 +642,38 @@ final class GameScene: SKScene {
     }
 
     private func paintSquare(_ column: Int, _ row: Int) {
-        guard model.paint(model.tool, column, row) else { return }
+        guard change(column, row) else { return }
         level = model.level
-        model.sound.play(model.tool == .air ? .erase : .place)
-        // Neighbours change too: grass tops, hanging spikes, and tiles sunk into the floor along the row.
-        for near in max(0, column - 12)...min(Level.columns - 1, column + 12) {
-            for line in (row - 1)...(row + 1) { refresh(near, line) }
-        }
-        guard let node = tileNodes[Level.index(column, row)] else { return }
+        model.sound.play(model.tool == .tile(.air) ? .erase : .place)
+        refreshAround(column, row)
+        guard case .tile = model.tool, let node = tileNodes[Level.index(column, row)] else { return }
         let across = node.xScale, upright = node.yScale
         node.xScale = 0.6 * across
         node.yScale = 0.6 * upright
         node.run(.scaleX(to: across, y: upright, duration: 0.12))
+    }
+
+    private func change(_ column: Int, _ row: Int) -> Bool {
+        switch model.tool {
+        case .decoration(let id):
+            // Leave room for each one when he drags a row of them.
+            let width = Decoration.with(id)?.width ?? 1
+            for near in 0..<width where [column - near, column + near].contains(where: { Level.contains($0, row) && level.decorations[Level.index($0, row)] == id }) { return false }
+            return model.decorate(id, column, row)
+        case .tile(.air):
+            // One stroke rubs out tiles or decorations, whichever it touched first, so clearing blocks keeps the trees behind.
+            if strokeErases != .decorations, model.paint(.air, column, row) {
+                strokeErases = .tiles
+                return true
+            }
+            guard strokeErases != .tiles, let place = Decoration.place(in: level, column, row),
+                  model.decorate(0, place.column, place.row) else { return false }
+            strokeErases = .decorations
+            level = model.level
+            refreshAround(place.column, place.row)
+            return true
+        case .tile(let tile):
+            return model.paint(tile, column, row)
+        }
     }
 }

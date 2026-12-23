@@ -1,10 +1,10 @@
 import Foundation
 
-/// The tracks he can pick: the built-in ones, easiest first, then three of his own.
+/// The tracks he can pick: the built-in ones, easiest first, then his own.
 /// The case names are the file names, so never rename them.
 enum Slot: String, CaseIterable, Identifiable {
     case starterCoaster, happyHills, gravityTrick, jungleBounce, moonRocket, neonRush
-    case track1, track2, track3
+    case track1, track2, track3, track4, track5, track6, track7, track8, track9, track10, track11, track12
 
     var id: String { rawValue }
 
@@ -16,13 +16,11 @@ enum Slot: String, CaseIterable, Identifiable {
         case .jungleBounce: return "Jungle Bounce"
         case .moonRocket: return "Moon Rocket"
         case .neonRush: return "Neon Rush"
-        case .track1: return "My Track 1"
-        case .track2: return "My Track 2"
-        case .track3: return "My Track 3"
+        default: return "My Track \(rawValue.dropFirst("track".count))"
         }
     }
 
-    static let mine: [Slot] = [.track1, .track2, .track3]
+    static let mine = allCases.filter { $0.rawValue.hasPrefix("track") }
     static let builtIn = allCases.filter { !mine.contains($0) }
 
     var isStarter: Bool { !Self.mine.contains(self) }
@@ -36,9 +34,7 @@ enum Slot: String, CaseIterable, Identifiable {
         case .jungleBounce: return StarterLevels.jungleBounce
         case .moonRocket: return StarterLevels.moonRocket
         case .neonRush: return StarterLevels.neonRush
-        case .track1: return Level(theme: .park)
-        case .track2: return Level(theme: .neon)
-        case .track3: return Level(theme: .jungle)
+        default: return Level(theme: [.park, .neon, .jungle, .space][Self.mine.firstIndex(of: self)! % 4])
         }
     }
 }

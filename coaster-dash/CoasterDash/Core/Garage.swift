@@ -11,15 +11,15 @@ struct Garage: Codable, Equatable {
     private(set) var owned: Set<String> = []
     /// Kind of item to the one he has on.
     private(set) var wearing: [String: String] = [:]
-    /// Stars already paid for, as squares on each built-in track.
-    private(set) var found: [String: Set<Int>] = [:]
+    /// Stars already paid for on each built-in track, as "column,row".
+    private(set) var found: [String: Set<String>] = [:]
 
     // MARK: Earning
 
     /// Returns true if this star is new and has been added to his stars.
-    mutating func find(_ square: Int, on slot: Slot) -> Bool {
-        guard slot.isStarter, slot.original.tiles[square] == .star,
-              found[slot.rawValue, default: []].insert(square).inserted else { return false }
+    mutating func find(_ column: Int, _ row: Int, on slot: Slot) -> Bool {
+        guard slot.isStarter, slot.original[column, row] == .star,
+              found[slot.rawValue, default: []].insert("\(column),\(row)").inserted else { return false }
         stars += 1
         return true
     }

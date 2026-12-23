@@ -195,7 +195,7 @@ extension Cart {
             c.clip()
             c.fill(.hex(0xFFFFFF, 0.4), .shape([(0.12, 0.3), (0.24, 0.3), (0.5, 1), (0.38, 1)]))
             c.restoreGState()
-            for (x, y, r) in [(0.98, 0.95, 0.13), (0.03, 0.82, 0.09)] as [(CGFloat, CGFloat, CGFloat)] { c.fill(white, .star(x, y, r, inner: 0.35)) }
+            for (x, y, r) in [(0.98, 0.95, 0.13), (0.03, 0.82, 0.09)] as [(CGFloat, CGFloat, CGFloat)] { c.outlined(white, .star(x, y, r, inner: 0.4), width: 0.025) }
             for (x, gem) in [(0.17, 0xFF4D4D), (0.5, 0x2F8CFF), (0.83, 0x3DDC6B)] as [(CGFloat, UInt32)] { c.outlined(.hex(gem), .oval(x, 0.255, 0.032, 0.032), width: 0.014) }
         },
     ]

@@ -6,30 +6,30 @@ enum TileArt {
     private static let white = CGColor.hex(0xFFFFFF)
 
     /// The picture for a toolbar button.
-    static func icon(_ tile: Tile, theme: Theme, pixels: Int = 192) -> CGImage {
+    static func icon(_ tile: Tile, _ look: Look, pixels: Int = 192) -> CGImage {
         switch tile {
-        case .block: return block(theme, top: true, bottom: false, pixels: pixels)
+        case .block: return block(look, top: true, bottom: false, pixels: pixels)
         case .air: return Drawing.square(pixels, eraser)
-        case .rampUp: return Drawing.square(pixels) { slope($0, theme, floor: 0) }
+        case .rampUp: return Drawing.square(pixels) { slope($0, look, floor: 0) }
         case .rampDown:
             return Drawing.square(pixels) { c in
                 c.translateBy(x: 1, y: 0)
                 c.scaleBy(x: -1, y: 1)
-                slope(c, theme, floor: 0)
+                slope(c, look, floor: 0)
             }
         default: return special(tile, pixels: pixels)
         }
     }
 
-    static func block(_ theme: Theme, top: Bool, bottom: Bool, pixels: Int = 192) -> CGImage {
+    static func block(_ look: Look, top: Bool, bottom: Bool, pixels: Int = 192) -> CGImage {
         Drawing.square(pixels) { c in
-            pattern(c, theme)
-            if top { edge(c, theme) }
+            look.draw(c)
+            if top { edge(c, look) }
             if bottom {
                 c.saveGState()
                 c.translateBy(x: 0, y: 1)
                 c.scaleBy(x: 1, y: -1)
-                edge(c, theme)
+                edge(c, look)
                 c.restoreGState()
             }
         }
@@ -40,63 +40,42 @@ enum TileArt {
 
     /// An up ramp, in a picture `1 + rampDepth` tall. The extra strip at the bottom joins it to the square
     /// below; `joined` leaves it empty when there is nothing there.
-    static func ramp(_ theme: Theme, joined: Bool, pixels: Int = 192) -> CGImage {
+    static func ramp(_ look: Look, joined: Bool, pixels: Int = 192) -> CGImage {
         Drawing.image(width: pixels, height: Int(CGFloat(pixels) * (1 + rampDepth))) { c in
             c.scaleBy(x: CGFloat(pixels), y: CGFloat(pixels))
             c.translateBy(x: 0, y: rampDepth)
-            slope(c, theme, floor: joined ? -rampDepth : 0)
+            slope(c, look, floor: joined ? -rampDepth : 0)
         }
     }
 
-    private static func slope(_ c: CGContext, _ theme: Theme, floor: CGFloat) {
+    private static func slope(_ c: CGContext, _ look: Look, floor: CGFloat) {
         c.saveGState()
         c.addPath(.shape([(0, floor), (1, floor), (1, 1), (0, 0)]))
         c.clip()
         c.saveGState()
         c.clip(to: CGRect(x: 0, y: 0, width: 1, height: 1))
-        pattern(c, theme)
+        look.draw(c)
         c.restoreGState()
         // The same edge as a flat block, turned to lie along the slope.
         c.rotate(by: .pi / 4)
         c.scaleBy(x: 2.0.squareRoot(), y: 1)
         c.translateBy(x: -1, y: -1)
         for _ in 0..<3 {
-            edge(c, theme)
+            edge(c, look)
             c.translateBy(x: 1, y: 0)
         }
         c.restoreGState()
     }
 
-    private static func pattern(_ c: CGContext, _ theme: Theme) {
-        c.fill(theme.block, .box(0, 0, 1, 1))
-        switch theme.id {
-        case .park:
-            for (x, y, r) in [(0.2, 0.3, 0.06), (0.62, 0.52, 0.08), (0.82, 0.18, 0.05), (0.4, 0.1, 0.04)] as [(CGFloat, CGFloat, CGFloat)] {
-                c.fill(theme.blockShade, .oval(x, y, r * 1.3, r))
-            }
-        case .space:
-            for (x, y, r) in [(0.28, 0.34, 0.13), (0.72, 0.6, 0.09), (0.76, 0.16, 0.07)] as [(CGFloat, CGFloat, CGFloat)] {
-                c.fill(theme.blockShade, .oval(x, y, r, r * 0.8))
-            }
-        case .neon:
-            c.stroke(theme.blockShade.copy(alpha: 0.25)!, 0.09, .box(0.08, 0.08, 0.84, 0.84, 0.1))
-            c.stroke(theme.blockShade.copy(alpha: 0.9)!, 0.03, .box(0.08, 0.08, 0.84, 0.84, 0.1))
-        case .jungle:
-            c.stroke(theme.blockShade, 0.04, .shape([(0, 0.5), (1, 0.5)], closed: false))
-            c.stroke(theme.blockShade, 0.04, .shape([(0.35, 0.5), (0.35, 0)], closed: false))
-            c.stroke(theme.blockShade, 0.04, .shape([(0.7, 0.5), (0.7, 1)], closed: false))
-        }
-    }
-
-    /// The outside edge of a block: the theme's topping, with coaster rail along it.
-    private static func edge(_ c: CGContext, _ theme: Theme) {
-        c.fill(theme.blockTop, .box(0, 0.74, 1, 0.26))
-        if theme.id == .park || theme.id == .jungle {
-            for i in 0..<4 { c.fill(theme.blockTop, .oval(0.125 + CGFloat(i) * 0.25, 0.74, 0.125, i % 2 == 0 ? 0.09 : 0.05)) }
+    /// The outside edge of a block: its topping, with coaster rail along it.
+    private static func edge(_ c: CGContext, _ look: Look) {
+        c.fill(look.top, .box(0, 0.74, 1, 0.26))
+        if look.tufty {
+            for i in 0..<4 { c.fill(look.top, .oval(0.125 + CGFloat(i) * 0.25, 0.74, 0.125, i % 2 == 0 ? 0.09 : 0.05)) }
         }
         for i in 0..<3 { c.fill(ink.copy(alpha: 0.55)!, .box(0.1 + CGFloat(i) * 0.333, 0.83, 0.12, 0.1, 0.02)) }
         c.fill(ink, .box(0, 0.89, 1, 0.11))
-        c.fill(theme.rail, .box(0, 0.92, 1, 0.055))
+        c.fill(look.rail, .box(0, 0.92, 1, 0.055))
     }
 
     static func special(_ tile: Tile, raised: Bool = false, pixels: Int = 192) -> CGImage {

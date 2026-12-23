@@ -40,14 +40,15 @@ struct ChunkyStyle: ButtonStyle {
 struct ScrollArrow: View {
     let symbol: String
     let label: String
+    var size = CGSize(width: 58, height: 92)
     let onHold: (Bool) -> Void
     @State private var held = false
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 30, weight: .black))
+            .font(.system(size: size.height / 3 + 2, weight: .black))
             .foregroundStyle(.white)
-            .frame(width: 58, height: 92)
+            .frame(width: size.width, height: size.height)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(held ? Color.ink : Color.build))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.ink, lineWidth: 3))
             .gesture(DragGesture(minimumDistance: 0)
