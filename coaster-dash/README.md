@@ -55,7 +55,7 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 
 ## Rules worth knowing
 
-- **Getting around:** `GameModel.place` says which screen he is on, and every move between screens goes through `go`, which sweeps the spikes across. Play leads to a ride, Build to the builder, and a ride started from Play offers the next track at the end.
+- **Getting around:** `GameModel.place` says which screen he is on, and every move between screens goes through `go`, which sweeps the spikes across. The sweep (`SpikeWipeView`) uses Core Animation, because the SwiftUI one was sometimes left part of the way across on his iPad. The spikes are really off the screen as soon as they start to leave, so they have nowhere to get stuck. Play leads to a ride, Build to the builder, and a ride started from Play offers the next track at the end.
 - **One look:** use `Page` for a whole screen, `.board` for anything that opens on top, and `ChunkyStyle` (or `WordButton` and `IconButton`) for buttons. The colours are at the top of `UI/Buttons.swift`. Bigger iPads show everything bigger.
 - **Names:** the pencil lets him name his own tracks and painted carts, up to 16 letters. Names are kept in `garage.json`, apart from the tracks, so renaming never touches a track, its best time or his stars. Rubbing the name out brings back "My Track 1".
 - **Pause:** holds the ride exactly where it is, then counts down 3, 2, 1. Leaving the app during a ride pauses it.
@@ -69,6 +69,7 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 - **Portals:** he puts them down one at a time and they pair up by colour, up to six pairs. Going into one brings him out of its partner, still riding to the right. One without a partner is faded and does nothing. One that sends him backwards lets him past after three goes, so he can't go round for ever.
 - **Smooth movement:** the ride moves 240 times a second and the screen draws 60 or 120, so everything is drawn part of the way between two ticks. `SmoothTests` fails if movement gets uneven again. Running from Xcode uses the fast (Release) build, and tests use Debug.
 - **Stunts:** loops always carry him round and collect the stars on the way, wherever they are. Lifts only ever hold him up, so they can't crash him. Cannons fire by themselves. Tunnels are no longer in the toolbar, but tracks that already have them keep them.
+- **Bird:** riding into one turns him into a bird. Holding anywhere goes up, letting go glides down, and the Hop off button drops him back into his cart. He stays a bird until he hops off, crashes or finishes, and a Save flag brings him back as one. Walls, spikes and gaps still count. The numbers are `flyUp`, `glideDown` and `flyPull` in `Core/Ride.swift`. His best rides on tracks with a bird also remember when he let go.
 - **Blocks and decorations:** only for looks. Every block rides the same, and the cart passes in front of decorations. All of them are free; stars only buy things in the garage.
 - **Size:** tracks are 240 squares long and 24 tall. Tracks saved when it was 120 by 12 still load. It can grow again but must never shrink.
 - **Station:** the first four columns can't be edited, so a ride never starts with a crash.

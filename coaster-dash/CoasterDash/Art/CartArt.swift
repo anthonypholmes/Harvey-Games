@@ -33,6 +33,8 @@ enum CartArt {
         outfit.hat.draw(c)
     }
 
+    static func eyeball(_ c: CGContext, x: CGFloat, y: CGFloat, radius: CGFloat) { draw(Eye(x: x, y: y, radius: radius), c) }
+
     private static func draw(_ eye: Eye, _ c: CGContext) {
         let r = eye.radius
         c.saveGState()

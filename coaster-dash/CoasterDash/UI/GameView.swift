@@ -39,5 +39,15 @@ struct GameView: UIViewRepresentable {
             let jumps = presses.contains { [.keyboardSpacebar, .keyboardUpArrow].contains($0.key?.keyCode) }
             if jumps { (scene as? GameScene)?.tapToJump() } else { super.pressesBegan(presses, with: event) }
         }
+
+        override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            (scene as? GameScene)?.letGo()
+            super.pressesEnded(presses, with: event)
+        }
+
+        override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            (scene as? GameScene)?.letGo()
+            super.pressesCancelled(presses, with: event)
+        }
     }
 }

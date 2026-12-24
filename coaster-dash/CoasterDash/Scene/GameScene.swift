@@ -104,7 +104,14 @@ final class GameScene: SKScene {
     var canPause: Bool { ride.map { $0.phase != .finished } ?? false }
 
     /// Paused: everything stays exactly where it is.
-    var held = false { didSet { isPaused = held } }
+    var held = false {
+        didSet {
+            isPaused = held
+            if held { letGo() }
+        }
+    }
+    /// The fingers on the screen during a ride. A bird goes up while there are any.
+    private var fingers: Set<UITouch> = []
 
     override init(size: CGSize) {
         super.init(size: size)
@@ -135,7 +142,7 @@ final class GameScene: SKScene {
         effects.zPosition = 30
         chunks.forEach(tileLayer.addChild)
         for node in [grid, station, tileLayer, ghostCart, ghostTag, cart, effects] { world.addChild(node) }
-        for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint, .lift] + Tile.surprises {
+        for tile in [Tile.spikes, .jumpPad, .boost, .slime, .portal, .star, .finish, .checkpoint, .lift, .bird] + Tile.surprises {
             textures["\(tile)"] = SKTexture(cgImage: TileArt.special(tile))
         }
         textures["raised"] = SKTexture(cgImage: TileArt.special(.checkpoint, raised: true))
@@ -397,6 +404,8 @@ final class GameScene: SKScene {
         getPicturesReady()
         scrolling = .zero
         rideCameraY = 0
+        fingers = []
+        model.flew(false)
         placeCartAtStart()
         cart.ghost = false
         racer = model.ghost.map { Ghost.Racer($0, on: level) }
@@ -449,6 +458,8 @@ final class GameScene: SKScene {
         let place = ride.map { CGPoint(x: $0.x, y: $0.y) }
         ride = nil
         racer = nil
+        fingers = []
+        model.flew(false)
         showGhost(false)
         if let place {
             buildCameraX = clampCamera(place.x - viewColumns(buildTileSize) / 2, tile: buildTileSize)
@@ -615,10 +626,10 @@ final class GameScene: SKScene {
 
     private func moveGhost(_ events: [RideEvent], _ dt: TimeInterval) {
         guard let ghost = racer?.ride else { return }
-        for case .flip(let upsideDown) in events { ghostCart.turnOver(upsideDown, animated: true) }
+        if events.contains(where: { $0.turnsHimOver }) { ghostCart.turnOver(ghost.upsideDown && !ghost.flying, animated: true) }
         if events.contains(.respawn) {
             ghostCart.reset()
-            ghostCart.turnOver(ghost.upsideDown, animated: false)
+            ghostCart.turnOver(ghost.upsideDown && !ghost.flying, animated: false)
         }
         let spot = ghostBefore.toward(Spot(ghost), spareTime / Ride.tick)
         ghostCart.position = center(CGFloat(spot.x), CGFloat(spot.y))
@@ -673,6 +684,18 @@ final class GameScene: SKScene {
             cart.spin(0.9)
             burst(at: cart.position, colors: [0xFF9A1F, 0xFFE14D, 0xFFFFFF, 0xC9CEDD], count: 24, reach: 2.4)
             if !UIAccessibility.isReduceMotionEnabled { shake = 9 }
+        case .bird:
+            sound.play(.bird)
+            turnOver(animated: true)
+            cart.stretch()
+            burst(at: cart.position, colors: [0xFF8A1F, 0xFFE9A8, 0xFFFFFF, 0xFFD21F], count: 20, reach: 2)
+            model.flew(true)
+        case .hopOff:
+            sound.play(.jump)
+            turnOver(animated: true)
+            cart.stretch()
+            burst(at: cart.position, colors: [0xFF8A1F, 0xFFE9A8, 0xFFFFFF], count: 14, reach: 1.6)
+            model.flew(false)
         case .warpIn(let index):
             sound.play(.warpIn)
             cart.isHidden = true
@@ -684,9 +707,9 @@ final class GameScene: SKScene {
             warpBurst(index)
         case .bonk:
             sound.play(.land)
-        case .flip(let upsideDown):
+        case .flip:
             sound.play(.flip)
-            cart.turnOver(upsideDown, animated: true)
+            turnOver(animated: true)
             burst(at: cart.position, colors: [0xA64DFF, 0xE3B8FF, 0xFFE14D], count: 14, reach: 1.8)
         case .star(let column, let row):
             sound.play(.star)
@@ -708,11 +731,17 @@ final class GameScene: SKScene {
             sendDinoHome()
             cart.reset()
             cart.isHidden = false
-            if let ride { cart.turnOver(ride.upsideDown, animated: false) }
+            turnOver(animated: false)
+            model.flew(ride?.flying == true)
             restoreCollectables()
         case .finish:
             celebrate()
         }
+    }
+
+    /// The right way up for how he is riding. A bird is never upside down.
+    private func turnOver(animated: Bool) {
+        if let ride { cart.turnOver(ride.upsideDown && !ride.flying, animated: animated) }
     }
 
     /// The row of the cannon he is in, which may be set into the floor under him.
@@ -984,10 +1013,29 @@ final class GameScene: SKScene {
 
     // MARK: Touches
 
-    func tapToJump() { if !held { ride?.press() } }
+    func tapToJump() {
+        guard !held, let now = ride, now.phase == .rolling else { return }
+        ride?.press()
+        if now.flying {
+            model.sound.play(.flap)
+            model.learnedToFly()
+        }
+    }
+
+    func letGo() { ride?.letGo() }
+
+    func hopOff() {
+        guard !held else { return }
+        var events: [RideEvent] = []
+        ride?.hopOff(&events)
+        for event in events { react(to: event) }
+    }
 
     override func touchesBegan(_ began: Set<UITouch>, with event: UIEvent?) {
-        if riding { return tapToJump() }
+        if riding {
+            fingers.formUnion(began)
+            return tapToJump()
+        }
         for touch in began { touches[touch] = touch.location(in: self) }
         if touches.count == 1, let touch = began.first {
             strokeTouch = touch
@@ -1026,6 +1074,10 @@ final class GameScene: SKScene {
     }
 
     override func touchesEnded(_ ended: Set<UITouch>, with event: UIEvent?) {
+        if !fingers.isDisjoint(with: ended) {
+            fingers.subtract(ended)
+            if fingers.isEmpty { letGo() }
+        }
         for touch in ended { touches[touch] = nil }
         if let touch = strokeTouch, ended.contains(touch) { endStroke() }
         if touches.isEmpty { panning = false }
@@ -1103,6 +1155,15 @@ final class GameScene: SKScene {
             let width = tile == .loop ? 5 : tile == .cannon ? 2 : 1
             for near in 1..<max(width, 1) where level[column - near, row] == tile || level[column + near, row] == tile { return false }
             return model.paint(tile, column, row)
+        }
+    }
+}
+
+private extension RideEvent {
+    var turnsHimOver: Bool {
+        switch self {
+        case .flip, .bird, .hopOff: return true
+        default: return false
         }
     }
 }

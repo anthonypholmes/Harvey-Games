@@ -34,7 +34,7 @@ struct RootView: View {
             }
             .ignoresSafeArea()
             .modifier(FillsBigScreens())
-            SpikeWipe(covering: model.wiping)
+            SpikeWipe(covering: model.$wiping).ignoresSafeArea().allowsHitTesting(model.wiping).accessibilityHidden(true)
         }
         .animation(.spring(response: 0.32, dampingFraction: 0.75), value: model.result)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.paused)
@@ -42,6 +42,7 @@ struct RootView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.inGuide)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.naming)
         .animation(.easeOut(duration: 0.2), value: model.mode)
+        .animation(.easeOut(duration: 0.15), value: model.flying)
         .animation(.easeOut(duration: 0.15), value: model.countdown)
     }
 
@@ -63,6 +64,19 @@ struct RootView: View {
                 .padding(.horizontal, 20).padding(.top, 16)
             Spacer()
             if model.mode == .build { BuildBar(model: model).transition(.move(edge: .bottom)) }
+            // In the middle, away from both thumbs, so he doesn't hop off by mistake.
+            if model.mode == .ride, model.flying, model.result == nil {
+                VStack(spacing: 14) {
+                    if !model.canFly {
+                        Text("Hold to fly up!").font(.chunky(30)).foregroundStyle(.white)
+                            .padding(.horizontal, 26).frame(height: 58).background(Capsule().fill(Color.ink.opacity(0.88)))
+                            .allowsHitTesting(false)
+                    }
+                    WordButton(word: "Hop off", symbol: "arrow.down.circle.fill", color: .sun, width: 210, height: 72, action: model.hopOff)
+                }
+                .padding(.bottom, 26)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
         }
         .ignoresSafeArea()
     }

@@ -12,6 +12,14 @@ final class CartNode: SKNode {
     private var eyes: [SKNode] = []
     private var mouths: [CartArt.Mouth: SKSpriteNode] = [:]
     private var pupils: [SKSpriteNode] = []
+    private var cartBody: SKNode?
+    private let feathers = SKNode()
+    private let wing = SKNode()
+    private var flap: CGFloat = 0
+    /// Swaps the cart for a bird with the same eyes and hat.
+    private(set) var isBird = false {
+        didSet { showBody() }
+    }
     private var spinning = false
     private let size: CGFloat
     private var slopeAngle: CGFloat = 0
@@ -24,6 +32,13 @@ final class CartNode: SKNode {
         fader.addChild(turner)
         turner.addChild(squasher)
         squasher.addChild(clothes)
+        for (picture, z) in [(Self.birdBody, 0), (Self.birdHead, 3)] as [(SKTexture, CGFloat)] { feathers.addChild(sprite(picture, z: z)) }
+        let shoulder = CGPoint(x: (BirdArt.shoulder.x - 0.5) * size, y: (BirdArt.shoulder.y - 0.5) * size), feather = sprite(Self.birdWing, z: 0)
+        feather.position = CGPoint(x: feather.position.x - shoulder.x, y: feather.position.y - shoulder.y)
+        wing.addChild(feather)
+        wing.position = shoulder
+        wing.zPosition = 5
+        feathers.addChild(wing)
         wear(Outfit())
     }
 
@@ -33,22 +48,40 @@ final class CartNode: SKNode {
         mouths = [:]
         eyes = []
         pupils = []
-        add(CartArt.layer { outfit.cart.draw($0) }, z: 0)
+        cartBody = add(CartArt.layer { outfit.cart.draw($0) }, z: 0)
+        clothes.addChild(feathers)
         for mouth in CartArt.Mouth.allCases {
             mouths[mouth] = add(CartArt.layer { outfit.face.mouth($0, mouth) }, z: 1)
         }
         for eye in outfit.face.eyes { addEye(eye) }
         add(CartArt.layer { outfit.face.over($0); outfit.hat.draw($0) }, z: 4)
-        face(.smile)
+        showBody()
         look(x: 1, y: 0)
+    }
+
+    private func showBody() {
+        cartBody?.isHidden = isBird
+        feathers.isHidden = !isBird
+        // Rounder than a cart, so the same size would look smaller.
+        turner.setScale(isBird ? 1.25 : 1)
+        face(.smile)
+    }
+
+    private static let birdBody = SKTexture(cgImage: CartArt.layer(BirdArt.body))
+    private static let birdHead = SKTexture(cgImage: CartArt.layer(BirdArt.head))
+    private static let birdWing = SKTexture(cgImage: CartArt.layer(BirdArt.wing))
+
+    private func sprite(_ picture: SKTexture, z: CGFloat) -> SKSpriteNode {
+        let frame = CartArt.frame
+        let node = SKSpriteNode(texture: picture, size: CGSize(width: frame.width * size, height: frame.height * size))
+        node.position = CGPoint(x: (frame.midX - 0.5) * size, y: (frame.midY - 0.5) * size)
+        node.zPosition = z
+        return node
     }
 
     @discardableResult
     private func add(_ picture: CGImage, z: CGFloat) -> SKSpriteNode {
-        let frame = CartArt.frame
-        let node = SKSpriteNode(texture: SKTexture(cgImage: picture), size: CGSize(width: frame.width * size, height: frame.height * size))
-        node.position = CGPoint(x: (frame.midX - 0.5) * size, y: (frame.midY - 0.5) * size)
-        node.zPosition = z
+        let node = sprite(SKTexture(cgImage: picture), z: z)
         clothes.addChild(node)
         return node
     }
@@ -86,11 +119,23 @@ final class CartNode: SKNode {
 
     /// Everything about how the cart sits that follows from the ride.
     func pose(_ ride: Ride, turn: Double, dt: TimeInterval) {
+        if isBird != ride.flying { isBird = ride.flying }
+        if ride.flying { return fly(ride, dt) }
         let climb = CGFloat(ride.climb / Ride.padSpeed)
         lean(ride.grounded ? 0 : climb)
         if case .loop = ride.stunt { roll(CGFloat(turn)) } else { tilt(ride.slope, dt: dt) }
         look(x: 1, y: ride.grounded ? 0 : max(-1, min(1, climb * 1.6)))
         face(ride.grounded && ride.boost == 0 ? .smile : .wow)
+    }
+
+    /// Flaps hard on the way up and hardly at all on the way down.
+    private func fly(_ ride: Ride, _ dt: TimeInterval) {
+        let up = CGFloat(ride.climb / Ride.flyUp) * (ride.upsideDown ? -1 : 1)
+        lean(up)
+        tilt(0, dt: dt)
+        look(x: 1, y: max(-1, min(1, up)))
+        flap += CGFloat(dt) * (ride.holding ? 24 : 5)
+        wing.yScale = ride.holding ? cos(flap) : 0.55 + 0.2 * cos(flap)
     }
 
     func look(x: CGFloat, y: CGFloat) {
@@ -101,7 +146,7 @@ final class CartNode: SKNode {
     }
 
     func face(_ mouth: CartArt.Mouth) {
-        for (kind, node) in mouths { node.isHidden = kind != mouth }
+        for (kind, node) in mouths { node.isHidden = isBird || kind != mouth }
     }
 
     /// Leans with the climb while in the air. `climb` is -1...1.
@@ -189,6 +234,7 @@ final class CartNode: SKNode {
         clothes.position = .zero
         slopeAngle = 0
         placeOnSlope()
+        isBird = false
         face(.smile)
         look(x: 1, y: 0)
     }

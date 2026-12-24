@@ -5,6 +5,7 @@ import AVFoundation
 enum Sound: String, CaseIterable, Identifiable {
     case crash, jump, land, star, pad, slime, boost, flip, warpIn, warpOut, loop, lift, load, fire
     case checkpoint, fanfare, firework, splat, roar, stomp, present, grow, shrink, parp, disco, quack, bubbles
+    case bird, flap
     case place, erase, undo, buy, tap
 
     var id: String { rawValue }
@@ -39,6 +40,8 @@ enum Sound: String, CaseIterable, Identifiable {
         case .disco: return "Disco"
         case .quack: return "Ducks"
         case .bubbles: return "Bubbles"
+        case .bird: return "Bird"
+        case .flap: return "Flap"
         case .place: return "Build"
         case .erase: return "Rub out"
         case .undo: return "Undo"
@@ -77,6 +80,8 @@ enum Sound: String, CaseIterable, Identifiable {
         case .disco: return ["mystery_disco"]
         case .quack: return ["mystery_ducks"]
         case .bubbles: return ["mystery_bubbles"]
+        case .bird: return ["bird"]
+        case .flap: return ["bird_flap"]
         case .place: return ["block_place"]
         case .erase: return ["block_erase"]
         case .undo: return ["undo"]

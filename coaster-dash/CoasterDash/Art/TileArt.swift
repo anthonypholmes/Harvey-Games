@@ -227,6 +227,7 @@ enum TileArt {
             case .finish: finish(c)
             case .checkpoint: checkpoint(c, raised)
             case .lift: lift(c)
+            case .bird: bird(c)
             case .air, .block, .rampUp, .rampDown, .loop, .tunnel, .cannon, .warpOrange, .warpBlue, .warpGreen, .warpPink, .warpYellow, .warpRed: break
             default: SurpriseArt.draw(tile, c)
             }
@@ -309,6 +310,20 @@ enum TileArt {
         let y: CGFloat = raised ? 0 : -0.24
         c.outlined(raised ? .hex(0x3DDC6B) : .hex(0x5FB3FF), .shape([(0.25, 0.93 + y), (0.9, 0.72 + y), (0.25, 0.5 + y)]), width: 0.04)
         c.fill(white, .star(0.44, 0.715 + y, 0.1))
+    }
+
+    /// A bird in a gold ring, so it stands out in the sky as something to ride into.
+    private static func bird(_ c: CGContext) {
+        c.outlined(.hex(0xFFD21F), .oval(0.5, 0.5, 0.44, 0.44), width: 0.045)
+        c.fill(.hex(0xBFE9FF), .oval(0.5, 0.5, 0.36, 0.36))
+        c.saveGState()
+        c.translateBy(x: 0.18, y: 0.17)
+        c.scaleBy(x: 0.62, y: 0.62)
+        BirdArt.body(c)
+        BirdArt.head(c)
+        CartArt.eyeball(c, x: 0.72, y: 0.68, radius: 0.12)
+        BirdArt.wing(c)
+        c.restoreGState()
     }
 
     private static func eraser(_ c: CGContext) {

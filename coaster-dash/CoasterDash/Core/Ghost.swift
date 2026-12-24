@@ -4,12 +4,15 @@ struct Ghost: Codable, Equatable {
     /// Which track it was ridden on. Changing the track makes a new race.
     let track: UInt64
     let taps: [Int]
+    /// Everything his fingers did, on a track with a bird on it. Holding and letting go matter there.
+    let inputs: [Int]?
     let ticks: Int
     let stars: Int
 
     init(_ ride: Ride) {
         track = ride.level.fingerprint
         taps = ride.taps
+        inputs = ride.level.tiles.contains(.bird) ? ride.inputs : nil
         ticks = ride.ticks
         stars = ride.stars.count
     }
@@ -31,17 +34,21 @@ struct Ghost: Codable, Equatable {
     /// A ghost out on the track.
     struct Racer {
         private(set) var ride: Ride
-        private let taps: [Int]
+        private let inputs: [(tick: Int, input: Ride.Input)]
         private var next = 0
 
         init(_ ghost: Ghost, on level: Level) {
             ride = Ride(level: level)
-            taps = ghost.taps
+            inputs = ghost.inputs?.map { ($0 / 3, Ride.Input(rawValue: max(0, $0) % 3)!) } ?? ghost.taps.map { ($0, .press) }
         }
 
         mutating func advance(_ events: inout [RideEvent]) {
-            while next < taps.count, taps[next] <= ride.ticks {
-                ride.press()
+            while next < inputs.count, inputs[next].tick <= ride.ticks {
+                switch inputs[next].input {
+                case .press: ride.press()
+                case .letGo: ride.letGo()
+                case .hopOff: ride.hopOff(&events)
+                }
                 next += 1
             }
             ride.advance(&events)

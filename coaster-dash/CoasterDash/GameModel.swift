@@ -58,6 +58,10 @@ final class GameModel: ObservableObject {
     @Published private(set) var starsCollected = 0
     @Published private(set) var starTotal = 0
     @Published private(set) var result: Result?
+    /// He is a bird at the moment.
+    @Published private(set) var flying = false
+    /// Until he has flown once, a sign says how.
+    @Published private(set) var canFly: Bool
     @Published private(set) var garage: Garage
     /// The sound he is looking at in the studio.
     @Published private(set) var studioSound = Sound.crash
@@ -112,6 +116,7 @@ final class GameModel: ObservableObject {
         effectsVolume = settings.object(forKey: "effectsVolume") as? Double ?? (muted ? 0 : 1)
         musicVolume = settings.object(forKey: "musicVolume") as? Double ?? (muted || musicOff ? 0 : 1)
         racing = !settings.bool(forKey: "noGhost")
+        canFly = settings.bool(forKey: "canFly")
         sound.volume = effectsVolume
         sound.music.volume = musicVolume
         scene.model = self
@@ -546,6 +551,16 @@ final class GameModel: ObservableObject {
         starTotal = level.starCount
         save()
     }
+
+    func flew(_ flying: Bool) { if self.flying != flying { self.flying = flying } }
+
+    func learnedToFly() {
+        guard !canFly else { return }
+        canFly = true
+        settings.set(true, forKey: "canFly")
+    }
+
+    func hopOff() { scene.hopOff() }
 
     func rideCollected(_ stars: Int) { starsCollected = stars }
 

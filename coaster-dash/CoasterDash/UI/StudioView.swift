@@ -155,9 +155,10 @@ private struct SoundPicture: View {
         case .disco: return .disco
         case .quack: return .ducks
         case .bubbles: return .bubbles
+        case .bird: return .bird
         case .place: return .block
         case .erase: return .air
-        case .crash, .jump, .land, .fire, .stomp, .undo, .buy, .tap: return nil
+        case .crash, .jump, .land, .fire, .stomp, .flap, .undo, .buy, .tap: return nil
         }
     }
 
@@ -168,6 +169,7 @@ private struct SoundPicture: View {
         case .land: return "arrow.down.to.line"
         case .fire: return "flame.fill"
         case .stomp: return "pawprint.fill"
+        case .flap: return "wind"
         case .undo: return "arrow.uturn.backward"
         case .buy: return "car.fill"
         case .tap: return "hand.tap.fill"

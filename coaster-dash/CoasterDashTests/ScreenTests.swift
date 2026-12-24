@@ -117,6 +117,52 @@ final class ScreenTests: XCTestCase {
         }
     }
 
+    func testFlyingAndHoppingOff() async throws {
+        let shots = ProcessInfo.processInfo.environment["SHOTS"]
+        var level = Level()
+        level.paint(.bird, 9, 2)
+        level.paint(.bird, 12, 5)
+        try LevelStore(folder: folder).save(level, to: .track1)
+        try #"{"stars":7,"owned":["wizard"],"wearing":{"hat":"wizard"},"found":{}}"#.write(to: folder.appendingPathComponent("garage.json"), atomically: true, encoding: .utf8)
+        let model = try newModel()
+        window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        window.frame = CGRect(x: 0, y: 0, width: 1180, height: 820)
+        window.rootViewController = UIHostingController(rootView: RootView(model: model))
+        window.makeKeyAndVisible()
+        func shoot(_ name: String) throws {
+            guard let shots else { return }
+            let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+            try XCTUnwrap(picture.jpegData(compressionQuality: 0.9)).write(to: URL(fileURLWithPath: shots).appendingPathComponent("bird-\(name).jpg"))
+        }
+        model.openTracks(.build)
+        try await arrive(model)
+        model.start(.track1)
+        try await arrive(model)
+        model.palette = .stunts
+        model.pick(Tile.bird)
+        try await wait(0.4)
+        try shoot("1build")
+        model.play()
+        for _ in 0..<100 where !model.flying { try await wait(0.05) }
+        XCTAssertTrue(model.flying)
+        try await wait(0.25)
+        try shoot("2on")
+        XCTAssertFalse(model.canFly)
+        model.scene.tapToJump()
+        try await wait(0.5)
+        XCTAssertTrue(model.canFly, "He knows how now")
+        try shoot("3up")
+        model.scene.letGo()
+        try await wait(0.5)
+        try shoot("4glide")
+        model.hopOff()
+        XCTAssertFalse(model.flying)
+        try await wait(0.25)
+        try shoot("5off")
+        model.edit()
+        XCTAssertFalse(model.flying)
+    }
+
     func testEveryScreen() async throws {
         let shots = ProcessInfo.processInfo.environment["SHOTS"]
         let sizes: [(String, CGFloat, CGFloat)] = shots == nil ? [("mini", 1133, 744)]

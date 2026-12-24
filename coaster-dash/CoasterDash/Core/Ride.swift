@@ -6,6 +6,8 @@ enum RideEvent: Equatable {
     case star(column: Int, row: Int)
     case checkpoint(column: Int)
     case loop, load, fire
+    /// Turned into a bird, and back into a cart.
+    case bird, hopOff
     /// Into one portal and out of its partner. Both are places in the grid.
     case warpIn(at: Int), warpOut(at: Int)
     case surprise(Tile, column: Int, row: Int)
@@ -49,6 +51,11 @@ struct Ride {
     /// How far lifts go up, and how long they take to come back down again.
     static let liftReach = 2.0
     static let liftTime = 3.2
+    /// How fast a bird goes up while he holds, and sinks when he lets go, and how quickly it changes its mind.
+    static let flyUp = 6.5
+    static let glideDown = 4.0
+    static let flyPull = 34.0
+    static let hopSpeed = 9.0
     static let crashPause = 0.4
     static let startPause = 0.6
 
@@ -62,6 +69,9 @@ struct Ride {
         case warp(to: Int, left: Double)
     }
 
+    /// What his fingers did, for the ghost.
+    enum Input: Int { case press, letGo, hopOff }
+
     private struct Spawn {
         var x = 1.5
         var feet = Double(Level.groundRows)
@@ -69,6 +79,7 @@ struct Ride {
         var boost = 0.0
         var stars: Set<Int> = []
         var checkpoints: Set<Int> = []
+        var flying = false
     }
 
     let level: Level
@@ -104,6 +115,14 @@ struct Ride {
     private(set) var ticks = 0
     /// The ticks he tapped at, to ride it again as a ghost.
     private(set) var taps: [Int] = []
+    /// Everything his fingers did, each as its tick and what it was. Only a bird needs more than the taps.
+    private(set) var inputs: [Int] = []
+
+    /// He is a bird: holding goes up and letting go glides down.
+    private(set) var flying = false
+    private(set) var holding = false
+    /// The bird he just hopped off, so it doesn't take him straight back.
+    private var touchingBird = false
 
     private(set) var onLift = false
     /// The portal he just came out of, so it doesn't take him straight back.
@@ -176,8 +195,27 @@ struct Ride {
     mutating func press() {
         guard phase == .rolling else { return }
         tap = Self.tapMemory
+        holding = true
         taps.append(ticks)
+        note(.press)
     }
+
+    mutating func letGo() {
+        guard holding else { return }
+        holding = false
+        note(.letGo)
+    }
+
+    /// Back into the cart, with a little hop.
+    mutating func hopOff(_ events: inout [RideEvent]) {
+        guard flying, phase == .rolling, stunt == nil else { return }
+        flying = false
+        climb = upsideDown ? 0 : Self.hopSpeed
+        note(.hopOff)
+        events.append(.hopOff)
+    }
+
+    private mutating func note(_ input: Input) { inputs.append(ticks * 3 + input.rawValue) }
 
     /// Moves the ride on by one tick and adds whatever happened to `events`.
     mutating func advance(_ events: inout [RideEvent]) {
@@ -201,6 +239,11 @@ struct Ride {
         if let stunt {
             tap = max(0, tap - dt)
             return perform(stunt, dt, &events)
+        }
+        if flying {
+            grounded = false
+            grace = 0
+            tap = 0
         }
         if tap > 0 && (grounded || grace > 0) {
             climb = Self.jumpSpeed
@@ -418,13 +461,23 @@ struct Ride {
     }
 
     private mutating func moveVertically(_ dt: Double, _ events: inout [RideEvent]) {
-        climb = max(climb - Self.gravity * dt, -Self.fallLimit)
+        if flying {
+            // Up is always up the screen, even where gravity is upside down.
+            let wanted = (holding ? Self.flyUp : -Self.glideDown) * (upsideDown ? -1 : 1), step = Self.flyPull * dt
+            climb += max(-step, min(step, wanted - climb))
+            // There is no flying out of the top of the grid.
+            let top = Double(Level.rows) - Self.size
+            if feet >= top, climb > 0 { climb = 0 }
+            if upsideDown, feet <= 0, climb < 0 { climb = 0 }
+        } else {
+            climb = max(climb - Self.gravity * dt, -Self.fallLimit)
+        }
         let next = feet + climb * dt
         let wasOn = slope, wasOnLift = onLift
         slope = 0
         onLift = false
         if climb <= 0, let top = liftTop, wasOnLift ? abs(top - feet) <= 0.1 : next <= top {
-            if !grounded { events.append(.land) }
+            if !grounded, !flying { events.append(.land) }
             feet = top
             climb = 0
             grounded = true
@@ -434,7 +487,7 @@ struct Ride {
         // On the ground, stay glued to a ramp. In the air, land when it comes up to meet the wheels.
         if let ramp = rampHeight(near: feet, reach: grounded ? Self.rampReach : Self.rampReach * 2),
            grounded ? climb <= 0 : ramp.height >= next {
-            if !grounded { events.append(.land) }
+            if !grounded, !flying { events.append(.land) }
             feet = ramp.height
             slope = ramp.slope
             climb = 0
@@ -451,7 +504,7 @@ struct Ride {
             if landing || resting {
                 feet = landing ? top : Double(under)
                 climb = 0
-                if !grounded { events.append(.land) }
+                if !grounded, !flying { events.append(.land) }
                 grounded = true
                 return
             }
@@ -468,11 +521,11 @@ struct Ride {
             if columnsUnderCart.contains(where: { isWall($0, head, feet: feet) }) {
                 feet = Double(head) - Self.size
                 climb = 0
-                events.append(.bonk)
+                if !flying { events.append(.bonk) }
             } else if let roof = tunnelRoof(next) {
                 feet = roof - Self.size
                 climb = 0
-                events.append(.bonk)
+                if !flying { events.append(.bonk) }
             } else {
                 feet = next
             }
@@ -492,7 +545,7 @@ struct Ride {
     /// Applies every tile the cart is touching. Returns false if one of them was spikes.
     private mutating func touchTiles(_ events: inout [RideEvent]) -> Bool {
         let half = Self.size / 2
-        var portal = false, boosting = false
+        var portal = false, boosting = false, bird = false
         var launchSpeed = 0.0
         var cannon: (index: Int, local: Int)?
         // Reaches slightly below the wheels, so tiles sunk into the floor are felt too.
@@ -519,6 +572,8 @@ struct Ride {
                     if touching && climb <= 0 { launchSpeed = max(launchSpeed, Self.padSpeed) }
                 case .boost:
                     if !below || sunk[index] { boosting = true }
+                case .bird:
+                    if !below || sunk[index] { bird = true }
                 case .portal where !below:
                     portal = true
                 case .star where !below:
@@ -555,6 +610,14 @@ struct Ride {
             boost = Self.boostTime
             if !touchingBoost { events.append(.boost) }
         }
+        if bird, !touchingBird, !flying {
+            flying = true
+            grounded = false
+            slope = 0
+            onLift = false
+            events.append(.bird)
+        }
+        touchingBird = bird
         // A group of portals side by side counts as one, however it was painted.
         if portal && !touchingPortal { flip(&events) }
         touchingBoost = boosting
@@ -584,11 +647,11 @@ struct Ride {
             checkpointPending = true
             events.append(.checkpoint(column: column))
         }
-        // Saved at the next landing, so he never comes back in mid-air.
-        if checkpointPending && grounded && !onLift {
+        // Saved at the next landing, so he never comes back in mid-air. A bird can come back anywhere.
+        if checkpointPending && (flying || (grounded && !onLift)) {
             checkpointPending = false
             quickCrashes = 0
-            spawn = Spawn(x: x, feet: feet, upsideDown: upsideDown, boost: boost, stars: stars, checkpoints: checkpoints)
+            spawn = Spawn(x: x, feet: feet, upsideDown: upsideDown, boost: boost, stars: stars, checkpoints: checkpoints, flying: flying)
         }
     }
 
@@ -613,6 +676,8 @@ struct Ride {
         boost = spawn.boost
         stars = spawn.stars
         checkpoints = spawn.checkpoints
+        flying = spawn.flying
+        touchingBird = false
         climb = 0
         grounded = true
         slope = 0

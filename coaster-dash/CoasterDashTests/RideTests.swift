@@ -303,6 +303,105 @@ final class RideTests: XCTestCase {
         XCTAssertFalse(ghost.works(on: painted))
     }
 
+    /// Rides, holding while `hold` says so and hopping off once at `hop`.
+    private func fly(_ level: Level, hop: Double = .infinity, hold: (Ride) -> Bool = { _ in false }, watch: (Ride) -> Void = { _ in }) -> (ride: Ride, events: [RideEvent]) {
+        var ride = Ride(level: level), events: [RideEvent] = []
+        for _ in 0..<(240 * 60) where ride.phase != .finished {
+            if hold(ride) != ride.holding { if ride.holding { ride.letGo() } else { ride.press() } }
+            if ride.x >= hop, ride.flying { ride.hopOff(&events) }
+            ride.advance(&events)
+            watch(ride)
+        }
+        return (ride, events)
+    }
+
+    func testABirdHoldsToRiseAndGlidesWhenHeLetsGo() {
+        for row in [1, 2] {
+            // A gap far too wide to jump.
+            var level = track((.bird, 20, row), (.finish, 70, 2))
+            for column in 26...60 { for row in 0...1 { level.paint(.air, column, row) } }
+            var top = 0.0, wasFlying = false
+            let result = fly(level, hold: { $0.flying && $0.y < 8 }, watch: { top = max(top, $0.y); wasFlying = $0.flying })
+            XCTAssertEqual(result.events, [.bird, .finish], "bird in row \(row)")
+            XCTAssertTrue(wasFlying)
+            XCTAssertEqual(top, 8, accuracy: 1)
+        }
+        // Letting go sinks gently to the ground and skims along it.
+        let low = fly(track((.bird, 20, 2), (.finish, 60, 2)))
+        XCTAssertEqual(low.events, [.bird, .finish])
+        XCTAssertEqual(low.ride.y, 2 + Ride.size / 2, accuracy: 0.05)
+    }
+
+    func testABirdStaysOnTheGridAndCrashesIntoWalls() {
+        var top = 0.0
+        let high = fly(track((.bird, 20, 2), (.finish, 80, 2)), hold: { $0.flying }, watch: { top = max(top, $0.y) })
+        XCTAssertEqual(high.events, [.bird, .finish])
+        XCTAssertLessThanOrEqual(top, Double(Level.rows) - Ride.size / 2 + 0.05)
+        var wall = track((.bird, 20, 2))
+        for row in 2...6 { wall.paint(.block, 30, row) }
+        XCTAssertEqual(ride(wall).events, [.bird, .crash])
+        XCTAssertEqual(ride(track((.bird, 20, 2), (.spikes, 30, 2))).events, [.bird, .crash])
+        // Up and over a hill, whether he holds or not.
+        var hill = track((.bird, 10, 2), (.finish, 60, 2))
+        for i in 0..<4 {
+            hill.paint(.rampUp, 20 + i, 2 + i)
+            hill.paint(.rampDown, 27 - i, 2 + i)
+            for row in 2..<(2 + i) { hill.paint(.block, 20 + i, row); hill.paint(.block, 27 - i, row) }
+        }
+        XCTAssertEqual(fly(hill).events, [.bird, .finish])
+    }
+
+    func testHoppingOffTurnsHimBackIntoACart() {
+        let result = fly(track((.bird, 20, 2), (.finish, 60, 2)), hop: 32, hold: { $0.flying && $0.y < 6 })
+        XCTAssertEqual(result.events.prefix(3), [.bird, .hopOff, .land])
+        XCTAssertFalse(result.ride.flying)
+        // Straight away, while he is still touching it: it doesn't take him back.
+        XCTAssertEqual(fly(track((.bird, 20, 2), (.finish, 60, 2)), hop: 20).events, [.bird, .hopOff, .land, .finish])
+        // He can jump again afterwards.
+        XCTAssertTrue(fly(track((.bird, 20, 2), (.finish, 60, 2)), hop: 25, hold: { $0.x > 45 }).events.contains(.jump))
+    }
+
+    func testABirdFliesTheRightWayUpEvenUpsideDown() {
+        var level = track((.portal, 14, 2), (.bird, 24, 9), (.finish, 60, 2))
+        for column in 12...60 { level.paint(.block, column, 10) }
+        var low = 99.0
+        let result = fly(level, watch: { if $0.flying { low = min(low, $0.y) } })
+        XCTAssertEqual(result.events, [.flip(upsideDown: true), .land, .bird, .finish])
+        XCTAssertLessThan(low, 3, "Letting go sinks down the screen")
+        XCTAssertGreaterThan(fly(level, hold: { $0.flying }).ride.y, 9, "Holding stays up")
+    }
+
+    func testAFlagBringsTheBirdBackInTheAir() {
+        let level = track((.bird, 20, 2), (.checkpoint, 30, 2), (.block, 40, 2), (.block, 40, 3), (.finish, 60, 2))
+        var crashed = false
+        let result = fly(level, hold: { ride in
+            if case .crashed = ride.phase { crashed = true }
+            return ride.flying && ride.y < (crashed ? 7 : ride.x < 31 ? 6 : 0)
+        })
+        XCTAssertEqual(result.events, [.bird, .checkpoint(column: 30), .crash, .respawn, .finish])
+        XCTAssertTrue(result.ride.flying)
+    }
+
+    func testTheGhostFliesTheSameWay() throws {
+        let level = track((.bird, 20, 2), (.checkpoint, 30, 2), (.block, 40, 2), (.block, 40, 3), (.bird, 70, 2), (.finish, 100, 2))
+        var crashes = 0
+        let result = fly(level, hop: 50, hold: { ride in
+            if case .crashed = ride.phase { crashes = 1 }
+            return ride.x > 18 && ride.y < (crashes == 1 ? 7 : ride.x < 31 ? 6 : 0)
+        })
+        XCTAssertTrue(result.events.contains(.crash))
+        XCTAssertTrue(result.events.contains(.hopOff))
+        let ghost = try JSONDecoder().decode(Ghost.self, from: JSONEncoder().encode(Ghost(result.ride)))
+        XCTAssertTrue(ghost.works(on: level))
+        var racer = Ghost.Racer(ghost, on: level), again: [RideEvent] = []
+        for _ in 0..<ghost.ticks { racer.advance(&again) }
+        XCTAssertEqual(again, result.events)
+        XCTAssertNil(Ghost(ride(track((.finish, 30, 2))).ride).inputs, "Nothing extra on tracks without a bird")
+        // One saved before there were birds.
+        let old = try JSONDecoder().decode(Ghost.self, from: Data(#"{"track":1,"taps":[5],"ticks":9,"stars":0}"#.utf8))
+        XCTAssertEqual(old.taps, [5])
+    }
+
     func testFasterRideBeatsTheGhost() {
         func ghost(_ taps: [Double], _ level: Level) -> Ghost { Ghost(ride(level, tapAt: taps).ride) }
         let level = track((.loop, 20, 2), (.star, 40, 5), (.finish, 60, 2))
