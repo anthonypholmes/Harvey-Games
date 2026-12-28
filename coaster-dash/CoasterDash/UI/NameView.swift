@@ -29,7 +29,7 @@ struct NameView: View {
                     .accessibilityLabel("Name")
                 WordButton(word: "Done", symbol: "checkmark", color: .go, text: .white, width: 160, action: done)
             }
-            .board("What's it called?")
+            .board("What's It Called?")
             .padding(.top, 136)
         }
         .onAppear { typing = true }

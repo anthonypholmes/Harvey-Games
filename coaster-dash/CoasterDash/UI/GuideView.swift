@@ -30,7 +30,7 @@ struct GuideView: View {
             }
             .frame(width: 560)
         }
-        .board("How to play")
+        .board("How to Play")
     }
 }
 

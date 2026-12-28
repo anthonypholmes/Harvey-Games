@@ -29,7 +29,7 @@ struct HomeView: View {
                     HStack(spacing: 12) {
                         StarChip(text: "\(model.garage.stars)").accessibilityLabel("\(model.garage.stars) stars to spend")
                         Spacer()
-                        IconButton(symbol: "mic.fill", label: "Sound studio") { model.openStudio() }
+                        IconButton(symbol: "mic.fill", label: "Sound Studio") { model.openStudio() }
                         IconButton(symbol: "gearshape.fill", label: "Settings") { model.openSettings() }
                     }
                     Spacer()

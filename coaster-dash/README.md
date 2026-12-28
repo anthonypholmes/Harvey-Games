@@ -51,7 +51,7 @@ TEST_RUNNER_STORE_PICTURES=/tmp/pictures xcodebuild test -scheme "Store - Coaste
 It is all in `OnlyStore/Edition.swift`: the free tracks, pieces, blocks, things and looks, the product ID, the privacy policy address, and whether the whoopee cushion is a cushion or a horn. The price is only in App Store Connect.
 
 - Tapping anything with a padlock opens a board with no price on it. The way on from there is a sum for a grown-up, and only then the price and the buttons to buy or restore.
-- **Settings → Grown-ups** has the same sum in front of it. Behind it are the full game (buying and restoring), the privacy policy, clearing a track and removing recordings.
+- **Settings → Grown-Ups** has the same sum in front of it. Behind it are the full game (buying and restoring), the privacy policy, clearing a track and removing recordings.
 - Tracks with locked pieces in them still load, ride and save. Any track he has built on stays open even after a refund.
 - Stars are never sold, and nothing in the garage or the sound studio is locked.
 - `OnlyStore/Till.swift` is the only code that talks to the App Store. It uses Apple's StoreKit and nothing else.
@@ -68,6 +68,8 @@ It is all in `OnlyStore/Edition.swift`: the free tracks, pieces, blocks, things 
 | `CoasterDash/VoiceRecorder.swift` | Recording his own version of any sound. |
 
 To change how it feels, edit the numbers at the top of `Core/Ride.swift` (speed, jump height, how forgiving taps are), then run the tests with ⌘U. They play every built-in track in every possible way and fail if one can't be finished, a star can't be reached, or a jump needs a tap that is too exact.
+
+`tools/make-banners.sh` redraws the two wide pictures for the top of the App Store page and the search results, also in `StorePictures`. Add `StorePictures --guides` to see the part Apple never crops.
 
 `tools/make-icon.sh` redraws the app icons and the logos on the launch screens. The logos are in `OnlyOriginal/Logo.swift` and `OnlyStore/Logo.swift`, and their letters in `Art/LogoArt.swift`.
 
@@ -86,13 +88,13 @@ My Cart 1 to 3 are always free and he paints them himself. A painting is saved a
 ## Rules worth knowing
 
 - **Getting around:** `GameModel.place` says which screen he is on, and every move between screens goes through `go`, which sweeps the spikes across. The sweep (`SpikeWipeView`) uses Core Animation, because the SwiftUI one was sometimes left part of the way across on his iPad. The spikes are really off the screen as soon as they start to leave, so they have nowhere to get stuck. Play leads to a ride, Build to the builder, and a ride started from Play offers the next track at the end.
-- **One look:** use `Page` for a whole screen, `.board` for anything that opens on top, and `ChunkyStyle` (or `WordButton` and `IconButton`) for buttons. The colours are at the top of `UI/Buttons.swift`. Bigger iPads show everything bigger.
+- **One look:** headings are in Title Case, buttons and sentences are not. Use `Page` for a whole screen, `.board` for anything that opens on top, and `ChunkyStyle` (or `WordButton` and `IconButton`) for buttons. The colours are at the top of `UI/Buttons.swift`. Bigger iPads show everything bigger.
 - **Names:** the pencil lets him name his own tracks and painted carts, up to 16 letters. Names are kept in `garage.json`, apart from the tracks, so renaming never touches a track, its best time or his stars. Rubbing the name out brings back "My Track 1".
 - **Pause:** holds the ride exactly where it is, then counts down 3, 2, 1. Leaving the app during a ride pauses it.
 - **Settings:** music and effects volume. Clearing a track, putting one back and removing his recordings are behind a times-table question for a grown-up. Clearing is only offered while building on that track.
-- **How to play:** four pictures, shown once on a new iPad and never to someone who already has saved tracks. It can be opened again from settings.
+- **How to Play:** four pictures, shown once on a new iPad and never to someone who already has saved tracks. It can be opened again from settings.
 - **Surprises:** ten silly things that only change how the ride looks and sounds. On a ride they all look like the same mystery box (except the watermelon, which blows up), so nobody but the builder knows what is coming. Each goes off once a ride.
-- **Sound studio:** the microphone button on the start screen shows every sound in the game as a picture. He can hear each one, record up to three seconds of his own, or go back to the original. Each recording is one file, such as `crash-voice.caf`, kept only on the iPad and left out of backups. The app asks for the microphone the first time he taps record, and without it the game's own sounds play.
+- **Sound Studio:** the microphone button on the start screen shows every sound in the game as a picture. He can hear each one, record up to three seconds of his own, or go back to the original. Each recording is one file, such as `crash-voice.caf`, kept only on the iPad and left out of backups. The app asks for the microphone the first time he taps record, and without it the game's own sounds play.
 - **When the engine stops:** recording, calls and headphones all stop the sound engine. A player that was going then still says it is playing and ignores being told to play, so `SoundEngine.start` stops every player before starting again. `SoundTests` listens to what comes out, but only a real iPad shows what a real recording does.
 - **Adding a sound:** put the file (WAV, 44.1 kHz, mono) in `CoasterDash/Sounds`, and add a case to `Sound` in `SoundEngine.swift`. It shows up in the studio by itself. Never rename a case, because his recordings are saved under it.
 - **Music:** one tune for each look, listed in `Music.swift`. Each file has half a second of extra music at both ends so that it can go round without a gap, so a new one needs its exact length in frames there too.

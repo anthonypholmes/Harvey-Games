@@ -50,7 +50,7 @@ struct FinishView: View {
                 }
             }
         }
-        .board("You did it!", padding: 30)
+        .board("You Did It!", padding: 30)
         .task {
             for count in 1...prizes.count {
                 try? await Task.sleep(nanoseconds: 280_000_000)

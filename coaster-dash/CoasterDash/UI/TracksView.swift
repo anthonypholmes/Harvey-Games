@@ -7,7 +7,7 @@ struct TracksView: View {
     private var riding: Bool { model.errand == .ride }
 
     var body: some View {
-        Page(title: riding ? "Pick a ride" : "Pick a track to build", back: model.goHome) {
+        Page(title: riding ? "Pick a Ride" : "Pick a Track to Build", back: model.goHome) {
             StarChip(text: "\(model.garage.stars)").accessibilityLabel("\(model.garage.stars) stars to spend")
         } content: {
             ScrollView(showsIndicators: false) {
@@ -16,11 +16,11 @@ struct TracksView: View {
                     let builtIn = model.cards.filter(\.slot.isStarter)
                     if riding {
                         grid(builtIn, new: nil)
-                        if !mine.isEmpty { heading("My tracks") }
+                        if !mine.isEmpty { heading("My Tracks") }
                         grid(mine, new: nil)
                     } else {
                         grid(mine, new: model.cards.first { !$0.slot.isStarter && !$0.used && $0.slot != model.slot }?.slot)
-                        heading("Change one of these")
+                        heading("Change One of These")
                         grid(builtIn, new: nil)
                     }
                 }
@@ -45,7 +45,7 @@ struct TracksView: View {
                     .overlay {
                         VStack(spacing: 8) {
                             if model.isLocked(track: new) { Padlock(size: 52) } else { Image(systemName: "plus").font(.system(size: 80, weight: .black)) }
-                            Text(model.isLocked(track: new) ? "More tracks" : "New track").font(.chunky(28))
+                            Text(model.isLocked(track: new) ? "More Tracks" : "New Track").font(.chunky(28))
                         }
                     }
                 }

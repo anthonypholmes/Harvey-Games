@@ -75,7 +75,7 @@ struct DeskView: View {
             if !model.voice.recorded.isEmpty { row("Remove all recordings", "mic.slash.fill") { step = .removeRecordings } }
             WordButton(word: "Done", symbol: "checkmark", color: .build, text: .white, width: 470, action: model.closeDesk).padding(.top, 6)
         }
-        .board("Grown-ups")
+        .board("Grown-Ups")
     }
 
     private func row(_ word: String, _ symbol: String, color: Color = .white, action: @escaping () -> Void) -> some View {
@@ -96,7 +96,7 @@ struct DeskView: View {
                 }
             }
         }
-        .board("Are you sure?")
+        .board("Are You Sure?")
     }
 }
 
@@ -142,7 +142,7 @@ private struct ShopView: View {
             }
         }
         .foregroundStyle(Color.ink)
-        .board("The full game")
+        .board("The Full Game")
         .task { if !shop.everything { await shop.open() } }
     }
 

@@ -12,7 +12,7 @@ struct StudioView: View {
     private var busy: Bool { voice.state == .recording || voice.state == .asking }
 
     var body: some View {
-        Page(title: "Sound studio", back: model.closeStudio) {
+        Page(title: "Sound Studio", back: model.closeStudio) {
             Label("Stays on this iPad", systemImage: "lock.fill").font(.chunky(17)).foregroundStyle(Color.ink)
         } content: {
             HStack(alignment: .top, spacing: 22) {

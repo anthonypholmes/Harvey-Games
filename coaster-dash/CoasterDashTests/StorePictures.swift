@@ -100,7 +100,7 @@ final class StorePictures: XCTestCase {
     func test1Build() async throws {
         try await open(hills)
         try await wait(1)
-        try save("1-build", "Build your own roller coaster", grab())
+        try save("1-build", "Build Your Own Roller Coaster", grab())
     }
 
     func test2Ride() async throws {
@@ -109,7 +109,7 @@ final class StorePictures: XCTestCase {
         track.paint(.loop, 20, 2)
         for (x, y) in [(10, 2), (11, 2), (12, 4), (14, 5), (16, 4), (20, 5), (24, 2), (25, 2), (26, 2)] { track.paint(.star, x, y) }
         try await open(track, .ride)
-        try await film("2-ride", "Then ride it!", from: 2.7, every: 0.03, count: 12)
+        try await film("2-ride", "Then Ride It!", from: 2.7, every: 0.03, count: 12)
     }
 
     func test3Bird() async throws {
@@ -119,7 +119,7 @@ final class StorePictures: XCTestCase {
         for x in [20, 21, 26, 27] { track.paint(.spikes, x, 2) }
         try await open(track, .ride, wearing: #""hat":"wizard""#)
         for _ in 0..<200 where !model.flying { try await wait(0.03) }
-        try await film("3-bird", "Turn into a bird and fly", full: true, from: 0.2, every: 0.15, count: 8) { [self] i in
+        try await film("3-bird", "Turn Into a Bird and Fly", full: true, from: 0.2, every: 0.15, count: 8) { [self] i in
             if i % 4 == 0 { model.scene.tapToJump() } else if i % 4 == 2 { model.scene.letGo() }
         }
     }
@@ -135,7 +135,7 @@ final class StorePictures: XCTestCase {
         try await open(track, wearing: #""cart":"racer""#)
         model.palette = .stunts
         try await wait(1)
-        try save("4-stunts", "Portals, birds, lifts and cannons", full: true, grab())
+        try save("4-stunts", "Portals, Birds, Lifts and Cannons", full: true, grab())
     }
 
     func test5Surprises() async throws {
@@ -145,26 +145,26 @@ final class StorePictures: XCTestCase {
         for x in 10...13 { track.paint(.star, x, 2) }
         for (x, id) in [(9, 1), (14, 7), (20, 1), (24, 7)] { track.decorate(id, x, 2) }
         try await open(track, .ride, wearing: #""hat":"party","face":"silly""#)
-        try await film("5-surprises", "Hide silly surprises", full: true, from: 0.6, every: 0.25, count: 8)
+        try await film("5-surprises", "Hide Silly Surprises", full: true, from: 0.6, every: 0.25, count: 8)
     }
 
     func test6Space() async throws {
         try await open(StarterLevels.gravityTrick, .ride, wearing: #""cart":"rocket""#)
-        try await film("6-space", "Go upside down in space", full: false, from: 0.6, every: 0.25, count: 9)
+        try await film("6-space", "Go Upside Down in Space", full: false, from: 0.6, every: 0.25, count: 9)
     }
 
     func test7Garage() async throws {
         try await open(nil, wearing: #""cart":"dino","hat":"wizard","face":"shades","trail":"rainbow""#)
         model.openGarage()
         try await arrive()
-        try save("7-garage", "Dress up your cart", grab())
+        try save("7-garage", "Dress Up Your Cart", grab())
     }
 
     func test8Studio() async throws {
         try await open(nil)
         model.openStudio()
         try await arrive()
-        try save("8-studio", "Record your own sound effects", grab())
+        try save("8-studio", "Record Your Own Sound Effects", grab())
     }
 }
 
@@ -178,7 +178,7 @@ private struct Framed: View {
             VStack(spacing: 22) {
                 VStack(spacing: 6) {
                     Text(words).font(.system(size: 62, weight: .black, design: .rounded)).foregroundStyle(Color.ink)
-                    if full { Text("In the full game").font(.chunky(24)).foregroundStyle(Color.ink).padding(.horizontal, 18).padding(.vertical, 5).background(Capsule().fill(Color.sun)) }
+                    if full { Text("In the Full Game").font(.chunky(24)).foregroundStyle(Color.ink).padding(.horizontal, 18).padding(.vertical, 5).background(Capsule().fill(Color.sun)) }
                 }
                 .frame(height: 122)
                 Image(uiImage: picture).resizable().aspectRatio(contentMode: .fit).frame(height: 820)

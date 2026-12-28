@@ -200,9 +200,11 @@ final class StoreTests: XCTestCase {
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
+        // Where the pretend shop doesn't work, the real one may answer instead and ask for an Apple Account. Only the pretend one says this.
+        let name = try? await Product.products(for: [Edition.everythingID]).first?.displayName
+        try XCTSkipUnless(name == "Pretend full game", "This simulator can't use Xcode's pretend shop")
         let shop = Shop(settings: settings)
         await shop.open()
-        try XCTSkipIf(shop.price == nil, "This simulator can't use Xcode's pretend shop")
         await shop.buy()
         XCTAssertTrue(shop.everything)
         try session.refundTransaction(identifier: try XCTUnwrap(session.allTransactions().first).identifier)

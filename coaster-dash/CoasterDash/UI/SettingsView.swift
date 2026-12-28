@@ -22,11 +22,11 @@ struct SettingsView: View {
             VStack(spacing: 18) {
                 volume("Music", "music.note", $model.musicVolume) {}
                 volume("Sounds", "speaker.wave.2.fill", $model.effectsVolume) { model.sound.play(.star) }
-                WordButton(word: "How to play", symbol: "questionmark.circle.fill", size: 23, width: 470, height: 62) { model.openGuide() }
+                WordButton(word: "How to Play", symbol: "questionmark.circle.fill", size: 23, width: 470, height: 62) { model.openGuide() }
                 if Edition.isStore {
-                    WordButton(word: "Grown-ups", symbol: "lock.fill", size: 23, width: 470, height: 62) { model.openDesk(.menu) }
+                    WordButton(word: "Grown-Ups", symbol: "lock.fill", size: 23, width: 470, height: 62) { model.openDesk(.menu) }
                 } else if model.canStartAgain || !voice.recorded.isEmpty {
-                    Label("Grown-ups", systemImage: "lock.fill").font(.chunky(19)).foregroundStyle(Color.ink).padding(.top, 4)
+                    Label("Grown-Ups", systemImage: "lock.fill").font(.chunky(19)).foregroundStyle(Color.ink).padding(.top, 4)
                     if model.canStartAgain {
                         WordButton(word: model.slot.isStarter ? "Put \(model.trackName) back" : "Clear \(model.trackName)", symbol: model.slot.isStarter ? "arrow.counterclockwise" : "trash.fill",
                                    size: 21, width: 470, height: 56) { asking = .track }
@@ -119,7 +119,7 @@ struct GrownUpCheck: View {
             WordButton(word: back, symbol: "arrow.left", color: .build, text: .white, width: 448, action: no).padding(.top, 4)
         }
         .foregroundStyle(Color.ink)
-        .board("Grown-ups only")
+        .board("Grown-Ups Only")
     }
 
     private func type(_ digit: Int) {

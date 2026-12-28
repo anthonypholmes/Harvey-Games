@@ -7,7 +7,7 @@
       "familyShareable" : true,
       "internalID" : "6700000001",
       "localizations" : [
-        { "description" : "Every piece, track, look and surprise.", "displayName" : "The full game", "locale" : "en_GB" }
+        { "description" : "Every piece, track, look and surprise.", "displayName" : "Pretend full game", "locale" : "en_GB" }
       ],
       "productID" : "uk.co.holmeshouse.coaster.everything",
       "referenceName" : "The full game",
