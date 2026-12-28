@@ -6,7 +6,8 @@ The website for the Meadow Clubhouse app, served by GitHub Pages from this branc
 - `img/`: the iPhone App Store screenshots, made smaller, and `og.jpg`, the picture shown when the link is shared.
 - `fonts/`: Fredoka (signs and titles) and Andika (reading), the game's own fonts, cut down to the letters the site uses, under the SIL Open Font License. The page makes no requests to other websites.
 - The drawings on the page (the Clubhouse meadow, Bonnie, the journal stamps, treasures and icons) are copied from the game's own drawing code as inline SVG, so the page matches the Meadow Trail look. Headings are in sentence case.
-- `privacy.html` and `support.html`: the privacy policy and support pages linked from App Store Connect.
+- `privacy.html` and `support.html`: the privacy policy and support pages for Meadow Clubhouse, linked from App Store Connect.
+- `coaster-privacy.html` and `coaster-support.html`: the same two pages for Coaster Capers, a separate iPad game. Its App Store listing links straight to them, and nothing on the Meadow Clubhouse pages does. Keep their addresses the same, because the game links to the privacy page.
 - `sw.js`: a retired service worker. It clears the old offline copy of the games from devices that saved it to the Home Screen. Keep it published.
 - `404.html`: sends old game links (meadow-maths.html and so on) to the home page.
 
