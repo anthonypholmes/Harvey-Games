@@ -15,11 +15,11 @@ final class ScreenTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func newModel(guide: Bool = false) throws -> GameModel {
+    private func newModel(guide: Bool = false, everything: Bool = true) throws -> GameModel {
         let settings = UserDefaults(suiteName: folder.lastPathComponent + UUID().uuidString)!
         settings.set(true, forKey: "muted")
         if !guide { settings.set(true, forKey: "seenGuide") }
-        return GameModel(store: LevelStore(folder: folder), settings: settings)
+        return GameModel(store: LevelStore(folder: folder), settings: settings, everything: everything)
     }
 
     private func wait(_ seconds: Double) async throws { try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }

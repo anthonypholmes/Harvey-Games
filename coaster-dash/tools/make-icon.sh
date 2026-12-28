@@ -1,7 +1,12 @@
 #!/bin/sh
-# Redraws the app icon and launch logo after a change to the cart, tile or logo pictures.
+# Redraws the app icons and launch logos of both builds after a change to the cart, tile or logo pictures.
 set -e
 cd "$(dirname "$0")/.."
 build=$(mktemp -d)
-swiftc -parse-as-library CoasterDash/Core/*.swift CoasterDash/Art/*.swift tools/make-icon.swift -o "$build/make-icon"
-"$build/make-icon" CoasterDash/Assets.xcassets/AppIcon.appiconset/AppIcon.png CoasterDash/Assets.xcassets/LaunchLogo.imageset
+make() {
+    swiftc -parse-as-library CoasterDash/Core/*.swift CoasterDash/Art/*.swift "$1/Edition.swift" "$1/Logo.swift" tools/make-icon.swift -o "$build/$1"
+    "$build/$1" "$1/Assets.xcassets/AppIcon.appiconset/AppIcon.png" "$1/Assets.xcassets/LaunchLogo.imageset"
+}
+make OnlyOriginal & original=$!
+make OnlyStore
+wait $original

@@ -64,6 +64,8 @@ final class VoiceTests: XCTestCase {
             used += sound.files
         }
         let all = Bundle.main.urls(forResourcesWithExtension: "wav", subdirectory: nil) ?? []
+        // Both are in both builds, so that `Edition.parps` is all there is to change.
+        used += ["mystery_whoopee", "mystery_horn"]
         XCTAssertEqual(Set(used), Set(all.map { $0.deletingPathExtension().lastPathComponent }), "Every file is used")
     }
 

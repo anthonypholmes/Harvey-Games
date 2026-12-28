@@ -12,7 +12,7 @@ struct BuildBar: View {
             HStack(spacing: 8) {
                 ForEach(GameModel.Palette.allCases, id: \.self) { tab($0) }
                 Spacer(minLength: 0)
-                small("eraser.fill", "Eraser", chosen: model.tool == .tile(.air)) { model.pick(.air) }
+                small("eraser.fill".symbol(or: "delete.left.fill"), "Eraser", chosen: model.tool == .tile(.air)) { model.pick(.air) }
                 small("arrow.uturn.backward", "Undo") { model.undo() }.disabled(model.past.isEmpty)
                 small("arrow.uturn.forward", "Redo") { model.redo() }.disabled(model.future.isEmpty)
                 small(model.zoomedOut ? "plus.magnifyingglass" : "minus.magnifyingglass", model.zoomedOut ? "Closer" : "See more") { model.toggleZoom() }
@@ -70,7 +70,7 @@ struct BuildBar: View {
         case .track:
             HStack(spacing: 8) {
                 ForEach(Tile.toolbar.filter { $0 != .air }, id: \.self) { tile in
-                    ToolButton(name: tile.name, chosen: model.tool == .tile(tile), corner: tile == .block ? 8 : 0,
+                    ToolButton(name: tile.name, chosen: model.tool == .tile(tile), locked: model.isLocked(tile), corner: tile == .block ? 8 : 0,
                                picture: Pictures.keep("tool \(tile) \(tile == .block || tile.isRamp ? model.material : 0) \(model.themeID)") {
                                    TileArt.icon(tile, Material.look(model.material, model.theme))
                                }) { model.pick(tile) }
@@ -81,7 +81,7 @@ struct BuildBar: View {
                 ForEach(model.palette == .stunts ? Tile.stunts : Tile.surprises, id: \.self) { tile in
                     // The portal button shows the colour that comes next.
                     let next = tile.isWarp ? model.level.nextWarp : tile, shown = next ?? tile
-                    ToolButton(name: tile.name, chosen: model.tool == .tile(tile), corner: 0,
+                    ToolButton(name: tile.name, chosen: model.tool == .tile(tile), locked: model.isLocked(tile), corner: 0,
                                picture: Pictures.keep("tool \(shown) 0 \(model.themeID)") { TileArt.icon(shown, model.theme.look) }) { model.pick(tile) }
                         .opacity(next == nil ? 0.4 : 1)
                 }
@@ -91,7 +91,7 @@ struct BuildBar: View {
             swiping {
                 ForEach([0] + Material.all.map(\.id), id: \.self) { id in
                     let name = Material.all.first { $0.id == id }?.name ?? model.theme.name
-                    ToolButton(name: name, chosen: model.material == id && model.paintsBlocks, corner: 8,
+                    ToolButton(name: name, chosen: model.material == id && model.paintsBlocks, locked: model.isLocked(material: id), corner: 8,
                                picture: Pictures.keep("tool block \(id) \(model.themeID)") { TileArt.icon(.block, Material.look(id, model.theme)) }) { model.pick(material: id) }
                         .frame(width: 86)
                 }
@@ -99,7 +99,7 @@ struct BuildBar: View {
         case .decorations:
             swiping {
                 ForEach(Decoration.all, id: \.id) { one in
-                    ToolButton(name: one.name, chosen: model.tool == .decoration(one.id), corner: 0,
+                    ToolButton(name: one.name, chosen: model.tool == .decoration(one.id), locked: model.isLocked(decoration: one.id), corner: 0,
                                picture: Pictures.keep("decoration \(one.id)") { one.picture(pixelsPerSquare: 192 / max(one.width, one.height)) }) { model.pick(decoration: one.id) }
                         .frame(width: 88)
                 }
@@ -133,6 +133,7 @@ enum Pictures {
 private struct ToolButton: View {
     let name: String
     let chosen: Bool
+    let locked: Bool
     let corner: CGFloat
     let picture: CGImage
     let action: () -> Void
@@ -142,14 +143,15 @@ private struct ToolButton: View {
             VStack(spacing: 2) {
                 Image(decorative: picture, scale: 3)
                     .resizable().scaledToFit().frame(maxWidth: 54, maxHeight: 54)
-                    .clipShape(RoundedRectangle(cornerRadius: corner))
+                    .clipShape(RoundedRectangle(cornerRadius: corner)).opacity(locked ? 0.45 : 1)
                 Text(name).font(.chunky(15)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 3)
             .frame(maxWidth: 96).frame(height: 90)
+            .overlay(alignment: .topTrailing) { if locked { Padlock(size: 13).padding(5) } }
         }
         .buttonStyle(ChunkyStyle(color: chosen ? .sun : .white))
-        .accessibilityLabel(name)
+        .accessibilityLabel(locked ? "\(name), locked" : name)
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }

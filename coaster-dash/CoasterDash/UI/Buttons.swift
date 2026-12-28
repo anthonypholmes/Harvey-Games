@@ -16,6 +16,11 @@ extension Font {
     static func chunky(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy, design: .rounded) }
 }
 
+extension String {
+    /// This symbol, or another where the iPad is too old to have it.
+    func symbol(or older: String) -> String { UIImage(systemName: self) == nil ? older : self }
+}
+
 extension View {
     /// Keeps the system's edge swipes out of the way of a busy thumb, where iPadOS can (16 and newer).
     @ViewBuilder func guardsScreenEdges() -> some View {
@@ -86,6 +91,16 @@ struct Sign: View {
             .background(shape.edge(line: 4, depth: 5))
             .overlay(shape.stroke(Color.ink, lineWidth: 4))
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// On anything that is in the full game only.
+struct Padlock: View {
+    let size: CGFloat
+    var body: some View {
+        Image(systemName: "lock.fill").font(.system(size: size, weight: .heavy)).foregroundStyle(Color.ink)
+            .padding(size * 0.45).background(Circle().fill(Color.sun)).overlay(Circle().stroke(Color.ink, lineWidth: 2))
+            .accessibilityHidden(true)
     }
 }
 

@@ -23,7 +23,9 @@ struct SettingsView: View {
                 volume("Music", "music.note", $model.musicVolume) {}
                 volume("Sounds", "speaker.wave.2.fill", $model.effectsVolume) { model.sound.play(.star) }
                 WordButton(word: "How to play", symbol: "questionmark.circle.fill", size: 23, width: 470, height: 62) { model.openGuide() }
-                if model.canStartAgain || !voice.recorded.isEmpty {
+                if Edition.isStore {
+                    WordButton(word: "Grown-ups", symbol: "lock.fill", size: 23, width: 470, height: 62) { model.openDesk(.menu) }
+                } else if model.canStartAgain || !voice.recorded.isEmpty {
                     Label("Grown-ups", systemImage: "lock.fill").font(.chunky(19)).foregroundStyle(Color.ink).padding(.top, 4)
                     if model.canStartAgain {
                         WordButton(word: model.slot.isStarter ? "Put \(model.trackName) back" : "Clear \(model.trackName)", symbol: model.slot.isStarter ? "arrow.counterclockwise" : "trash.fill",
@@ -90,6 +92,7 @@ private struct VolumeBar: View {
 /// A sum a 6-year-old won't know yet.
 struct GrownUpCheck: View {
     let what: String
+    var back = "Keep everything"
     let no: () -> Void
     let yes: () -> Void
     @State private var sum = Self.newSum()
@@ -113,7 +116,7 @@ struct GrownUpCheck: View {
                     Button { type(digit) } label: { Text("\(digit)").font(.chunky(28)).frame(width: 80, height: 60) }.buttonStyle(ChunkyStyle())
                 }
             }
-            WordButton(word: "Keep everything", symbol: "arrow.left", color: .build, text: .white, width: 448, action: no).padding(.top, 4)
+            WordButton(word: back, symbol: "arrow.left", color: .build, text: .white, width: 448, action: no).padding(.top, 4)
         }
         .foregroundStyle(Color.ink)
         .board("Grown-ups only")

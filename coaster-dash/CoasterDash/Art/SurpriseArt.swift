@@ -8,7 +8,7 @@ enum SurpriseArt {
         case .present: present(c)
         case .giant: mushroom(c, .hex(0xFF4D4D), size: 1)
         case .tiny: mushroom(c, .hex(0x5FB3FF), size: 0.6)
-        case .whoopee: cushion(c)
+        case .whoopee: if Edition.parps { cushion(c) } else { horn(c) }
         case .disco: discoBall(c)
         case .ducks: duck(c)
         case .bubbles:
@@ -106,6 +106,14 @@ enum SurpriseArt {
         c.outlined(.hex(0xFF6FA5), .oval(0.42, 0.4, 0.36, 0.3))
         c.fill(.hex(0xFFC1D8), .oval(0.32, 0.52, 0.12, 0.07))
         for (x, y, r) in [(0.72, 0.8, 0.1), (0.9, 0.86, 0.07)] as [(CGFloat, CGFloat, CGFloat)] { c.outlined(.hex(0x9BE36B), .oval(x, y, r, r), width: 0.03) }
+    }
+
+    /// A clown's horn: squeeze the red end.
+    static func horn(_ c: CGContext) {
+        c.outlined(.hex(0xFFC21F), .shape([(0.4, 0.5), (0.4, 0.62), (0.7, 0.72), (0.94, 0.92), (0.94, 0.2), (0.7, 0.4)]))
+        c.fill(.hex(0xFFE38A), .shape([(0.46, 0.59), (0.7, 0.66), (0.88, 0.8), (0.88, 0.7), (0.7, 0.59)]))
+        c.outlined(.hex(0xFF4D4D), .oval(0.25, 0.56, 0.2, 0.19))
+        c.fill(.hex(0xFFB3AE), .oval(0.19, 0.64, 0.07, 0.045))
     }
 
     static func discoBall(_ c: CGContext) {

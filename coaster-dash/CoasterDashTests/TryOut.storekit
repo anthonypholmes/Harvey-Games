@@ -1,0 +1,20 @@
+{
+  "identifier" : "5C0A57E2",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : true,
+      "internalID" : "6700000001",
+      "localizations" : [
+        { "description" : "Every piece, track, look and surprise.", "displayName" : "The full game", "locale" : "en_GB" }
+      ],
+      "productID" : "uk.co.holmeshouse.coaster.everything",
+      "referenceName" : "The full game",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_locale" : "en_GB", "_storefront" : "GBR", "_storeKitErrors" : [] },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 4, "minor" : 0 }
+}

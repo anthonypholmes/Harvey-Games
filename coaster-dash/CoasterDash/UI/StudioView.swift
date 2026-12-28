@@ -79,7 +79,9 @@ struct StudioView: View {
             HStack(spacing: 14) {
                 small("play.fill", "Listen", .sun) { model.sound.hear(chosen) }
                 if voice.state == .refused {
-                    small("gearshape.fill", "Settings", .white) { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
+                    small("gearshape.fill", "Settings", .white) {
+                        if Edition.isStore { model.openDesk(.microphone) } else { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
+                    }
                 } else if hasHis {
                     small("arrow.uturn.backward", "Back to the game's sound", .white) { confirmingRemove = true }
                 }

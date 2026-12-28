@@ -18,7 +18,7 @@ final class SmoothTests: XCTestCase {
         let settings = UserDefaults(suiteName: "smooth-\(UUID())")!
         settings.set(Slot.track1.rawValue, forKey: "slot")
         settings.set(true, forKey: "muted")
-        let model = GameModel(store: store, settings: settings), scene = model.scene
+        let model = GameModel(store: store, settings: settings, everything: true), scene = model.scene
         scene.size = CGSize(width: 1180, height: 820)
         let world = try XCTUnwrap(scene.children.first { $0.children.contains { $0 is CartNode } })
         let cart = try XCTUnwrap(world.children.compactMap { $0 as? CartNode }.max { $0.zPosition < $1.zPosition })

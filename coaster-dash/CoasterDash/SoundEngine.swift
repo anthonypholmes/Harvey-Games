@@ -36,7 +36,7 @@ enum Sound: String, CaseIterable, Identifiable {
         case .present: return "Present"
         case .grow: return "Giant"
         case .shrink: return "Tiny"
-        case .parp: return "Parp"
+        case .parp: return Edition.parps ? "Parp" : "Honk"
         case .disco: return "Disco"
         case .quack: return "Ducks"
         case .bubbles: return "Bubbles"
@@ -76,7 +76,7 @@ enum Sound: String, CaseIterable, Identifiable {
         case .present: return ["mystery_present"]
         case .grow: return ["mystery_grow"]
         case .shrink: return ["mystery_shrink"]
-        case .parp: return ["mystery_whoopee"]
+        case .parp: return [Edition.parps ? "mystery_whoopee" : "mystery_horn"]
         case .disco: return ["mystery_disco"]
         case .quack: return ["mystery_ducks"]
         case .bubbles: return ["mystery_bubbles"]

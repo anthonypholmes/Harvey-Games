@@ -125,7 +125,7 @@ final class LevelTests: XCTestCase {
         defer { settings.removePersistentDomain(forName: folder.lastPathComponent) }
         settings.set(true, forKey: "muted")
         settings.set("track3", forKey: "slot")
-        let store = LevelStore(folder: folder), model = GameModel(store: store, settings: settings)
+        let store = LevelStore(folder: folder), model = GameModel(store: store, settings: settings, everything: true)
         let blank = model.level
         model.pick(material: 12)
         XCTAssertTrue(model.paint(.block, 10, 2))

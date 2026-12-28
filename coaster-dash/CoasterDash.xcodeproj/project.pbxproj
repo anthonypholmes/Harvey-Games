@@ -14,11 +14,20 @@
 			remoteGlobalIDString = C0A57E2DA500000000000008;
 			remoteInfo = CoasterDash;
 		};
+		C0A57E2DA50000000000010E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0A57E2DA500000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0A57E2DA500000000000105;
+			remoteInfo = CoasterDashStore;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		C0A57E2DA500000000000004 /* CoasterDash.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CoasterDash.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0A57E2DA500000000000005 /* CoasterDashTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CoasterDashTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0A57E2DA500000000000101 /* CoasterDashStore.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CoasterDashStore.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0A57E2DA500000000000102 /* CoasterDashStoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CoasterDashStoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -30,6 +39,16 @@
 		C0A57E2DA500000000000007 /* CoasterDashTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = CoasterDashTests;
+			sourceTree = "<group>";
+		};
+		C0A57E2DA500000000000103 /* OnlyOriginal */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OnlyOriginal;
+			sourceTree = "<group>";
+		};
+		C0A57E2DA500000000000104 /* OnlyStore */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OnlyStore;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -49,6 +68,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0A57E2DA500000000000108 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0A57E2DA50000000000010B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -56,6 +89,8 @@
 			isa = PBXGroup;
 			children = (
 				C0A57E2DA500000000000006 /* CoasterDash */,
+				C0A57E2DA500000000000103 /* OnlyOriginal */,
+				C0A57E2DA500000000000104 /* OnlyStore */,
 				C0A57E2DA500000000000007 /* CoasterDashTests */,
 				C0A57E2DA500000000000003 /* Products */,
 			);
@@ -66,6 +101,8 @@
 			children = (
 				C0A57E2DA500000000000004 /* CoasterDash.app */,
 				C0A57E2DA500000000000005 /* CoasterDashTests.xctest */,
+				C0A57E2DA500000000000101 /* CoasterDashStore.app */,
+				C0A57E2DA500000000000102 /* CoasterDashStoreTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,6 +124,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				C0A57E2DA500000000000006 /* CoasterDash */,
+				C0A57E2DA500000000000103 /* OnlyOriginal */,
 			);
 			name = CoasterDash;
 			productName = CoasterDash;
@@ -114,6 +152,48 @@
 			productReference = C0A57E2DA500000000000005 /* CoasterDashTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C0A57E2DA500000000000105 /* CoasterDashStore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0A57E2DA50000000000010F /* Build configuration list for PBXNativeTarget "CoasterDashStore" */;
+			buildPhases = (
+				C0A57E2DA500000000000107 /* Sources */,
+				C0A57E2DA500000000000108 /* Frameworks */,
+				C0A57E2DA500000000000109 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0A57E2DA500000000000006 /* CoasterDash */,
+				C0A57E2DA500000000000104 /* OnlyStore */,
+			);
+			name = CoasterDashStore;
+			productName = CoasterDashStore;
+			productReference = C0A57E2DA500000000000101 /* CoasterDashStore.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C0A57E2DA500000000000106 /* CoasterDashStoreTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0A57E2DA500000000000110 /* Build configuration list for PBXNativeTarget "CoasterDashStoreTests" */;
+			buildPhases = (
+				C0A57E2DA50000000000010A /* Sources */,
+				C0A57E2DA50000000000010B /* Frameworks */,
+				C0A57E2DA50000000000010C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0A57E2DA50000000000010D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C0A57E2DA500000000000007 /* CoasterDashTests */,
+			);
+			name = CoasterDashStoreTests;
+			productName = CoasterDashStoreTests;
+			productReference = C0A57E2DA500000000000102 /* CoasterDashStoreTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -125,6 +205,9 @@
 				TargetAttributes = {
 					C0A57E2DA500000000000009 = {
 						TestTargetID = C0A57E2DA500000000000008;
+					};
+					C0A57E2DA500000000000106 = {
+						TestTargetID = C0A57E2DA500000000000105;
 					};
 				};
 			};
@@ -143,6 +226,8 @@
 			targets = (
 				C0A57E2DA500000000000008 /* CoasterDash */,
 				C0A57E2DA500000000000009 /* CoasterDashTests */,
+				C0A57E2DA500000000000105 /* CoasterDashStore */,
+				C0A57E2DA500000000000106 /* CoasterDashStoreTests */,
 			);
 		};
 /* End PBXProject section */
@@ -156,6 +241,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0A57E2DA500000000000019 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0A57E2DA500000000000109 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0A57E2DA50000000000010C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -179,6 +278,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0A57E2DA500000000000107 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0A57E2DA50000000000010A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -186,6 +299,11 @@
 			isa = PBXTargetDependency;
 			target = C0A57E2DA500000000000008 /* CoasterDash */;
 			targetProxy = C0A57E2DA50000000000000B /* PBXContainerItemProxy */;
+		};
+		C0A57E2DA50000000000010D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0A57E2DA500000000000105 /* CoasterDashStore */;
+			targetProxy = C0A57E2DA50000000000010E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -298,6 +416,78 @@
 			};
 			name = Release;
 		};
+		C0A57E2DA500000000000111 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Coaster Capers";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "So you can record your own sounds for the game. They stay on this iPad.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.holmeshouse.coaster;
+				PRODUCT_MODULE_NAME = CoasterDash;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) STORE";
+			};
+			name = Debug;
+		};
+		C0A57E2DA500000000000112 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Coaster Capers";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "So you can record your own sounds for the game. They stay on this iPad.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.holmeshouse.coaster;
+				PRODUCT_MODULE_NAME = CoasterDash;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) STORE";
+			};
+			name = Release;
+		};
+		C0A57E2DA500000000000113 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.holmeshouse.coaster.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) STORE";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CoasterDashStore.app/CoasterDashStore";
+			};
+			name = Debug;
+		};
+		C0A57E2DA500000000000114 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.holmeshouse.coaster.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) STORE";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CoasterDashStore.app/CoasterDashStore";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -324,6 +514,24 @@
 			buildConfigurations = (
 				C0A57E2DA50000000000002C /* Debug */,
 				C0A57E2DA50000000000002D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0A57E2DA50000000000010F /* Build configuration list for PBXNativeTarget "CoasterDashStore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0A57E2DA500000000000111 /* Debug */,
+				C0A57E2DA500000000000112 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0A57E2DA500000000000110 /* Build configuration list for PBXNativeTarget "CoasterDashStoreTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0A57E2DA500000000000113 /* Debug */,
+				C0A57E2DA500000000000114 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

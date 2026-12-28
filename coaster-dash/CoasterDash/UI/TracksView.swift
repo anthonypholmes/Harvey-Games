@@ -44,8 +44,8 @@ struct TracksView: View {
                     }
                     .overlay {
                         VStack(spacing: 8) {
-                            Image(systemName: "plus").font(.system(size: 80, weight: .black))
-                            Text("New track").font(.chunky(28))
+                            if model.isLocked(track: new) { Padlock(size: 52) } else { Image(systemName: "plus").font(.system(size: 80, weight: .black)) }
+                            Text(model.isLocked(track: new) ? "More tracks" : "New track").font(.chunky(28))
                         }
                     }
                 }
@@ -56,12 +56,13 @@ struct TracksView: View {
     }
 
     private func card(_ card: GameModel.Card) -> some View {
-        let total = card.slot.original.starCount, found = model.garage.foundCount(on: card.slot)
+        let total = card.slot.original.starCount, found = model.garage.foundCount(on: card.slot), locked = model.isLocked(track: card.slot)
         return Button { model.start(card.slot) } label: {
             VStack(spacing: 0) {
                 ZStack {
                     Color(cgColor: Theme.of(card.theme).skyTop)
                     if let picture = card.picture { Image(decorative: picture, scale: 2).resizable().transition(.opacity) }
+                    if locked { Color.ink.opacity(0.4).overlay(Padlock(size: 52)) }
                 }
                 .aspectRatio(CGFloat(TrackPicture.columns) / CGFloat(TrackPicture.rows), contentMode: .fit)
                 Rectangle().fill(Color.ink).frame(height: 3)
@@ -80,13 +81,13 @@ struct TracksView: View {
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 if card.best != nil {
-                    Image(systemName: "flag.checkered").font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+                    Image(systemName: "flag.checkered".symbol(or: "flag.fill")).font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
                         .padding(11).background(Circle().fill(Color.go)).overlay(Circle().stroke(Color.ink, lineWidth: 3)).padding(10)
                 }
             }
         }
         .buttonStyle(ChunkyStyle(color: card.slot == model.slot ? .sun : .white, corner: 24))
-        .accessibilityLabel(model.garage.name(of: card.slot))
+        .accessibilityLabel(model.garage.name(of: card.slot) + (locked ? ", locked" : ""))
         .accessibilityValue([card.slot.isStarter ? "\(found) of \(total) stars" : nil, card.best.map { String(format: "best time %.1f seconds", $0) }].compactMap { $0 }.joined(separator: ", "))
         .overlay(alignment: .bottomTrailing) {
             if !card.slot.isStarter {

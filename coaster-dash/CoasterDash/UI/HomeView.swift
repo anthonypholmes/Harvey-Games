@@ -24,7 +24,7 @@ struct HomeView: View {
                     .frame(width: landed ? width : 520 / enlarged, height: landed ? tall : 520 / enlarged * LogoArt.size.height / LogoArt.size.width)
                     .position(x: room.size.width / 2, y: landed ? 20 + tall / 2 : room.size.height / 2)
                     .allowsHitTesting(false)
-                    .accessibilityElement().accessibilityLabel("Spike Dash").accessibilityAddTraits(.isHeader)
+                    .accessibilityElement().accessibilityLabel(Edition.name).accessibilityAddTraits(.isHeader)
                 VStack {
                     HStack(spacing: 12) {
                         StarChip(text: "\(model.garage.stars)").accessibilityLabel("\(model.garage.stars) stars to spend")

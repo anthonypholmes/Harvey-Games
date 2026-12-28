@@ -29,6 +29,7 @@ struct RootView: View {
                 if let count = model.countdown { CountdownView(count: count) }
                 if let result = model.result { FinishView(model: model, result: result).transition(pop) }
                 if model.inSettings { SettingsView(model: model, voice: model.voice).overDimmed(model.closeSettings).transition(pop) }
+                if let desk = model.desk { DeskView(model: model, desk: desk).overDimmed(model.closeDesk).transition(pop) }
                 if let naming = model.naming { NameView(model: model, naming: naming).transition(pop) }
                 if model.inGuide { GuideView(model: model).overDimmed().transition(pop) }
             }
@@ -39,6 +40,7 @@ struct RootView: View {
         .animation(.spring(response: 0.32, dampingFraction: 0.75), value: model.result)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.paused)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.inSettings)
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.desk)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.inGuide)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.naming)
         .animation(.easeOut(duration: 0.2), value: model.mode)

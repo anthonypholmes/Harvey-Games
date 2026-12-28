@@ -80,7 +80,7 @@ final class GarageTests: XCTestCase {
         defer { settings.removePersistentDomain(forName: folder.lastPathComponent) }
         settings.set(true, forKey: "muted")
         let store = LevelStore(folder: folder)
-        let model = GameModel(store: store, settings: settings)
+        let model = GameModel(store: store, settings: settings, everything: true)
         model.play()
         XCTAssertTrue(model.rideFound(star.0, star.1))
         var track = Level()

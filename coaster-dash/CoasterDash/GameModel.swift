@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// What the buttons and the track share.
@@ -29,7 +30,13 @@ final class GameModel: ObservableObject {
         let best: Double?
     }
 
+    /// Something for a grown-up, open on top. Only in the Store build.
+    enum Desk: Equatable { case locked, menu, microphone }
+
     @Published private(set) var place = Place.home
+    /// Nothing is locked. Always true in the Original build.
+    @Published private(set) var everything: Bool
+    @Published private(set) var desk: Desk?
     /// Spikes are sweeping across to the next screen.
     @Published private(set) var wiping = false
     /// What he is picking a track for.
@@ -94,13 +101,24 @@ final class GameModel: ObservableObject {
     let voice: VoiceRecorder
     let scene = GameScene(size: CGSize(width: 1194, height: 834))
     let titleScene = TitleScene(size: CGSize(width: 1194, height: 834))
+    #if STORE
+    let shop: Shop
+    private var watching: AnyCancellable?
+    #endif
     private let store: LevelStore
     private let settings: UserDefaults
     private var unsaved = false
     private var garageUnsaved = false
     private var newStars = 0
 
-    init(store: LevelStore = LevelStore(), settings: UserDefaults = .standard) {
+    /// `everything` is for tests. Otherwise it depends on the build, and on what has been bought.
+    init(store: LevelStore = LevelStore(), settings: UserDefaults = .standard, everything: Bool? = nil) {
+        #if STORE
+        shop = everything == nil ? Shop(settings: settings) : Shop(settings: settings, till: .shut)
+        self.everything = everything ?? shop.everything
+        #else
+        self.everything = true
+        #endif
         self.store = store
         voice = VoiceRecorder(folder: store.folder, sound: sound)
         self.settings = settings
@@ -124,6 +142,9 @@ final class GameModel: ObservableObject {
         scene.wear(Outfit(garage))
         titleScene.show(theme, Outfit(garage))
         inGuide = !settings.bool(forKey: "seenGuide") && !store.hasBeenPlayed
+        #if STORE
+        if everything == nil { watching = shop.$everything.dropFirst().sink { [weak self] in self?.everything = $0 } }
+        #endif
     }
 
     var theme: Theme { .of(themeID) }
@@ -167,6 +188,7 @@ final class GameModel: ObservableObject {
 
     /// Rides or builds on the track he picked.
     func start(_ slot: Slot) {
+        guard !isLocked(track: slot) else { return openDesk(.locked) }
         go(.game) { [self] in
             choose(slot)
             if errand == .ride { ride(fromTracks: true) }
@@ -175,7 +197,7 @@ final class GameModel: ObservableObject {
 
     /// The built-in track after this one.
     var next: Slot? {
-        guard let index = Slot.builtIn.firstIndex(of: slot), index + 1 < Slot.builtIn.count else { return nil }
+        guard let index = Slot.builtIn.firstIndex(of: slot), index + 1 < Slot.builtIn.count, !isLocked(track: Slot.builtIn[index + 1]) else { return nil }
         return Slot.builtIn[index + 1]
     }
 
@@ -241,6 +263,17 @@ final class GameModel: ObservableObject {
         inSettings = false
     }
 
+    func openDesk(_ desk: Desk) {
+        sound.play(.tap)
+        inSettings = false
+        self.desk = desk
+    }
+
+    func closeDesk() {
+        sound.play(.tap)
+        desk = nil
+    }
+
     /// Only while he is building on it, so it is clear which track it means.
     var canStartAgain: Bool { place == .game && mode == .build && level != slot.original }
 
@@ -301,7 +334,7 @@ final class GameModel: ObservableObject {
     private var counting: Task<Void, Never>?
 
     func resume() {
-        guard paused, !inSettings else { return }
+        guard paused, !inSettings, desk == nil else { return }
         paused = false
         counting = Task {
             for count in [3, 2, 1] {
@@ -378,11 +411,13 @@ final class GameModel: ObservableObject {
     }
 
     func pick(_ tile: Tile) {
+        guard !isLocked(tile) else { return openDesk(.locked) }
         tool = .tile(tile)
         sound.play(.tap)
     }
 
     func pick(material: Int) {
+        guard !isLocked(material: material) else { return openDesk(.locked) }
         self.material = material
         // Stay on ramps if that is what he is painting.
         if case .tile(let tile) = tool, tile.isRamp {} else { tool = .tile(.block) }
@@ -390,6 +425,7 @@ final class GameModel: ObservableObject {
     }
 
     func pick(decoration: Int) {
+        guard !isLocked(decoration: decoration) else { return openDesk(.locked) }
         tool = .decoration(decoration)
         sound.play(.tap)
     }
@@ -421,8 +457,8 @@ final class GameModel: ObservableObject {
 
     func nextTheme() {
         remember(level)
-        let all = ThemeID.allCases
-        themeID = all[(all.firstIndex(of: themeID)! + 1) % all.count]
+        let all = ThemeID.allCases, now = all.firstIndex(of: themeID)!
+        themeID = (1...all.count).map { all[(now + $0) % all.count] }.first { !isLocked($0) } ?? themeID
         level.theme = themeID
         unsaved = true
         save()

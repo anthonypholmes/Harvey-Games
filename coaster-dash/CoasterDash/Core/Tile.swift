@@ -69,7 +69,7 @@ enum Tile: Int, CaseIterable {
         case .present: return "Present"
         case .giant: return "Giant"
         case .tiny: return "Tiny"
-        case .whoopee: return "Parp"
+        case .whoopee: return Edition.parps ? "Parp" : "Honk"
         case .disco: return "Disco"
         case .ducks: return "Ducks"
         case .bubbles: return "Bubbles"

@@ -430,6 +430,7 @@ final class GameScene: SKScene {
             case .melon: _ = (slicePicture, splatPicture)
             case .dino: _ = dinoPicture
             case .ducks: _ = duckPicture
+            case .whoopee where !Edition.parps: _ = picture("horn") { Drawing.square(256, SurpriseArt.horn) }
             case .bubbles: _ = bubblePicture
             case .disco: _ = ballPicture
             default: break
@@ -812,6 +813,7 @@ final class GameScene: SKScene {
             cart.resize(0.5, for: 3)
         case .whoopee:
             sound.play(.parp)
+            guard Edition.parps else { return honk(at: point) }
             for i in 0..<9 {
                 let puff = SKShapeNode(circleOfRadius: .random(in: 12...26))
                 puff.fillColor = UIColor(cgColor: .hex([0x9BE36B, 0xC4F59B, 0x7CC74E].randomElement()!, 0.85))
@@ -919,6 +921,27 @@ final class GameScene: SKScene {
         dino.position = CGPoint(x: (CGFloat(shown.focus) - gap) * Self.unit, y: dinoFeet + hop)
         dino.yScale = ride.upsideDown ? -1 : 1
         dino.zRotation = CGFloat(sin(dinoTime * .pi / 0.3)) * 0.09
+    }
+
+    /// The horn pops up, squeezes twice and is gone, with a few rings of noise coming out of it.
+    private func honk(at point: CGPoint) {
+        let horn = SKSpriteNode(texture: picture("horn") { Drawing.square(256, SurpriseArt.horn) }, size: CGSize(width: 1.9 * Self.unit, height: 1.9 * Self.unit))
+        horn.position = CGPoint(x: point.x + 1.2 * Self.unit, y: point.y + 1.9 * Self.unit)
+        horn.setScale(0.1)
+        effects.addChild(horn)
+        let squeeze = SKAction.sequence([.scaleX(to: 1.3, y: 0.8, duration: 0.09), .scaleX(to: 0.95, y: 1.1, duration: 0.09), .scale(to: 1, duration: 0.07)])
+        horn.run(.sequence([.scale(to: 1, duration: 0.08), squeeze, squeeze, .wait(forDuration: 0.4), .scale(to: 0, duration: 0.2), .removeFromParent()]))
+        for i in 0..<4 {
+            let ring = SKShapeNode(circleOfRadius: 0.35 * Self.unit)
+            ring.strokeColor = UIColor(cgColor: .hex([0xFFD21F, 0xFF7AB8, 0x5FE0FF, 0xFFFFFF][i]))
+            ring.lineWidth = 7
+            ring.fillColor = .clear
+            ring.position = CGPoint(x: horn.position.x + 0.9 * Self.unit, y: horn.position.y + 0.2 * Self.unit)
+            ring.alpha = 0
+            effects.addChild(ring)
+            ring.run(.sequence([.wait(forDuration: 0.08 + Double(i) * 0.13), .fadeIn(withDuration: 0.02),
+                                .group([.scale(to: 3.2, duration: 0.55), .fadeOut(withDuration: 0.55), .moveBy(x: 1.4 * Self.unit, y: 0, duration: 0.55)]), .removeFromParent()]))
+        }
     }
 
     /// A glitter ball and coloured lights. The colours glide slowly, with no flashing.

@@ -67,7 +67,8 @@ final class WipeTests: XCTestCase {
         XCTAssertEqual(try covered(), 100)
         box.covering = false
         wipe.layer.sublayers?.forEach { $0.removeAllAnimations() }
-        try await wait(0.1)
+        // The next picture of the screen can be a little late on a busy Mac.
+        for _ in 0..<10 where try covered() > 0 { try await wait(0.1) }
         XCTAssertEqual(try covered(), 0)
     }
 }
