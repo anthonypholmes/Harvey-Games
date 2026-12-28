@@ -1,6 +1,6 @@
 # Meadow Clubhouse: App Store listing
 
-Everything to paste into App Store Connect for the first release, in the order the site asks for it. Last checked 24 November 2026.
+Everything to paste into App Store Connect, in the order the site asks for it. Name, subtitle, keywords, promotional text and description updated 28 December 2026 for version 1.2.1.
 Text in `code` is for pasting exactly. Character limits are Apple's.
 
 ## Before you start
@@ -14,8 +14,8 @@ Text in `code` is for pasting exactly. Character limits are Apple's.
 
 | Field | Value |
 |---|---|
-| Name (30) | `Meadow Clubhouse` |
-| Subtitle (30) | `Year 2 Maths & English (KS1)` |
+| Name (30) | `Meadow Clubhouse: KS1 Maths` |
+| Subtitle (30) | `Year 2 English & Times Tables` |
 | Bundle ID | `uk.co.holmeshouse.meadow` |
 | SKU | `meadow-clubhouse-ipad` (already set, and it can't be changed; it is never shown to customers) |
 | Primary language | English (U.K.) |
@@ -27,24 +27,32 @@ Text in `code` is for pasting exactly. Character limits are Apple's.
 | Price | Free |
 | Availability | Start with the United Kingdom, or all countries |
 
-If "Meadow Clubhouse" is taken, use `Meadow Clubhouse: KS1 Learning`.
-
 ## Version information
 
-**Version number:** `1.1`, build 8. This has to match the build uploaded from Xcode (MARKETING_VERSION 1.1, CURRENT_PROJECT_VERSION 8). Nothing has been approved yet, so the version number on the App Store Connect page can still be edited: change it from 1.0 to 1.1 before attaching the build. Customers only ever see 1.1 as the first version, which is fine.
+**Version number:** `1.2.1`, build 9. This has to match the build uploaded from Xcode (MARKETING_VERSION 1.2.1, CURRENT_PROJECT_VERSION 9). The game is the same as 1.2; the update carries the new name, subtitle, keywords and description, which Apple only changes with a new version.
 
-**What's New in This Version:** leave it empty. Apple doesn't ask for it on a first release.
+**What's New in This Version**
+
+```
+Same meadow, clearer name. We've updated our name and App Store page so more families can find Bonnie.
+
+In case you missed the last update:
+• Ranks: earn bones to climb from Pup to Explorer, Ranger and Legend.
+• Captain Croak showdowns at the end of every world.
+• Bigger streaks, with bonus bones for right answers in a row.
+• Cheerful music on the Clubhouse and maps (grown-ups can switch it off).
+```
 
 **Promotional text (170).** This can be changed at any time without a new review.
 
 ```
-Year 2 maths and English with Bonnie the dog, on iPhone and iPad. Try the first level of every world for free. No adverts, no subscription, and it works offline.
+Happier homework starts here. Play Year 2 maths and English with Bonnie the dog. The first level of every world is free, with no adverts and no subscription.
 ```
 
 **Description (4,000)**
 
 ```
-Homework without the tears. Meadow Clubhouse turns Year 2 (KS1) maths and English into a game your child will ask to play, with Bonnie the chocolate-brown dog cheering them on every step of the way.
+Year 2 (KS1) maths and English your child will ask to play. Meadow Clubhouse turns school practice into a game, with Bonnie the chocolate-brown dog cheering them on every step of the way. Homework without the tears.
 
 It began at a kitchen table. A dad wanted his six-year-old to stop dreading maths, so he built him a meadow, gave it a dog, and filled it with exactly what Year 2 children learn at school in England. The dread went. The practice stayed. Now it's yours.
 
@@ -72,6 +80,9 @@ MEADOW WORDS: 4 worlds, 33 levels
 
 BONNIE'S WALK
 Five quick questions a day, mixing maths and English. Nothing can be failed, so even a reluctant learner can finish with a smile. It's the gentlest daily habit you'll ever start.
+
+RANKS, STREAKS AND A CHEEKY PIRATE FROG
+Earning bones takes your child from Pup to Explorer, Ranger and Legend. Right answers in a row build a streak for bonus bones, and Captain Croak is waiting at the end of every world for a friendly showdown.
 
 HELP THAT TEACHES
 Tap Ask Bonnie and she gives a clue, then shows a step, then works through it together. Sometimes Bonnie has a go herself and gets it gloriously wrong, and your child gets to be the teacher. If a level is proving hard, the game quietly eases off, so confidence comes first.
@@ -103,7 +114,7 @@ Come and meet Bonnie. She's been waiting by the gate.
 **Keywords (100, commas, no spaces).** Words already in the name and subtitle are left out, because Apple counts those anyway.
 
 ```
-phonics,spelling,times tables,number bonds,sats,primary,age 6,age 7,homework,reading,fractions,money
+phonics,spelling,reading,number,bonds,kids,primary,school,homework,telling,time,money,fractions,sums
 ```
 
 | Field | Value |
