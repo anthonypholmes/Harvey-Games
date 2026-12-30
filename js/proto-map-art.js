@@ -592,7 +592,7 @@ function surround(route, X, Y) {
 /* The Bone Shop themes, on the meadow: a wash of colour over the scenery (not over signs, Bonnie or the buttons).
    Night and space darken it, Christmas and snow frost it, sunset and volcano warm it, sea cools it. */
 const TINTS = { night: ['#141A3A', .42], space: ['#0B0F2A', .48], christmas: ['#E9F3FF', .22], snow: ['#FFFFFF', .3], sunset: ['#FF9A5A', .14],
-  volcano: ['#3A1408', .34], sea: ['#3FA7C9', .14] };
+  volcano: ['#3A1408', .34], autumn: ['#E0812A', .2], candy: ['#FF9CC6', .2], rainbow: ['#BFE6FF', .16], sea: ['#3FA7C9', .14] };
 const tint = (theme, w, h, x = 0, y = 0) => { const t = TINTS[theme]; return t ? `<rect class="tint" x="${x}" y="${y}" width="${w}" height="${h}" fill="${t[0]}" opacity="${t[1]}" pointer-events="none"/>` : ''; };
 
 /* The dig's finds, drawn (60×60): the 6 treasures, by their treasure ids (Bonnie's Treasure Chest), and the junk.
