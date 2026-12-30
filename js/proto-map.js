@@ -39,6 +39,7 @@
     'y2-maths-number-lines': { fin: true, hit: [586, 761, 394, 113], sign: [682, 770], bonnie: [812, 871], bub: [760, 876, 'below'] },
     'y2-maths-arrays': { fin: true, hit: [982, 994, 228, 259], sign: [1090, 1179], bonnie: [950, 1063], bub: [780, 998, 'above'] },
     'y2-maths-sharing': { fin: true, hit: [360, 1136, 228, 170], sign: [470, 1237], bonnie: [712, 1222], bub: [647, 1226, 'below'] },
+    'y2-maths-shapes': { fin: true, hit: [850, 1288, 232, 236], sign: [966, 1436], bonnie: [796, 1424], bub: [640, 1436, 'below'] }, // 1.3
     'y2-maths-money': { fin: true, hit: [402, 1452, 270, 244], sign: [560, 1606], bonnie: [759, 1588], bub: [739, 1468, 'above'] },
     'y2-maths-time': { fin: true, hit: [976, 1560, 226, 332], sign: [1094, 1798], bonnie: [950, 1826], bub: [914, 1762, 'above'] },
     'y2-maths-captains-cove': { fin: true, hit: [560, 1974, 420, 176], sign: [666, 1982], bonnie: [825, 1966], bub: [860, 1982, 'below'] },

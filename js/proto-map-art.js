@@ -325,6 +325,24 @@ function clockTower(s, x, y) { // x,y = middle of the tower's foot
   flowers(s, x - 40, y + 22, 5, 111, 18); flowers(s, x + 40, y + 20, 5, 112, 18);
 }
 
+/* Shape Castle (1.3): walls, towers and roofs made of the shapes in its levels. x,y = middle of its foot */
+function castle(s, x, y) {
+  const K = '#4A5560', W1 = '#EFE3CB', W2 = '#D8C6A4', st = `stroke="${K}" stroke-width="2" stroke-linejoin="round"`;
+  s.g(`<ellipse cx="${x}" cy="${y + 4}" rx="116" ry="34" fill="${C.meadowDk}" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="110" ry="30" fill="${C.meadowLt}"/>`);
+  const tower = (tx, roof) => `<path d="M${tx - 17} ${y - 84} V${y - 2} A17 5 0 0 0 ${tx + 17} ${y - 2} V${y - 84} Z" fill="${W1}" ${st}/><path d="M${tx + 6} ${y - 84} V${y + 2} A17 5 0 0 0 ${tx + 17} ${y - 2} V${y - 84} Z" fill="${K}" opacity=".14"/>
+    <path d="M${tx} ${y - 132} L${tx - 23} ${y - 84} A23 6 0 0 0 ${tx + 23} ${y - 84} Z" fill="${roof}" ${st}/><path d="M${tx} ${y - 132} L${tx + 8} ${y - 78.6} A23 6 0 0 0 ${tx + 23} ${y - 84} Z" fill="${K}" opacity=".16"/>`;
+  s.add(y, `${shadow(x + 6, y + 2, 78, 10, .18)}
+    <path d="M${x - 46} ${y} V${y - 62} h13 v8 h13 v-8 h13 v8 h14 v-8 h13 v8 h13 v-8 h13 V${y} Z" fill="${W2}" ${st}/>
+    <path d="M${x} ${y - 104} L${x + 25} ${y - 60} H${x - 25} Z" fill="#F2C14E" ${st}/><rect x="${x - 21}" y="${y - 60}" width="42" height="60" fill="${W1}" ${st}/><circle cx="${x}" cy="${y - 46}" r="7.5" fill="#8CC5EE" ${st}/>
+    <path d="M${x - 12} ${y} V${y - 18} a12 12 0 0 1 24 0 V${y} Z" fill="${C.woodDk}" ${st}/>
+    ${tower(x - 58, '#E2708A')}${tower(x + 58, '#3FA0A8')}
+    <rect x="${x - 64}" y="${y - 66}" width="12" height="12" fill="#F39AB5" ${st}/><path d="M${x + 58} ${y - 68} l7 12 h-14 Z" fill="#F7C04A" ${st}/>
+    <path d="M${x - 58} ${y - 40} l6 4.4 l-2.3 7.2 h-7.4 l-2.3 -7.2 Z" fill="#9AD08B" ${st}/><path d="M${x + 51} ${y - 34} l3.6 -6 h7 l3.6 6 l-3.6 6 h-7 Z" fill="#C3A3E6" ${st}/>
+    <path d="M${x} ${y - 104} v-16" stroke="${K}" stroke-width="2"/><path d="M${x} ${y - 120} h17 l-5 5 l5 5 h-17 Z" fill="${C.berry}" ${st}/>`);
+  s.add(y + 16, `${shadow(x - 82, y + 16, 14, 3)}<path d="M${x - 94} ${y - 2} h17 v17 h-17 Z" fill="#8CC5EE" ${st}/><path d="M${x - 94} ${y - 2} l6 -6 h17 l-6 6 Z" fill="#BFE0F7" ${st}/><path d="M${x - 77} ${y - 2} l6 -6 v17 l-6 6 Z" fill="#5E9CCB" ${st}/>${shadow(x + 86, y + 14, 11, 3)}<circle cx="${x + 86}" cy="${y + 4}" r="10" fill="#F4A56A" ${st}/><ellipse cx="${x + 83}" cy="${y}" rx="3" ry="2" fill="#fff" opacity=".7"/>`);
+  flowers(s, x - 40, y + 20, 5, 121, 16); flowers(s, x + 44, y + 20, 5, 122, 16);
+}
+
 /* ---------------- the Maths route ---------------- */
 /* 24 November 2026: the Maths world is wider and roomier, made for the pannable, zoomable map (js/map-camera.js).
    The eight places zig-zag down the middle of the drawing with more room between them, and the scenery carries on
@@ -335,7 +353,7 @@ function clockTower(s, x, y) { // x,y = middle of the tower's foot
 const MATHS_OFF = [60, 110]; // the drawing (1560 × 2410) sits this far in, in a picture of MATHS_W × ROUTE_H whose edges the grass, beach and sea run to
 const MATHS_W = 1680, ROUTE_H = 2560;
 const MATHS_FIT = [330 + 60, 270 + 110, 900, 1880]; // x, y, w, h (in the whole picture): every place, its sign and its tap area
-const MATHS_AT = { park: [540, 430], burrow: [1080, 600], stones: [790, 840], orchard: [1090, 1080], pond: [470, 1196], market: [560, 1600], clock: [1080, 1800], cove: [790, 2060] };
+const MATHS_AT = { park: [540, 430], burrow: [1080, 600], stones: [790, 840], orchard: [1090, 1080], pond: [470, 1196], castle: [966, 1430], market: [560, 1600], clock: [1080, 1800], cove: [790, 2060] };
 const Y_STOPS = [[-100, -95], [0, 0], [200, 190], [420, 390], [632, 575], [860, 770], [1040, 935], [1215, 1054], [1240, 1491], [1400, 1600], [1500, 1700], [1600, 1800]];
 function F(y) { // (the old, narrow trail's heights; kept for anything still written in them)
   for (let i = 1; i < Y_STOPS.length; i++) { const [a0, b0] = Y_STOPS[i - 1], [a1, b1] = Y_STOPS[i]; if (y <= a1 || i === Y_STOPS.length - 1) return b0 + (y - a0) * (b1 - b0) / (a1 - a0); }
@@ -363,6 +381,7 @@ function mathsRoute() {
   orchard(s, ...P.orchard);
   pond(s, ...P.pond);
   market(s, ...P.market, false);
+  castle(s, ...P.castle);
   clockTower(s, ...P.clock);
   // a little boat out in the harbour, and buoys
   s.add(1700, `<g transform="translate(184 1690)"><path d="M-26 0 H26 L18 12 H-18 Z" fill="#2F7FA8" stroke="#24617F" stroke-width="1.6" stroke-linejoin="round"/><rect x="-1.5" y="-38" width="3" height="38" fill="${C.woodDk}"/><path d="M2 -36 L22 -6 H2 Z" fill="${C.paper}" stroke="${C.stoneDk}" stroke-width="1.4"/></g>`);
@@ -378,15 +397,15 @@ function mathsRoute() {
     // the right side, down to the beach
     [1460, 300], [1330, 400], [1500, 520], [1280, 560], [1420, 640], [1500, 900], [1340, 980], [1460, 1110], [1280, 1230], [1500, 1300], [1360, 1420], [1480, 1560], [1300, 1640], [1440, 1760], [1340, 1880], [1500, 1960],
     // in among the places
-    [880, 330], [1230, 420], [700, 640], [930, 1000], [560, 1400], [700, 1700], [1230, 1640], [900, 1240]];
+    [880, 330], [1230, 420], [700, 640], [930, 1000], [560, 1400], [700, 1700], [1230, 1640], [1180, 1340]];
   trees.forEach(([tx, ty], i) => tree(s, tx, ty, .85 + r() * .4, kinds[i % kinds.length], 500 + i * 7));
-  [[420, 560], [860, 420], [1240, 760], [600, 1040], [1200, 1180], [880, 1380], [420, 1890], [1210, 1920], [990, 1960], [180, 840], [1380, 760], [1180, 300]].forEach(([bx, by], i) => bush(s, bx, by, .8 + r() * .3, undefined, i % 3 ? null : C.berry));
+  [[420, 560], [860, 420], [1240, 760], [600, 1040], [1200, 1180], [850, 1270], [420, 1890], [1210, 1920], [990, 1960], [180, 840], [1380, 760], [1180, 300]].forEach(([bx, by], i) => bush(s, bx, by, .8 + r() * .3, undefined, i % 3 ? null : C.berry));
   [[960, 520], [380, 960], [1230, 1520], [660, 1880], [1390, 1180], [140, 1200]].forEach(([x, y], i) => rock(s, x, y, .7 + (i % 3) * .15));
   // a vegetable patch and a scarecrow on the right, by the burrow's hill
   s.g(`<g>${[0, 1, 2, 3].map(i => `<rect x="1310" y="${1040 + i * 16}" width="130" height="9" rx="4.5" fill="${C.earth}" opacity=".8"/>`).join('')}</g>`);
   s.add(1098, `${shadow(1470, 1098, 16, 3)}<rect x="1468" y="1040" width="4" height="58" fill="${C.woodDk}"/><rect x="1448" y="1056" width="44" height="4" fill="${C.woodDk}"/><circle cx="1470" cy="1032" r="10" fill="${C.sand}"/><path d="M1456 1026 h28 l-4 -10 h-20 z" fill="${C.berry}"/><path d="M1456 1060 h28 l-4 24 h-20 z" fill="#2F7FA8"/>`);
   scatter(s, 5, 280, [-50, -100, 1610, 1990], [
-    [400, 290, 280, 220], [960, 520, 240, 160], [640, 780, 300, 120], [970, 980, 250, 220], [350, 1130, 240, 150], [270, 1220, 170, 200], [-10, 1350, 470, 700], [440, 1460, 320, 200], [970, 1540, 230, 300], [1300, 1030, 150, 80]]);
+    [400, 290, 280, 220], [960, 520, 240, 160], [640, 780, 300, 120], [970, 980, 250, 220], [350, 1130, 240, 150], [270, 1220, 170, 200], [840, 1290, 270, 240], [-10, 1350, 470, 700], [440, 1460, 320, 200], [970, 1540, 230, 300], [1300, 1030, 150, 80]]);
   butterfly(s, 640, 360, '#F7D24A'); butterfly(s, 960, 760, '#F07CA8'); butterfly(s, 380, 1060, '#B58BE0'); butterfly(s, 1250, 1500, '#F7D24A');
   return s;
 }
@@ -618,5 +637,5 @@ window.ProtoArt = { C, FINDS, gear, surround, mathsRoute, F, ROUTE_H, MATHS_W, M
   // the drawing kit, shared with the Clubhouse meadow (js/proto-hub-art.js)
   Scene, rng, tree, bush, tuft, flowers, rock, fence, path, cloud, butterfly, meadowFloor, scatter, river, signpost, letterBadge,
   // each place on its own, for the top of its level map (js/proto-level.js)
-  places: { park, burrow, riverStones, orchard, pond, market, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook, grammarGarden, echoHill } };
+  places: { park, burrow, riverStones, orchard, pond, market, castle, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook, grammarGarden, echoHill } };
 })();

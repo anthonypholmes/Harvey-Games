@@ -37,6 +37,7 @@
     'y2-maths-number-lines': { head: s => { A.river(s, 'M-470 196 C-300 204 -130 170 -20 178 C140 150 260 196 380 170 S560 150 680 176 S900 196 1090 184', 34); P.riverStones(s, 320, 170); }, ground: 'river', trees: 'round', water: [[-1, 120, 230], [1, 120, 230]] },
     'y2-maths-arrays': { head: s => P.orchard(s, 320, 112), ground: 'path', trees: 'apple' },
     'y2-maths-sharing': { head: s => P.pond(s, 320, 132), ground: 'river', trees: 'round' },
+    'y2-maths-shapes': { head: s => P.castle(s, 320, 176), ground: 'path', trees: 'round' },
     'y2-maths-money': { head: s => P.market(s, 330, 166), ground: 'path', trees: 'round', water: [[-1, -100, 260]] },
     'y2-maths-time': { head: s => { const t = new A.Scene(W, HEAD_H); P.clockTower(t, 0, 0); s.add(140, `<g transform="translate(320 140) scale(.6)">${t.render()}</g>`); }, ground: 'path', trees: 'round' }, // the tower, smaller, so it fits above its sign
     'y2-maths-captains-cove': { head: s => P.cove(s, 320, 122), ground: 'sea', trees: null },
