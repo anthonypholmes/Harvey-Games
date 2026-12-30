@@ -27,7 +27,7 @@ const PORT = 8798, DEBUG_PORT = 9338;
 
 /* ---------- the screens ---------- */
 const MATHS = ['y2-maths-partitioning', 'y2-maths-number-bonds', 'y2-maths-number-lines', 'y2-maths-arrays', 'y2-maths-sharing', 'y2-maths-captains-cove'];
-const WORDS = ['y2-english-phonics', 'y2-english-tricky-words', 'y2-english-sentences', 'y2-english-stories'];
+const WORDS = ['y2-english-phonics', 'y2-english-tricky-words', 'y2-english-sentences', 'y2-english-stories', 'y2-english-grammar'];
 const short = id => id.replace(/^y2-(maths|english)-/, '');
 const answerGate = `(() => { const t = [...document.querySelectorAll('.modal p')].map(p => p.textContent).find(x => /×/.test(x)) || '';
   const [a, b] = t.match(/\\d+/g) || []; const i = document.querySelector('#gateAns'); i.value = a * b; document.querySelector('[data-a="ok"]').click(); })()`;

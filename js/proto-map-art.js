@@ -397,12 +397,12 @@ function mathsRoute() {
    sounds), Tricky Word Trail (signposts of tricky words, and a footbridge over the brook), Sentence Meadow (bunting
    that makes a sentence, from a capital to a full stop) and Bonnie's Story Nook (a hollow oak with a reading bench).
    The trail comes down from the Clubhouse's Words gate, so it starts in the forest the gate looks into. */
-/* The Words world, like the Maths one: its drawing (640 × 1060, the places just where they were) sits WORDS_OFF in, in a
+/* The Words world, like the Maths one: its drawing (640 × 1340, the first four places just where they were; Grammar Garden was added below them for 1.3) sits WORDS_OFF in, in a
    bigger picture whose grass, brook, trail and woods run to every edge, so "See whole map" shows meadow all the way
    round. WORDS_FIT is the part with the places, signs and tap areas in it. */
 const WORDS_OFF = [180, 240];
-const WORDS_W = 640 + 2 * 180, WORDS_H = 1060 + 2 * 240;
-const WORDS_FIT = [110 + 180, 20 + 240, 470, 1010];
+const WORDS_W = 640 + 2 * 180, WORDS_H = 1340 + 2 * 240;
+const WORDS_FIT = [110 + 180, 20 + 240, 470, 1315];
 const letterBadge = (x, y, t, ring = C.leafDk, ink = C.leafDeep, r = 11) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.paper}" stroke="${ring}" stroke-width="1.6"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Andika" font-size="${t.length > 2 ? 9.5 : 12}" fill="${ink}">${t}</text>`;
 function forest(s, x, y) { // x,y = middle of the glade
   s.g(`<path d="M${x - 118} ${y + 20} Q${x - 110} ${y - 72} ${x} ${y - 80} Q${x + 110} ${y - 74} ${x + 120} ${y + 18} Q${x + 104} ${y + 74} ${x} ${y + 76} Q${x - 106} ${y + 74} ${x - 118} ${y + 20}Z" fill="#7DB862" opacity=".45"/>`);
@@ -473,30 +473,50 @@ function storyNook(s, x, y) {
   s.add(y + 6, `${shadow(x + 120, y + 6, 8, 2)}<rect x="${x + 118}" y="${y - 48}" width="4" height="54" fill="${C.woodInk}"/><path d="M${x + 120} ${y - 48} h-14" stroke="${C.woodInk}" stroke-width="3"/><rect x="${x + 100}" y="${y - 46}" width="12" height="15" rx="3" fill="#FFE9A8" stroke="${C.woodInk}" stroke-width="1.6"/><circle cx="${x + 106}" cy="${y - 38}" r="12" fill="${C.gold}" opacity=".22"/>`);
   flowers(s, x - 70, y + 50, 5, 101, 20);
 }
+/* Grammar Garden (1.3): three flower beds, each growing one kind of word, inside a low fence with an arch. x,y = its middle. */
+function grammarGarden(s, x, y) {
+  s.g(`<ellipse cx="${x}" cy="${y + 14}" rx="130" ry="72" fill="${C.meadowLt}" opacity=".75"/>`);
+  fence(s, [[x - 116, y - 34], [x - 78, y - 42], [x - 34, y - 46]]); fence(s, [[x + 34, y - 46], [x + 78, y - 42], [x + 116, y - 34]]);
+  // the rose arch at the back
+  s.add(y - 44, `<path d="M${x - 28} ${y - 44} V${y - 78} a28 24 0 0 1 56 0 V${y - 44}" fill="none" stroke="${C.woodDk}" stroke-width="7"/><path d="M${x - 28} ${y - 44} V${y - 78} a28 24 0 0 1 56 0 V${y - 44}" fill="none" stroke="${C.leaf}" stroke-width="10" stroke-dasharray="9 5" stroke-linecap="round"/>
+    ${[[-28, -56], [-27, -80], [-15, -98], [4, -102], [20, -93], [28, -74], [28, -54]].map(([a, b], i) => `<circle cx="${x + a}" cy="${y + b}" r="5" fill="${i % 2 ? '#F07CA8' : C.berry}"/><circle cx="${x + a}" cy="${y + b}" r="2" fill="#FBD6E2"/>`).join('')}`);
+  // the beds: tulips in one colour each, and a label
+  [['noun', -78, 0, '#F2C14E'], ['verb', 78, 0, '#6CC0E0'], ['adjective', 0, 42, '#F07CA8']].forEach(([w, dx, dy, col]) => {
+    const bx = x + dx, by = y + dy, hw = w.length > 5 ? 50 : 42, lw = w.length * 8.4 + 14;
+    s.add(by, `${shadow(bx, by + 2, hw + 6, 8)}<rect x="${bx - hw}" y="${by - 18}" width="${hw * 2}" height="18" rx="6" fill="${C.wood}" stroke="${C.woodDk}" stroke-width="2"/><ellipse cx="${bx}" cy="${by - 18}" rx="${hw - 4}" ry="6" fill="${C.earthDk}"/>
+      ${[-30, -15, 0, 15, 30].map((d, i) => { const h = i % 2 ? 24 : 31, tx = bx + d, ty = by - 18 - h; return `<path d="M${tx} ${by - 17} V${ty}" stroke="${C.leafDk}" stroke-width="2.6"/><path d="M${tx} ${by - 22} q-7 -3 -8 -11 q8 2 8 11" fill="${C.leafLt}"/><path d="M${tx - 6} ${ty - 9} l3 4 l3 -6 l3 6 l3 -4 v8 q0 6 -6 6 q-6 0 -6 -6 z" fill="${col}"/>`; }).join('')}
+      <rect x="${bx - lw / 2}" y="${by - 15}" width="${lw}" height="17" rx="4" fill="${C.paper}" stroke="${C.woodDk}" stroke-width="1.4"/><text x="${bx}" y="${by - 2.5}" text-anchor="middle" font-family="Andika" font-weight="700" font-size="13" fill="${C.woodInk}">${w}</text>`);
+  });
+  // a watering can
+  s.add(y + 50, `<g transform="translate(${x + 84} ${y + 50})">${shadow(0, 0, 18, 4)}<path d="M-12 -20 H10 L12 0 H-14 Z" fill="${C.water}" stroke="${C.waterDk}" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 -6 L26 -22 M22 -25 l8 6" stroke="${C.waterDk}" stroke-width="4" stroke-linecap="round"/><path d="M-12 -17 q-13 2 -2 15" fill="none" stroke="${C.waterDk}" stroke-width="3"/></g>`);
+  flowers(s, x - 92, y + 44, 6, 111, 20);
+}
 function wordsRoute() {
-  const s = new Scene(640, 1060);
+  const s = new Scene(640, 1340);
   s.bleed = 240; s.shift = WORDS_OFF;
   meadowFloor(s, 17);
   // the brook: comes in from the right, runs under the footbridge on the Tricky Word Trail and leaves to the left
   river(s, 'M860 330 C760 350 700 370 600 400 C540 430 500 474 420 486 S300 500 230 510 S90 560 -20 600 S-150 650 -230 640', 26);
-  path(s, 'M300 -260 C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1080 S300 1220 320 1320', 30);
+  path(s, 'M300 -260 C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1060 S430 1130 408 1210 S310 1330 320 1400 S300 1500 320 1600', 30);
   forest(s, 262, 150);
   trickyTrail(s, 408, 432);
   sentenceMeadow(s, 252, 690);
   storyNook(s, 428, 900);
+  grammarGarden(s, 252, 1180);
   const r = rng(77);
-  [[40, 80, 'pine'], [600, 60, 'round'], [580, 170, 'pine'], [30, 300, 'round'], [610, 330, 'blossom'], [40, 470, 'pine'], [600, 600, 'round'], [30, 820, 'blossom'], [600, 790, 'pine'], [60, 1000, 'round'], [610, 1020, 'round'], [180, 940, 'pine']].forEach(([tx, ty, kind], i) => tree(s, tx, ty, .9 + r() * .35, kind, 200 + i * 7));
+  [[40, 80, 'pine'], [600, 60, 'round'], [580, 170, 'pine'], [30, 300, 'round'], [610, 330, 'blossom'], [40, 470, 'pine'], [600, 600, 'round'], [30, 820, 'blossom'], [600, 790, 'pine'], [60, 1000, 'round'], [610, 1020, 'round'], [180, 940, 'pine'], [50, 1170, 'blossom'], [600, 1170, 'pine'], [560, 1330, 'round'], [70, 1380, 'round']].forEach(([tx, ty, kind], i) => tree(s, tx, ty, .9 + r() * .35, kind, 200 + i * 7));
   // the woods round the outside, out to the picture's edges
   const kinds = ['pine', 'round', 'pine', 'blossom'];
   [[-150, -170], [-30, -120], [110, -190], [200, -90], [420, -170], [520, -100], [650, -180], [770, -120],
     [-140, 40], [-60, 160], [-150, 300], [-80, 430], [-150, 720], [-70, 860], [-150, 1000], [-60, 1120],
     [720, 30], [780, 170], [700, 280], [770, 520], [700, 660], [780, 800], [710, 940], [780, 1080],
-    [-140, 1260], [-10, 1230], [120, 1290], [210, 1180], [450, 1250], [560, 1180], [670, 1270], [790, 1230]]
+    [-150, 1260], [-70, 1390], [710, 1220], [780, 1360],
+    [-140, 1540], [-10, 1510], [120, 1570], [210, 1460], [450, 1530], [560, 1460], [670, 1550], [790, 1510]]
     .forEach(([tx, ty], i) => tree(s, tx, ty, .9 + r() * .4, kinds[i % 4], 400 + i * 5));
   [[-90, 560, .9], [730, 400, .9], [80, 1180, .8], [740, -40, .8]].forEach(([bx, by, k], i) => bush(s, bx, by, k, undefined, i % 2 ? C.berry : null));
   [[150, 330, 1], [520, 300, .9], [470, 590, .9], [120, 560, .8], [250, 1010, .9]].forEach(([bx, by, k], i) => bush(s, bx, by, k, undefined, i % 2 ? null : C.berry));
   rock(s, 560, 250, .8); rock(s, 110, 900, .7);
-  scatter(s, 9, 130, [-170, -230, 810, 1290], [[130, 60, 270, 200], [300, 340, 230, 200], [120, 600, 270, 160], [340, 700, 240, 260]]);
+  scatter(s, 9, 155, [-170, -230, 810, 1570], [[130, 60, 270, 200], [300, 340, 230, 200], [120, 600, 270, 160], [340, 700, 240, 260], [110, 1080, 280, 200]]);
   butterfly(s, 330, 200, '#F7D24A'); butterfly(s, 160, 620, '#F07CA8'); butterfly(s, 540, 760, '#B58BE0');
   return s;
 }
@@ -511,7 +531,7 @@ function wordsRoute() {
    stays small for the 2018 iPad. Everything is in the route's own drawing units (the picture is OFF in from its
    top left). */
 const WORDS_RIVER = 'M860 330 C760 350 700 370 600 400 C540 430 500 474 420 486 S300 500 230 510 S90 560 -20 600 S-150 650 -230 640';
-const WORDS_PATH = 'C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1080 S300 1220 320 1320';
+const WORDS_PATH = 'C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1060 S430 1130 408 1210 S310 1330 320 1400 S300 1500 320 1600';
 function surround(route, X, Y) {
   const words = route === 'words', [ox, oy] = words ? WORDS_OFF : MATHS_OFF, WW = words ? WORDS_W : MATHS_W, WH = words ? WORDS_H : ROUTE_H;
   const px0 = -ox, py0 = -oy, px1 = WW - ox, py1 = WH - oy; // the picture's edges
@@ -582,5 +602,5 @@ window.ProtoArt = { C, FINDS, gear, surround, mathsRoute, F, ROUTE_H, MATHS_W, M
   // the drawing kit, shared with the Clubhouse meadow (js/proto-hub-art.js)
   Scene, rng, tree, bush, tuft, flowers, rock, fence, path, cloud, butterfly, meadowFloor, scatter, river, signpost, letterBadge,
   // each place on its own, for the top of its level map (js/proto-level.js)
-  places: { park, burrow, riverStones, orchard, pond, market, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook } };
+  places: { park, burrow, riverStones, orchard, pond, market, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook, grammarGarden } };
 })();

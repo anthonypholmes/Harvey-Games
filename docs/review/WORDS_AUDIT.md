@@ -460,3 +460,171 @@ Levels: 1. a-e  (cake, snake) (`a-e`) · 2. i-e & o-e  (kite, bone) (`i-e-o-e`) 
 
 **Suffix sentences, checked by hand.** Each sentence was read with all three choices. The wrong ones either aren't words (*kindful*, *enjoyly*, *playment*) or say the opposite of the sentence (*Be careless with the eggs, or they will break!*, *This pen is useful. It will not write at all!*, *It didn't hurt at all. It was painful.*), so only one choice makes sense.
 
+## Grammar Garden
+
+Levels: 1. Naming Words (`naming-words`) · 2. Doing Words (`doing-words`) · 3. Describing Words (`describing-words`) · 4. How Words (`how-words`) · 5. Now or Then? (`now-or-then`) · 6. Caught in the Act (`caught-in-the-act`)
+
+### Naming Words (`naming-words`) — 12 questions
+
+1. *find the noun* — The frog sat on a log. → **frog, log**
+   - **Bonnie:** Frog and log are nouns. A frog is an animal, and a log is a thing.
+2. *find the noun* — A bee landed on the flower. → **bee, flower**
+   - **Bonnie:** Bee and flower are nouns. A bee is an animal, and a flower is a thing.
+3. *find the noun* — The cat chased a mouse. → **cat, mouse**
+   - **Bonnie:** Cat and mouse are nouns. They both name animals.
+4. *find the noun* — The children ran to the beach. → **children, beach**
+   - **Bonnie:** Children and beach are nouns. Children are people, and a beach is a place.
+5. *find the noun* — A teacher opened the window. → **teacher, window**
+   - **Bonnie:** Teacher and window are nouns. A teacher is a person, and a window is a thing.
+6. *find the noun* — The farmer fed the pigs. → **farmer, pigs**
+   - **Bonnie:** Farmer and pigs are nouns. A farmer is a person, and pigs are animals.
+7. *find the noun* — The train went over the bridge. → **train, bridge**
+   - **Bonnie:** Train and bridge are nouns. They both name things.
+8. *find the noun* — An owl hooted in the forest. → **owl, forest**
+   - **Bonnie:** Owl and forest are nouns. An owl is an animal, and a forest is a place.
+9. *find the noun* — The baby dropped a spoon. → **baby, spoon**
+   - **Bonnie:** Baby and spoon are nouns. A baby is a person, and a spoon is a thing.
+10. *find the noun* — The rabbit nibbled a carrot. → **rabbit, carrot**
+   - **Bonnie:** Rabbit and carrot are nouns. A rabbit is an animal, and a carrot is a thing.
+11. *find the noun* — The doctor drove to the hospital. → **doctor, hospital**
+   - **Bonnie:** Doctor and hospital are nouns. A doctor is a person, and a hospital is a place.
+12. *find the noun* — A spider climbed up the wall. → **spider, wall**
+   - **Bonnie:** Spider and wall are nouns. A spider is an animal, and a wall is a thing.
+
+### Doing Words (`doing-words`) — 12 questions
+
+1. *find the verb* — Mia kicked the ball. → **kicked**
+   - **Bonnie:** Kicked is the verb. It tells us what Mia did.
+2. *find the verb* — The dog barks at the postman. → **barks**
+   - **Bonnie:** Barks is the verb. It tells us what the dog does.
+3. *find the verb* — Tom eats a crunchy apple. → **eats**
+   - **Bonnie:** Eats is the verb. It tells us what Tom does.
+4. *find the verb* — The birds sing in the trees. → **sing**
+   - **Bonnie:** Sing is the verb. It tells us what the birds do.
+5. *find the verb* — Ava opened the door. → **opened**
+   - **Bonnie:** Opened is the verb. It tells us what Ava did.
+6. *find the verb* — The horse gallops across the field. → **gallops**
+   - **Bonnie:** Gallops is the verb. It tells us what the horse does.
+7. *find the verb* — Leo builds a tall tower. → **builds**
+   - **Bonnie:** Builds is the verb. It tells us what Leo does.
+8. *find the verb* — Gran baked a chocolate cake. → **baked**
+   - **Bonnie:** Baked is the verb. It tells us what Gran did.
+9. *find the verb* — The ducks swim in the pond. → **swim**
+   - **Bonnie:** Swim is the verb. It tells us what the ducks do.
+10. *find the verb* — Priya climbed the old tree. → **climbed**
+   - **Bonnie:** Climbed is the verb. It tells us what Priya did.
+11. *find the verb* — Ben hid under the table. → **hid**
+   - **Bonnie:** Hid is the verb. It tells us what Ben did.
+12. *find the verb* — Bonnie digs a deep hole. → **digs**
+   - **Bonnie:** Digs is the verb. It tells us what Bonnie does.
+
+### Describing Words (`describing-words`) — 12 questions
+
+1. *find the adjective* — The tiny mouse squeaked. → **tiny**
+   - **Bonnie:** Tiny is the adjective. It tells us what the mouse was like.
+2. *find the adjective* — Leo pulled on his stripy socks. → **stripy**
+   - **Bonnie:** Stripy is the adjective. It tells us what the socks were like.
+3. *find the adjective* — A hungry seagull stole the chips. → **hungry**
+   - **Bonnie:** Hungry is the adjective. It tells us what the seagull was like.
+4. *find the adjective* — The wooden bridge creaked. → **wooden**
+   - **Bonnie:** Wooden is the adjective. It tells us what the bridge was like.
+5. *find the adjective* — Priya found a shiny shell. → **shiny**
+   - **Bonnie:** Shiny is the adjective. It tells us what the shell was like.
+6. *find the adjective* — The muddy puppy jumped up. → **muddy**
+   - **Bonnie:** Muddy is the adjective. It tells us what the puppy was like.
+7. *adjective* — the kite → the **red** kite · *not:* flew, gently
+   - **Bonnie:** Red is an adjective. The red kite is a noun phrase, because it tells us more about the kite.
+8. *adjective* — a dragon → a **fierce** dragon · *not:* roared, loudly
+   - **Bonnie:** Fierce is an adjective. A fierce dragon is a noun phrase, because it tells us more about the dragon.
+9. *adjective* — the blanket → the **soft** blanket · *not:* slept, softly
+   - **Bonnie:** Soft is an adjective. The soft blanket is a noun phrase, because it tells us more about the blanket.
+10. *adjective* — a castle → a **tall** castle · *not:* climb, slowly
+   - **Bonnie:** Tall is an adjective. A tall castle is a noun phrase, because it tells us more about the castle.
+11. *adjective* — the soup → the **hot** soup · *not:* ate, hungrily
+   - **Bonnie:** Hot is an adjective. The hot soup is a noun phrase, because it tells us more about the soup.
+12. *adjective* — a puddle → a **deep** puddle · *not:* splashed, deeply
+   - **Bonnie:** Deep is an adjective. A deep puddle is a noun phrase, because it tells us more about the puddle.
+
+### How Words (`how-words`) — 12 questions
+
+1. *find the adverb* — Bonnie crept quietly past the cat. → **quietly**
+   - **Bonnie:** Quietly is the adverb. It tells us how Bonnie crept.
+2. *find the adverb* — The snail moved slowly along the path. → **slowly**
+   - **Bonnie:** Slowly is the adverb. It tells us how the snail moved.
+3. *find the adverb* — Ava sang loudly in the bath. → **loudly**
+   - **Bonnie:** Loudly is the adverb. It tells us how Ava sang.
+4. *find the adverb* — Tom carefully carried the eggs. → **carefully**
+   - **Bonnie:** Carefully is the adverb. It tells us how Tom carried the eggs.
+5. *find the adverb* — The rain fell heavily on the roof. → **heavily**
+   - **Bonnie:** Heavily is the adverb. It tells us how the rain fell.
+6. *find the adverb* — The stars twinkled brightly in the sky. → **brightly**
+   - **Bonnie:** Brightly is the adverb. It tells us how the stars twinkled.
+7. *adverb* — Mia smiled **kindly** at her friend. · *not:* kind, kindness
+   - **Bonnie:** Kindly is an adverb. It tells us how Mia smiled.
+8. *adverb* — The tortoise walked **slowly** up the hill. · *not:* slow, slowness
+   - **Bonnie:** Slowly is an adverb. It tells us how the tortoise walked.
+9. *adverb* — The children played **happily** in the garden. · *not:* happy, happiness
+   - **Bonnie:** Happily is an adverb. It tells us how the children played.
+10. *adverb* — Leo held the chick **gently** in his hands. · *not:* gentle, gentleness
+   - **Bonnie:** Gently is an adverb. It tells us how Leo held the chick.
+11. *adverb* — The lion roared **fiercely** at the hyenas. · *not:* fierce, fierceness
+   - **Bonnie:** Fiercely is an adverb. It tells us how the lion roared.
+12. *adverb* — Priya **quickly** finished her puzzle. · *not:* quick, quickness
+   - **Bonnie:** Quickly is an adverb. It tells us how Priya finished her puzzle.
+
+### Now or Then? (`now-or-then`) — 13 questions
+
+1. *present or past* — Bonnie sleeps in her basket. → **present**
+   - **Bonnie:** Sleeps is in the present tense. In the past, it would be slept.
+2. *present or past* — Mia painted a picture. → **past**
+   - **Bonnie:** Painted is in the past tense. It has already happened.
+3. *present or past* — Leo rides his bike. → **present**
+   - **Bonnie:** Rides is in the present tense. In the past, it would be rode.
+4. *present or past* — The bus stopped at the lights. → **past**
+   - **Bonnie:** Stopped is in the past tense. It has already happened.
+5. *present or past* — The cat sits on the wall. → **present**
+   - **Bonnie:** Sits is in the present tense. In the past, it would be sat.
+6. *present or past* — Ava found a gold coin. → **past**
+   - **Bonnie:** Found is the past tense of find. It has already happened.
+7. *tense* — Today, Tom jumps over the puddle. → Yesterday, Tom **jumped** over the puddle. · *not:* jumps, jumping
+   - **Bonnie:** Yesterday tells us it is in the past, so jumps changes to jumped.
+8. *tense* — Today, Ava plays with her kite. → Last week, Ava **played** with her kite. · *not:* plays, playing
+   - **Bonnie:** Last week tells us it is in the past, so plays changes to played.
+9. *tense* — Today, we go to the beach. → Yesterday, we **went** to the beach. · *not:* go, goed
+   - **Bonnie:** Go is a tricky verb. In the past, it changes to went.
+10. *tense* — Today, Priya swims in the sea. → Last summer, Priya **swam** in the sea. · *not:* swims, swimmed
+   - **Bonnie:** Swim is a tricky verb. In the past, it changes to swam.
+11. *tense* — Mia opened the box and **looked** inside. · *not:* looks, looking
+   - **Bonnie:** Opened is in the past, so looked needs to be in the past too.
+12. *tense* — Jack sat down and **ate** his lunch. · *not:* eats, eating
+   - **Bonnie:** Sat is in the past, so ate needs to be in the past too.
+13. *tense* — The bell rings and the children **run** outside. · *not:* ran, running
+   - **Bonnie:** Rings is in the present, so run needs to be in the present too.
+
+### Caught in the Act (`caught-in-the-act`) — 12 questions
+
+1. *is, are, was or were* — Yesterday, Bonnie **was** digging in the sand. · *not:* is, were
+   - **Bonnie:** Yesterday is in the past, and there is one Bonnie, so we use was.
+2. *is, are, was or were* — Right now, the ducks **are** swimming. · *not:* is, were
+   - **Bonnie:** It is happening now, and there is more than one duck, so we use are.
+3. *is, are, was or were* — Right now, Tom **is** reading a book. · *not:* was, are
+   - **Bonnie:** It is happening now, and there is one Tom, so we use is.
+4. *is, are, was or were* — Last night, the stars **were** shining. · *not:* are, was
+   - **Bonnie:** Last night is in the past, and there is more than one star, so we use were.
+5. *is, are, was or were* — Right now, I **am** brushing my teeth. · *not:* is, was
+   - **Bonnie:** It is happening now, and we say I am, so we use am.
+6. *is, are, was or were* — Yesterday, the girls **were** singing a song. · *not:* are, was
+   - **Bonnie:** Yesterday is in the past, and there is more than one girl, so we use were.
+7. *is, are, was or were* — Last week, Leo **was** staying with Gran. · *not:* is, were
+   - **Bonnie:** Last week is in the past, and there is one Leo, so we use was.
+8. *is, are, was or were* — Right now, the cat **is** climbing the curtains! · *not:* are, was
+   - **Bonnie:** It is happening now, and there is one cat, so we use is.
+9. *is, are, was or were* — Right now, we **are** playing a game. · *not:* is, were
+   - **Bonnie:** It is happening now, and we means more than one person, so we use are.
+10. *is, are, was or were* — Yesterday, it **was** raining all day. · *not:* is, were
+   - **Bonnie:** Yesterday is in the past, and we say it was, so we use was.
+11. *is, are, was or were* — Last summer, the bees **were** buzzing in the garden. · *not:* are, was
+   - **Bonnie:** Last summer is in the past, and there is more than one bee, so we use were.
+12. *is, are, was or were* — Last night, the owl **was** hooting in the tree. · *not:* is, were
+   - **Bonnie:** Last night is in the past, and there is one owl, so we use was.
+

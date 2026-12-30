@@ -9,7 +9,7 @@ Page numbers are the printed pages of *The national curriculum in England: key s
 | What | Command |
 |---|---|
 | Content audit (every question, answer, distractor, evidence sentence, hint target) | `node tools/words-audit.mjs` (`--write` makes [docs/review/WORDS_AUDIT.md](review/WORDS_AUDIT.md)) |
-| Play every new level with the real buttons, an old save, hints, VoiceOver names | `node tools/run-test.mjs "tests/words-levels-test.html?world=stories"` (or `sentences`, `phonics`; about 5 to 8 minutes each. All three in one run takes over 30 minutes) |
+| Play every new level with the real buttons, an old save, hints, VoiceOver names | `node tools/run-test.mjs "tests/words-levels-test.html?world=stories"` (or `sentences`, `phonics`, `grammar`; add `&level=<id>` for just one level; about 5 to 8 minutes each. All three in one run takes over 30 minutes) |
 | Player, stars, bones and the full game survive moving between pages; the free first level is unchanged | `node tools/cross-page-check.mjs` |
 | Pictures at key moments (iPhone SE, iPhone 17, iPad landscape) | `node tools/words-shots.mjs`, then open [docs/review/words-expansion/index.html](review/words-expansion/index.html) |
 | Phone fit of every level | `node tools/level-check.mjs --only english --size se,17,ipad` |
@@ -256,3 +256,24 @@ Phone fit: everything fits the iPhone SE width. The final phone check (tools/lev
 The cross-page check uses the App Store app with the full game. It sets stars on new levels in all three worlds, then opens Words, Maths, Grown-ups, the Clubhouse, the Walk, then Words again. On every page it finds the same player, bones, stars, purchase, and no errors. The Words shop opens. The Clubhouse journal shows all 10 Phonics Forest levels and counts their stars. With the purchase taken away, level 1 of every Words world is still free, every later level (old and new) needs the full game, and the stars are kept.
 
 The test page plays a level until every question in its bank has come up, with up to 30 runs. Each run draws 6 questions at random, so 12 runs sometimes missed one question in a 14- or 19-question bank.
+
+---
+
+## Version 1.3: Grammar Garden (30 December 2026)
+
+A new world, `y2-english-grammar`, below Bonnie's Story Nook on the Words map. It covers the Year 2 grammar terms the other worlds don't: *noun, noun phrase, verb, adjective, adverb, tense (past, present)*.
+
+| Level | Id | What the child does |
+|---|---|---|
+| 1 Naming Words (free) | `naming-words` | taps the two nouns in a sentence |
+| 2 Doing Words | `doing-words` | taps the verb |
+| 3 Describing Words | `describing-words` | taps the adjective, or chooses one to grow a noun phrase |
+| 4 How Words | `how-words` | taps the adverb, or chooses one that fits |
+| 5 Now or Then | `now-or-then` | sorts present from past, and changes a sentence from today to yesterday |
+| 6 Caught in the Act (Captain Croak) | `caught-in-the-act` | chooses *is, are, am, was* or *were* before an *-ing* verb |
+
+- A right answer opens a flower. A wrong word is crossed out with the reason, and nothing is lost.
+- Noun sentences have exactly two nouns and no people's names, because a name is a noun too.
+- `tools/words-audit.mjs` has its own hand-typed class for every word in the tapping sentences, and fails if the game disagrees.
+- Bonnie's lines are **not recorded yet**: 389 clips, about 12,800 characters. In the app she is silent for them until they are.
+- Checked in headless Chrome only, not on a real iPhone or iPad yet.
