@@ -277,3 +277,18 @@ A new world, `y2-english-grammar`, below Bonnie's Story Nook on the Words map. I
 - `tools/words-audit.mjs` has its own hand-typed class for every word in the tapping sentences, and fails if the game disagrees.
 - Bonnie's lines are **not recorded yet**: 389 clips, about 12,800 characters. In the app she is silent for them until they are.
 - Checked in headless Chrome only, not on a real iPhone or iPad yet.
+
+## Version 1.3: Echo Hill (30 December 2026)
+
+`worlds/y2-english-echo.js`, six levels, 80 questions, after Grammar Garden on the Words map. The last level is Captain Croak's showdown.
+
+| Level | Id | Year 2 goal |
+|---|---|---|
+| 1 | `sound-twins` | Homophones and near-homophones, the everyday ones |
+| 2 | `trickier-twins` | More homophones |
+| 3 | `more-than-one` | Plurals with -s and -es |
+| 4 | `berries-and-babies` | Plurals where y changes to -ies |
+| 5 | `word-builders` | Compound words, and un- |
+| 6 | `treasure-words` | The *treasure* sound, and exception words not taught elsewhere |
+
+**Checks:** `node tools/words-audit.mjs` (`echo()`) checks every question; `tests/words-levels-test.html?world=echo` plays every one.

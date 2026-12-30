@@ -81,6 +81,9 @@
 }
 body[data-theme="sunset"]{background:radial-gradient(900px 600px at 85% 105%,rgba(255,190,110,.55),transparent 65%),radial-gradient(1000px 650px at 0% 0%,rgba(247,150,140,.35),transparent 60%),radial-gradient(800px 600px at 100% 0%,rgba(170,130,200,.28),transparent 60%),#FFF1E6!important;background-attachment:fixed}
 body[data-theme="night"]{--on-bg:#F3EEDF;background:radial-gradient(700px 500px at 85% 0%,rgba(120,130,200,.35),transparent 60%),radial-gradient(900px 700px at 0% 100%,rgba(60,40,110,.45),transparent 60%),#1C2140!important;background-attachment:fixed}
+body[data-theme="autumn"]{--accent:#C9532B;--accent-dark:#963A1B;background:radial-gradient(900px 600px at 0% 0%,rgba(224,138,60,.38),transparent 60%),radial-gradient(900px 600px at 100% 100%,rgba(201,83,43,.26),transparent 60%),#FBEBD0!important;background-attachment:fixed}
+body[data-theme="rainbow"]{--accent:#7A5BC0;--accent-dark:#583F92;background:radial-gradient(1200px 700px at 50% 118%,transparent 58%,rgba(169,139,216,.4) 59% 62%,rgba(111,178,232,.4) 63% 66%,rgba(139,203,118,.4) 67% 70%,rgba(255,224,122,.5) 71% 74%,rgba(246,163,92,.4) 75% 78%,rgba(238,122,122,.4) 79% 82%,transparent 83%),linear-gradient(#CFEBFA,#F2FAFE)!important;background-attachment:fixed}
+body[data-theme="candy"]{--accent:#C94A7E;--accent-dark:#97305A;background:repeating-linear-gradient(45deg,#FFE3EE 0 26px,#FFF3F8 26px 52px)!important;background-attachment:fixed}
 body[data-theme="snow"]{background:radial-gradient(900px 600px at 10% 0%,rgba(180,212,240,.6),transparent 60%),radial-gradient(800px 600px at 100% 100%,rgba(255,255,255,.9),transparent 60%),#EEF5FB!important;background-attachment:fixed}
 body[data-theme="christmas"]{--on-bg:#FFF4E0;--accent:#D9443A;--accent-dark:#A82E27;background:radial-gradient(700px 500px at 15% 0%,rgba(242,193,78,.22),transparent 60%),radial-gradient(900px 650px at 100% 100%,rgba(217,68,58,.32),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(80,160,105,.35),transparent 60%),#173B2C!important;background-attachment:fixed}
 body[data-theme="christmas"]::before{content:'';position:fixed;left:0;right:0;pointer-events:none;z-index:1;top:0;height:48px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='48' ><path d='M0 5 Q40 29 80 5 Q120 29 160 5' fill='none' stroke='%23203026' stroke-width='2'/><circle cx='20' cy='26' r='11' fill='%23FF5A4E' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='1.6s' begin='0s' repeatCount='indefinite'/></circle><rect x='17' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='20' cy='25' rx='5' ry='7' fill='%23FF5A4E'/><ellipse cx='18.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='60' cy='26' r='11' fill='%23FFD24A' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='1.9500000000000002s' begin='0.4s' repeatCount='indefinite'/></circle><rect x='57' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='60' cy='25' rx='5' ry='7' fill='%23FFD24A'/><ellipse cx='58.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='100' cy='26' r='11' fill='%236EDB7A' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='2.3s' begin='0.8s' repeatCount='indefinite'/></circle><rect x='97' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='100' cy='25' rx='5' ry='7' fill='%236EDB7A'/><ellipse cx='98.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='140' cy='26' r='11' fill='%236AB8FF' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='2.65s' begin='1.2000000000000002s' repeatCount='indefinite'/></circle><rect x='137' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='140' cy='25' rx='5' ry='7' fill='%236AB8FF'/><ellipse cx='138.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/></svg>") repeat-x 0 0/160px 48px}
@@ -388,6 +391,7 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
 <script src="worlds/y2-english-sentences.js"></script>
 <script src="worlds/y2-english-stories.js"></script>
 <script src="worlds/y2-english-grammar.js"></script>
+<script src="worlds/y2-english-echo.js"></script>
 <script src="worlds/y2-maths-kit.js"></script>
 <script src="worlds/y2-maths-partitioning.js"></script>
 <script src="worlds/y2-maths-number-bonds.js"></script>
@@ -395,6 +399,7 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
 <script src="worlds/y2-maths-arrays.js"></script>
 <script src="worlds/y2-maths-sharing.js"></script>
 <script src="worlds/y2-maths-sharing-fractions.js"></script>
+<script src="worlds/y2-maths-shapes.js"></script>
 <script src="worlds/y2-maths-money.js"></script>
 <script src="worlds/y2-maths-time.js"></script>
 <script src="worlds/y2-maths-captains-cove.js"></script>

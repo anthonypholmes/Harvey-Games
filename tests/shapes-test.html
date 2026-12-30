@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Shape Castle tests</title></head><body>
+<!-- 1.3 checks for worlds/y2-maths-shapes.js: makes every kind of question many times, and works each answer out again from
+     the drawing itself (counting the points of the shapes, folding the mirror pictures), not from the question's own answer. -->
+<pre id="out">Running…</pre>
+<script src="../bonnie-voice.js"></script><script src="../js/meadow-music.js"></script><script src="../js/meadow-core.js"></script>
+<script src="../worlds/y2-maths-kit.js"></script><script src="../worlds/y2-maths-shapes.js"></script>
+<script>
+const out = [], ok = (n, p, d = '') => out.push(`${p ? 'PASS' : 'FAIL'}  ${n}${p || d === '' ? '' : ' (' + d + ')'}`);
+try {
+  const X = window.MeadowShapes, w = Meadow.world('y2-maths-shapes'), bad = {}, seen = {}; let made = 0;
+  const note = (k, v) => { (bad[k] = bad[k] || new Set()).add(v); };
+  const pts = s => { const m = s.match(/<path d="M([^"]+?) Z" fill="#/); return m ? m[1].split('L').map(p => p.trim().split(/\s+/).map(Number)) : null; };
+
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const kindOf = s => { const p = pts(s); if (!p) return 'circle'; if (p.length === 4) { const L = p.map((a, i) => dist(a, p[(i + 1) % 4])); return Math.max(...L) - Math.min(...L) < 1 ? 'square' : 'rectangle'; } return { 3: 'triangle', 5: 'pentagon', 6: 'hexagon', 8: 'octagon' }[p.length]; };
+  const solidOf = s => Object.keys(X.SOLIDS).find(k => X.solidSVG(k, (s.match(/fill="(#[0-9A-F]{6})"/) || [])[1]) === s);
+  const thingOf = s => Object.keys(X.SOLIDS).find(k => X.thingSVG(k) === s);
+  const cut = s => { const m = [...s.matchAll(/<path d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+)" stroke="#D9443A"/g)][0]; return m ? m.slice(1).map(Number) : null; };
+  const same = p => p.every(([x, y]) => p.some(([a, b]) => Math.abs(100 - x - a) < .3 && Math.abs(y - b) < .3));
+  const mirrored = s => { const c = cut(s); return !!c && c[0] === 50 && c[2] === 50 && same(pts(s)); };
+  const EDGES = { cube: 12, cuboid: 12, pyramid: 8, 'triangular prism': 9 }, CORNERS = { cube: 8, cuboid: 8, pyramid: 5, 'triangular prism': 6 }, FACES = { cube: 6, cuboid: 6, pyramid: 5, 'triangular prism': 5 };
+  ok('six levels, six ids, the last one the showdown', w.levels.length === 6 && Meadow.boss.is(w.id, 5));
+  ok('Euler: faces + corners = edges + 2 for every flat-faced solid drawn', Object.entries(X.SOLIDS).filter(([, s]) => s.v).every(([k, s]) => s.faces + s.v.length === s.edges.length + 2 && s.edges.length === EDGES[k] && s.v.length === CORNERS[k]));
+  X.LEVELS.forEach((L, li) => [...new Set(L.seq)].forEach(type => [false, true].forEach(easy => { for (let k = 0; k < 250; k++) {
+    let q; try { q = L.make(type, k % 9, easy); } catch (e) { note('makes', `${L.name}/${type}: ${e.message}`); continue; } made++;
+    const at = `${L.name}/${type}${easy ? '/easy' : ''}`, P = q.prompt; (seen[at] = seen[at] || new Set()).add(q.key);
+    const st = q.gsteps(), last = st[st.length - 1];
+    if (!last.choices.map(String).includes(String(last.answer))) note('steps', at);
+    if (!q.gclue || !q.gclue.say) note('clue', at);
+    if (q.kind === 'boxes') {
+      const svg = q.vis.svg, m = P.match(/^How many (\w+) does this (.+?) have\?$/); let n;
+      if (m[2] === 'shape') n = pts(svg).length;
+      else n = { edges: EDGES, corners: CORNERS, faces: FACES }[m[1]][m[2]];
+      if (n !== q.answer[0]) note('count', `${at} ${P} ${q.answer[0]}`);
+      if (type !== 'faces') { const marks = (() => { const keep = MeadowMaths.redraw; MeadowMaths.redraw = () => {}; last.onShow(); MeadowMaths.redraw = keep; return (q.vis.svg.match(/<text/g) || []).length; })(); if (marks !== n) note('numbers', `${at} ${marks} for ${n}`); }
+      if (last.answer !== q.answer[0]) note('steps', at);
+      continue;
+    }
+    const opts = q.choices.map(q.cfmt), a = opts[q.answer[0]]; let right = null;
+    if (new Set(opts).size !== opts.length) note('twins', at);
+    if (last.answer !== a) note('steps', at + ' last');
+    let m;
+    if ((m = P.match(/^Which one is an? (.+)\?$/))) right = opts.filter(o => (X.FLAT[m[1]] ? kindOf(o) === m[1] || (m[1] === 'rectangle' && kindOf(o) === 'square') : solidOf(o) === m[1] || (m[1] === 'cuboid' && solidOf(o) === 'cube')));
+    else if (P === 'What is this shape called?') { const k2 = kindOf(q.vis.svg); right = opts.filter(o => o === k2 || (k2 === 'square' && o === 'rectangle')); }
+    else if (P === 'What is this solid shape called?') { const k3 = solidOf(q.vis.svg); right = opts.filter(o => o === k3 || (k3 === 'cube' && o === 'cuboid')); }
+    else if ((m = P.match(/^Which shape has (\d) sides/))) right = opts.filter(o => { const p = pts(o); return p && p.length === +m[1]; });
+    else if (P.startsWith('Which shape does not have 4')) right = opts.filter(o => { const p = pts(o); return !p || p.length !== 4; });
+    else if ((m = P.match(/^Which one is shaped like a (.+)\?$/))) right = opts.filter(o => thingOf(o) === m[1] || (m[1] === 'cuboid' && thingOf(o) === 'cube'));
+    else if (P === 'Which one has a curved side?') right = opts.filter(o => ['sphere', 'cone', 'cylinder'].includes(solidOf(o)));
+    else if (P === 'Is the red line a mirror line?') right = [mirrored(q.vis.svg) ? 'Yes' : 'No'];
+    else if (/same on both sides|right place/.test(P)) right = opts.filter(mirrored);
+    else if (P === 'Which half finishes the picture?') { const h = pts(q.vis.svg); right = opts.filter(o => { const p = pts(o); return p.length === h.length && same([...h, ...p]); }); }
+    else if (P === 'What comes next in the pattern?') { const row = q.vis.svg.match(/<svg.*?<\/svg>/g).map(kindOf); const u = [2, 3].find(n => row.length >= 2 * n && row.length < 3 * n && row.every((x, i) => i < n || x === row[i - n])); right = u ? opts.filter(o => kindOf(o) === row[row.length - u]) : []; }
+    else if (/What am I\?$/.test(P)) { const r = X.RIDDLES.find(x => x[0] === P); right = [r[1]]; }
+    else if (/^What shape /.test(P)) { const want = /cube/.test(P) ? 'square' : /prism/.test(P) ? 'triangle' : 'circle'; right = opts.filter(o => kindOf(o) === want); }
+    else note('unknown', P);
+    if (!right || right.length !== 1 || right[0] !== a) note('right', `${at}: ${P} ${right && right.length}`);
+  } })));
+  const list = k => [...(bad[k] || [])].slice(0, 6).join('; ');
+  ok(`${made} questions made with no errors`, made > 8000 && !bad.makes, list('makes'));
+  ok('counting questions: the number matches the drawing', !bad.count, list('count'));
+  ok('…and the help step numbers each one', !bad.numbers, list('numbers'));
+  ok('picking questions: exactly one choice is right, worked out from the pictures', !bad.right && !bad.unknown, list('right') + list('unknown'));
+  ok('no two choices are the same', !bad.twins, list('twins'));
+  ok('every question has a clue, and its last help step gives the answer', !bad.steps && !bad.clue, list('steps') + list('clue'));
+  const few = Object.entries(seen).filter(([k, v]) => !/easy/.test(k) && v.size < 9); ok('plenty of different questions of each kind', !few.length, few.map(([k, v]) => k + ' ' + v.size).join('; '));
+  ok('a riddle’s wrong answers really are wrong', X.RIDDLES.every(r => !r[2].includes(r[1]) && !(r[1] === 'cube' && r[2].includes('cuboid')) && !(r[1] === 'square' && r[2].includes('rectangle'))));
+} catch (e) { out.push('FAIL  ' + (e.stack || e)); }
+document.getElementById('out').textContent = `${out.filter(x => x.startsWith('PASS')).length} of ${out.length} passed\n` + out.join('\n');
+</script></body></html>

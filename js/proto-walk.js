@@ -27,6 +27,7 @@
   const START = [52, 160], STOPS = [[100, 206], [180, 142], [262, 208], [348, 144], [432, 208]], HOME = [506, 152];
   const SKIES = {
     day: ['#BFE6F5', '#E9F6EF', '#B9D9B0', C.gold], sunset: ['#F7B6A0', '#FFE3C2', '#C9C79A', '#F59A5B'], sea: ['#9FDCEB', '#D4F3F1', '#A9D6B8', C.gold],
+    autumn: ['#F3D3A2', '#FCEBCB', '#D9B777', '#F08A3C'], rainbow: ['#A9DDF6', '#E6F6FD', '#B9D9B0', C.gold], candy: ['#F9C3DA', '#FFEAF3', '#CFE3C4', '#FFF0A8'],
     snow: ['#D6E6F3', '#F4F8FB', '#E4EEF2', '#FFF3C8'], night: ['#1C2140', '#3B4377', '#5A7A72', '#F3EEDF', 1], space: ['#0F1430', '#2B2F5E', '#5A6A7A', '#F6B66A', 1],
     christmas: ['#173B2C', '#2F5E48', '#6E9C86', '#FFF4E0', 1], pixel: ['#8ED3FF', '#CBEFFF', '#B9D9B0', C.gold], volcano: ['#2A1A17', '#7A3A26', '#7A6A52', '#FF8A3D', 1],
   };

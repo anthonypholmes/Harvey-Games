@@ -25,6 +25,7 @@
   const save = () => M.save.get() || M.save.load();
   const TABS = [
     { id: 'gear', eng: 'hats', name: 'Gear' },
+    { id: 'toys', eng: 'hats', name: 'Toys' }, // 1.3
     { id: 'coats', eng: 'hats', name: 'Coats' },
     { id: 'themes', eng: 'themes', name: 'Themes' },
     { id: 'prizes', eng: 'prizes', name: 'Prizes' },
@@ -41,7 +42,7 @@
   /* ---------- what's in the shop, and what the engine lets you do with each thing ---------- */
   function groups(t) {
     const S = save();
-    if (t === 'gear') return M.SLOTS.map(sl => ({ head: sl.name, list: M.HATS.filter(h => h.slot === sl.id).map(h => ({ kind: 'gear', id: h.id, name: h.name, cost: h.cost, slot: sl, own: S.owned.hats.includes(h.id), on: S[sl.key] === h.id })) }));
+    if (t === 'gear' || t === 'toys') return M.SLOTS.filter(sl => (sl.id === 'toy') === (t === 'toys')).map(sl => ({ head: sl.name, list: M.HATS.filter(h => h.slot === sl.id).map(h => ({ kind: 'gear', id: h.id, name: h.name, cost: h.cost, slot: sl, own: S.owned.hats.includes(h.id), on: S[sl.key] === h.id })) }));
     if (t === 'coats') return [{ head: 'Coats', list: M.COATS.map(c => ({ kind: 'coat', id: c.id, name: c.name, cost: c.cost, coat: c, own: S.owned.coats.includes(c.id), on: (S.coat || 'chocolate') === c.id })) }];
     if (t === 'themes') return [{ head: 'Themes', list: M.THEMES.map(x => ({ kind: 'theme', id: x.id, name: x.name, cost: x.cost, sw: x.sw, own: S.owned.themes.includes(x.id), on: S.theme === x.id })) }];
     const out = [];
@@ -64,7 +65,8 @@
   //   active (green tick: Wearing / Using now), owned (purple star: Yours), buy (gold: its price), short (grey: its price
   //   and how close), prize (a real prize: its price, quieter)
   const kindOf = st => st === 'off' || st === 'using' ? 'active' : st === 'wear' ? 'owned' : st === 'swap' ? 'prize' : st;
-  const activeWord = it => it.kind === 'theme' ? 'Using now' : 'Wearing';
+  const isToy = it => it.kind === 'gear' && it.slot.id === 'toy';
+  const activeWord = it => isToy(it) ? 'Out to play' : it.kind === 'theme' ? 'Using now' : 'Wearing';
   const esc = s => CSS.escape(String(s));
   const ENG = {
     buy: it => `[data-buy="${it.kind === 'gear' ? 'hats' : it.kind === 'coat' ? 'coats' : 'themes'}:${esc(it.id)}"]`,
@@ -83,6 +85,7 @@
   const svg = (inner, vb = '-20 -20 40 40') => `<svg viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
   const TAB_ICONS = {
     gear: svg(`<path d="M-11 9 L0 -14 L11 9 Z" fill="${C.berry}" stroke="#A93E4F" stroke-width="1.6" stroke-linejoin="round"/><circle cx="0" cy="-14" r="3.6" fill="${C.gold}"/><path d="M-6 -1 h12 M-8.5 4.5 h17" stroke="${C.gold}" stroke-width="2.4"/><rect x="-13" y="8" width="26" height="5" rx="2.5" fill="${C.gold}"/>`),
+    toys: svg(`<circle r="13" fill="#C9E24A" stroke="#7E9424" stroke-width="2"/><path d="M-11 -7 q11 7 0 14 M11 -7 q-11 7 0 14" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>`),
     coats: svg(A.paw(0, 2, 1.25, '#9a6440', 1)),
     themes: svg(`<rect x="-13" y="-14" width="26" height="28" rx="4" fill="#2F3A6B" stroke="${C.woodDk}" stroke-width="3"/><circle cx="4" cy="-5" r="5" fill="#FFF3C4"/><circle cx="6.5" cy="-7" r="4.5" fill="#2F3A6B"/><circle cx="-6" cy="5" r="1.4" fill="#fff"/><circle cx="-3" cy="-6" r="1" fill="#fff"/>`),
     prizes: svg(`<rect x="-13" y="-5" width="26" height="18" rx="2" fill="${C.berry}"/><rect x="-15" y="-10" width="30" height="7" rx="2" fill="#E9707F"/><path d="M-2 -10 v23 h4 v-23 z" fill="${C.gold}"/><path d="M0 -10 c-4 -8 -12 -6 -9 -1 c2 2 6 1 9 1 c3 0 7 1 9 -1 c3 -5 -5 -7 -9 1" fill="none" stroke="${C.gold}" stroke-width="2.6"/>`),
@@ -112,7 +115,7 @@
 
   // Bonnie in her outfit, with something tried on (the save's outfit is put back straight away; nothing is saved)
   function lookSVG(over) {
-    const S = save(), keep = { hat: S.hat, face: S.face, neck: S.neck };
+    const S = save(), keep = { hat: S.hat, face: S.face, neck: S.neck, toy: S.toy };
     try { Object.assign(S, over || {}); return ui.bonnieSVG(); } finally { Object.assign(S, keep); }
   }
   function thumb(it) {
@@ -133,6 +136,9 @@
       christmas: () => { let o = ''; for (let i = 0, k = Math.ceil(W / 30); i <= k; i++) { const x = i * 30 + 6, t = x / W, y = top + 10 + 4 * t * (1 - t) * 26 * f; o += `<circle class="ps-twinkle" style="animation-delay:${(i % 4) * .4}s" cx="${x}" cy="${y + 9}" r="${5 * f}" fill="${['#FF5A4E', '#FFD24A', '#6EDB7A', '#5AB4FF'][i % 4]}"/>`; } return o; },
       snow: () => pts(n + 6).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${(2 + r() * 3) * f}" fill="#fff" opacity=".95"/>`).join(''),
       sea: () => pts(Math.round(n * .7)).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${(3 + r() * 6) * f}" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/>`).join('') + `<path d="M${W * .14} ${top + 90 * f} q14 -12 30 0 q-16 12 -30 0 z m30 0 l10 -8 v16 z" fill="#FF9A5A" opacity=".9"/>`,
+      autumn: () => pts(n).map(([x, y]) => `<path class="ps-twinkle" style="animation-delay:${(r() * 3).toFixed(2)}s" d="M0 -8 Q8 -2 0 9 Q-8 -2 0 -8 Z" transform="translate(${x} ${y}) rotate(${Math.round(r() * 360)}) scale(${f})" fill="${['#C9532B', '#E08A3C', '#D9A92E', '#A8602A'][Math.floor(r() * 4)]}"/>`).join(''),
+      rainbow: () => ['#EE7A7A', '#F6A35C', '#FFE07A', '#8BCB76', '#6FB2E8', '#A98BD8'].map((c, i) => `<path d="M${W * .5 - (190 - i * 11) * f} ${fl - 74 * f} A${(190 - i * 11) * f} ${(190 - i * 11) * f} 0 0 1 ${W * .5 + (190 - i * 11) * f} ${fl - 74 * f}" fill="none" stroke="${c}" stroke-width="${11 * f}" opacity=".75"/>`).join(''),
+      candy: () => pts(Math.round(n * .7)).map(([x, y], i) => { const c = ['#F2708C', '#6CC0E0', '#B58BE0', '#F6A35C'][i % 4], q = 9 * f; return `<g transform="translate(${x} ${y})"><path d="M0 ${q} V${q * 2.6}" stroke="#fff" stroke-width="${3 * f}" stroke-linecap="round"/><circle r="${q}" fill="${c}"/><path d="M0 0 q${q * .5} ${-q * .6} 0 ${-q * .7} q${-q} 0 ${-q * .7} ${q * .7} q${q * .3} ${q} ${q} ${q * .7}" stroke="#fff" stroke-width="${2 * f}" fill="none" stroke-linecap="round"/></g>`; }).join(''),
       sunset: () => `<ellipse cx="${W / 2}" cy="${fl - 70 * f}" rx="${W * .6}" ry="${fl * .7}" fill="#FFB36B" opacity=".25"/>`,
       volcano: () => pts(n).map(([x, y]) => `<circle class="ps-twinkle" style="animation-delay:${(r() * 3).toFixed(2)}s" cx="${x}" cy="${y}" r="${(1.6 + r() * 2.4) * f}" fill="#FF8A3D"/>`).join(''),
       pixel: () => pts(Math.round(n * .6)).map(([x, y]) => { const q = 7 * f; return `<g fill="#fff" opacity=".9"><rect x="${x}" y="${y}" width="${q * 3}" height="${q}"/><rect x="${x + q}" y="${y - q}" width="${q}" height="${q}"/></g>`; }).join(''),
@@ -248,7 +254,9 @@
   .ps-tab svg{width:26px;height:26px;flex:none}
   .ps-tab.minor{flex:0 1 auto;max-width:130px;margin-left:6px;background:${C.paper};border-color:#C9B79A;box-shadow:0 3px 0 #C9B79A;color:#7A5A38;font-weight:600}
   .ps-tab.minor svg{opacity:.7}
-  @media (max-width:440px){.ps-tab{font-size:16px;gap:3px;padding:0 3px}.ps-tab svg{width:20px;height:20px}.ps-tabs{gap:4px;padding-left:6px;padding-right:6px}}
+  @media (max-width:440px){.ps-tab{font-size:16px;gap:3px;padding:0 3px}.ps-tab svg{width:20px;height:20px}.ps-tabs{gap:4px;padding-left:6px;padding-right:6px}
+    /* 1.3: five tabs, so each picture sits over its word */
+    .ps-tab,.ps-tab.minor{flex-direction:column;gap:1px;min-height:54px;margin-left:0}.ps-tab svg{width:22px;height:22px}}
   .ps-where{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:780px;margin:6px auto 0;padding:0 14px;font:600 16px/1.2 Fredoka,system-ui,sans-serif;color:#7A5A38;min-height:24px}
   .ps-where b{font-weight:700;color:${C.woodInk};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ps-coll{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 10px 3px;border-radius:999px;background:${OWN};color:#fff;font:700 16px/1.15 Fredoka,system-ui,sans-serif}
@@ -308,7 +316,7 @@
   }
   const label = it => {
     const st = state(it), k = kindOf(st), more = it.cost - save().bones;
-    const what = k === 'active' ? (it.kind === 'theme' ? 'Yours, and you are using it' : 'Yours, and Bonnie is wearing it') : k === 'owned' ? 'Yours'
+    const what = k === 'active' ? (it.kind === 'theme' ? 'Yours, and you are using it' : isToy(it) ? 'Yours, and out to play' : 'Yours, and Bonnie is wearing it') : k === 'owned' ? 'Yours'
       : k === 'short' ? `${it.cost} bones. You need ${more} more` : `${it.cost} bones`;
     return `${it.name}. ${what}.`;
   };
@@ -328,8 +336,8 @@
   function tryWords(it) {
     const k = kindOf(state(it)), look = it.kind === 'theme';
     if (k === 'active') return [k, tick, activeWord(it)];
-    if (k === 'owned') return [k, starIcon, look ? 'Yours: just looking' : 'Yours: trying on'];
-    return [k, '', look ? 'Just looking' : 'Trying on'];
+    if (k === 'owned') return [k, starIcon, look ? 'Yours: just looking' : isToy(it) ? 'Yours: having a go' : 'Yours: trying on'];
+    return [k, '', look ? 'Just looking' : isToy(it) ? 'Having a go' : 'Trying on'];
   }
   // how much of this section is the child's: "4 of 25 yours"
   function collHTML() {
@@ -341,21 +349,21 @@
   function actHTML() {
     const it = chosen();
     if (!it) {
-      const hint = tab === 'prizes' ? 'Real prizes are set by your grown-up. Tap one to see it.' : tab === 'themes' ? 'Tap a theme to see it in Bonnie\'s room.' : 'Tap something on the rail to try it on!';
+      const hint = tab === 'prizes' ? 'Real prizes are set by your grown-up. Tap one to see it.' : tab === 'themes' ? 'Tap a theme to see it in Bonnie\'s room.' : tab === 'toys' ? 'Tap a toy to see Bonnie with it!' : 'Tap something on the rail to try it on!';
       return `<div class="ps-what"><span class="ps-hint">${hint}</span></div>`;
     }
     const st = state(it), k = kindOf(st), more = it.cost - save().bones;
     // what it is to the child, in words and the state's colour
     const sub = fresh.has(it.id) ? ['fresh', starIcon, 'New in your collection!']
-      : k === 'active' ? ['active', tick, it.kind === 'theme' ? 'Yours, and on now' : 'Yours. Bonnie is wearing it']
+      : k === 'active' ? ['active', tick, it.kind === 'theme' ? 'Yours, and on now' : isToy(it) ? 'Yours, and out to play' : 'Yours. Bonnie is wearing it']
       : k === 'owned' ? ['owned', starIcon, 'Yours! In your collection']
       : k === 'buy' ? ['buy', '', 'Not yours yet. You have enough bones!']
       : k === 'prize' ? ['prize', '', it.desc || 'A real prize. A grown-up says yes.']
       : ['short', '', it.kind === 'prize' ? `A real prize. Save up ${more} more bones` : `Not yours yet. Save up ${more} more bones`];
     const btn = {
       buy: [`<span>Buy ${boneIcon}${it.cost}</span>`, `Buy the ${it.name} for ${it.cost} bones`],
-      wear: [`<span>${it.kind === 'theme' ? 'Use it' : 'Wear it'}</span>`, `${it.kind === 'theme' ? 'Use' : 'Wear'} the ${it.name}`],
-      off: [`<span>Take it off</span>`, `Take off the ${it.name}`],
+      wear: [`<span>${it.kind === 'theme' ? 'Use it' : isToy(it) ? 'Get it out' : 'Wear it'}</span>`, `${it.kind === 'theme' ? 'Use' : isToy(it) ? 'Get out' : 'Wear'} the ${it.name}`],
+      off: [`<span>${isToy(it) ? 'Put it away' : 'Take it off'}</span>`, `${isToy(it) ? 'Put away' : 'Take off'} the ${it.name}`],
       using: [`<span>${tick}${activeWord(it)}</span>`, it.kind === 'theme' ? `You are using the ${it.name}` : `Bonnie is wearing the ${it.name}`],
       swap: [`<span>Swap ${boneIcon}${it.cost}</span>`, `Swap ${it.cost} bones for: ${it.name}`],
       short: [`<span>${more} more ${boneIcon}</span>${meter(it)}`, `${it.cost} bones. You need ${more} more bones`],
@@ -497,7 +505,7 @@
     paint();
     if (ui.tone) ui.tone(700, .06, 'sine', .07);
     if (!reduce()) ui.animate(ui.$('#psBon'), 'hop', 560);
-    if ((it.kind === 'gear' || it.kind === 'coat') && !it.on) { const on = [].concat(M.LINES.hatOn), l = on[Math.floor(Math.random() * on.length)]; setSay(ui.fmt(l)); ui.say(l); }
+    if ((it.kind === 'gear' || it.kind === 'coat') && !it.on) { const on = [].concat(isToy(it) ? M.LINES.toyOut : M.LINES.hatOn), l = on[Math.floor(Math.random() * on.length)]; setSay(ui.fmt(l)); ui.say(l); }
   }
   function act() {
     const it = chosen(); if (!it) return;
@@ -589,8 +597,8 @@
     for (const T of TABS) {
       await tabTo(T.id);
       const eng = [...engShop().querySelectorAll('.shop-grid .card.item')];
-      const mine = T.id === 'gear' || T.id === 'coats' ? [...all('gear'), ...all('coats')] : all(T.id);
-      const want = T.id === 'gear' ? M.HATS.length : T.id === 'coats' ? M.COATS.length : T.id === 'themes' ? M.THEMES.length : save().rewards.length;
+      const mine = ['gear', 'toys', 'coats'].includes(T.id) ? [...all('gear'), ...all('toys'), ...all('coats')] : all(T.id);
+      const want = T.id === 'gear' ? M.HATS.filter(h => h.slot !== 'toy').length : T.id === 'toys' ? M.HATS.filter(h => h.slot === 'toy').length : T.id === 'coats' ? M.COATS.length : T.id === 'themes' ? M.THEMES.length : save().rewards.length;
       const shown = ui.$$('.ps-card[data-id]');
       if (shown.length !== want) note('count', `${T.id} ${shown.length}/${want}`);
       if (eng.length !== mine.length) note('count', `${T.id}: engine ${eng.length}, mine ${mine.length}`);
@@ -607,7 +615,7 @@
         if (eh.join('|') !== mh.join('|')) note('tiers', `${eh} ≠ ${mh}`);
       }
       shown.forEach(c => { cards++; const a = r(c); if (a.width < 100 || a.height < 120) small.push(`${c.dataset.id} ${a.width.toFixed(0)}×${a.height.toFixed(0)}`);
-        if (/\d/.test(c.getAttribute('aria-label') || '') || /Yours|wearing|using|have it/i.test(c.getAttribute('aria-label'))) labels++;
+        if (/\d/.test(c.getAttribute('aria-label') || '') || /Yours|wearing|using|out to play/i.test(c.getAttribute('aria-label'))) labels++;
         [c.querySelector('b'), c.querySelector('.ps-chip')].forEach(x => { if (x && parseFloat(getComputedStyle(x).fontSize) < 16) text.push(c.dataset.id); }); });
     }
     ok('every gear item, coat, theme and prize is on the rail', !bad.count, (bad.count || []).join(', '));
@@ -729,6 +737,12 @@
       ui.$('#psDo').click(); await wait(250);
       ok('Take it off takes it off', save()[wearIt.slot.key] !== wearIt.id);
       M.save.mutate(s => { const o = JSON.parse(before); s.hat = o.hat; s.face = o.face; s.neck = o.neck; }); M.shop({}); await wait(150);
+    }
+    // a toy sits beside Bonnie, with her outfit still on, and its words are about playing
+    {
+      await tabTo('toys'); const toy = all('toys').find(it => !it.own), had = !!ui.$('#psBon .toy');
+      ui.$(`.ps-card[data-id="${esc(toy.id)}"]`).click(); await wait(80);
+      ok('a toy sits beside Bonnie when tapped (and nothing is saved)', !had && !!ui.$('#psBon .toy') && /Having a go/.test(ui.$('#psTry').textContent) && snap() === before, toy.id);
     }
     // a theme shows in the window; a coat on Bonnie; neither is saved
     await tabTo('themes');

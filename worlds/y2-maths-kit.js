@@ -807,6 +807,7 @@ function gvisInner(q) {
         ${cap ? `<div class="gv-cap">${cap}</div>` : ''}
         ${v.tap ? '<div class="gv-tools"><button class="mbtn small plain" type="button" data-g="reset">Start again</button></div>' : ''}`;
     }
+    case 'pic': return `<div class="${v.row ? 'gv-pics' : 'gv-shape gv-pic'}">${v.svg}</div>`; // a drawing made by the world file (Shape Castle)
     case 'shape': return `<div class="gv-shape">${shapeSVG(v.shape, v.shade)}</div>`;
     case 'shapes': return `<div class="gv-row gv-shapes">${v.list.map(k => shapeSVG(k, 0)).join('')}</div>`;
     case 'coins': case 'purse': case 'stall': return moneyVis(v);
@@ -1721,6 +1722,17 @@ const CSS = String.raw`
 .mm .gv-cell.spot { position: relative; }
 .mm .gv-shapes .shape { width: 120px; height: 120px; }
 .mm .gv-shape .shape { width: 170px; height: 170px; display: block; }
+.mm .gv-pic .shape { width: 190px; height: 190px; }
+/* Shape Castle's picture answers: three across and as big as will fit */
+.mm .choices:has(.sc):has(> .choice:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mm .choices .choice:has(.sc) { padding: 8px 4px; }
+.mm .choices.wordy .choice .sc { width: min(100%, 108px); height: auto; aspect-ratio: 1; }
+.mm .chips:has(.sc) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mm .mchip:has(.sc) { padding: 6px 2px; }
+.mm .mchip .sc { width: min(100%, 84px); height: auto; aspect-ratio: 1; }
+.mm .gv-pics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mm .gv-pics .shape { width: clamp(34px, 9vw, 58px); height: clamp(34px, 9vw, 58px); }
+.mm .gv-pics .pic-q { font-size: 34px; width: 44px; height: 48px; display: grid; place-items: center; border: 3px dashed var(--ink-soft); border-radius: 12px; }
 .mm .choice .shape { width: 78px; height: 78px; display: block; margin: 0 auto; }
 .mm .mchip .shape { width: 58px; height: 58px; display: block; margin: 0 auto; }
 .mm .frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 700; vertical-align: middle; }

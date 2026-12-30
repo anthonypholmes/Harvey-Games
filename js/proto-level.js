@@ -37,6 +37,7 @@
     'y2-maths-number-lines': { head: s => { A.river(s, 'M-470 196 C-300 204 -130 170 -20 178 C140 150 260 196 380 170 S560 150 680 176 S900 196 1090 184', 34); P.riverStones(s, 320, 170); }, ground: 'river', trees: 'round', water: [[-1, 120, 230], [1, 120, 230]] },
     'y2-maths-arrays': { head: s => P.orchard(s, 320, 112), ground: 'path', trees: 'apple' },
     'y2-maths-sharing': { head: s => P.pond(s, 320, 132), ground: 'river', trees: 'round' },
+    'y2-maths-shapes': { head: s => P.castle(s, 320, 176), ground: 'path', trees: 'round' },
     'y2-maths-money': { head: s => P.market(s, 330, 166), ground: 'path', trees: 'round', water: [[-1, -100, 260]] },
     'y2-maths-time': { head: s => { const t = new A.Scene(W, HEAD_H); P.clockTower(t, 0, 0); s.add(140, `<g transform="translate(320 140) scale(.6)">${t.render()}</g>`); }, ground: 'path', trees: 'round' }, // the tower, smaller, so it fits above its sign
     'y2-maths-captains-cove': { head: s => P.cove(s, 320, 122), ground: 'sea', trees: null },
@@ -45,6 +46,7 @@
     'y2-english-sentences': { head: s => P.sentenceMeadow(s, 320, 160), ground: 'path', trees: 'round' },
     'y2-english-stories': { head: s => P.storyNook(s, 320, 228), ground: 'path', trees: 'blossom' },
     'y2-english-grammar': { head: s => P.grammarGarden(s, 320, 160), ground: 'path', trees: 'round' },
+    'y2-english-echo': { head: s => P.echoHill(s, 320, 206), ground: 'path', trees: 'pine' },
   };
   const look = id => LOOK[id] || { head: () => {}, ground: 'path', trees: 'round' };
   const stonePos = i => [i % 2 ? 410 : 230, TOP + i * ROW];
@@ -294,7 +296,7 @@
         <svg viewBox="${vb(HEAD_H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${scenes[sk].head}${A.tint(theme, W + 2 * BLEED, HEAD_H, -BLEED)}</svg>
         <div class="pl-name"><h2>${ui.esc(w.name)}</h2><span class="pl-chip">${icons.star(true)}${earned} / ${max}</span></div>
       </div>
-      ${intro}
+      ${intro}${M.race ? M.race.buttonHTML(w) : ''}
       <div class="pl-stage" style="height:${(H * view.k).toFixed(0)}px">
         <svg viewBox="${vb(H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g class="pl-art">${stageArt(H)}${view.x0 >= -1 ? edgeWash(w.id, H) : ''}${A.tint(theme, W + 2 * BLEED, H, -BLEED)}</g>${trodden(rows, look(w.id).ground)}${halos}${croak}${stones}
           ${cur >= 0 ? `<g id="plBonnie" style="transform:translate(${bonnieX(from)}px,${stonePos(from)[1] + 18}px)"><g>${A.bonnie(0, 0, .5)}</g></g>` : ''}</svg>
@@ -319,6 +321,7 @@
       b.onclick = () => choose(rows[i], b);
     });
     ui.$('#plBack').onclick = () => { const back = ui.$('#back'); leave(); if (back) back.click(); else M.home(); };
+    if (ui.$('#rcOpen')) { M.race.css(); ui.$('#rcOpen').onclick = () => { ui.sfx.pop(); leave(); M.race.open(w.id); }; } // Beat your time (1.3)
     ui.$('#plGrown').onclick = () => M.openGrownUps(); // the sum over the level map, then the grown-ups page
     ui.$('#plBones').onclick = () => { leave(); M.shop({ welcome: true }); };
     if (ui.$('#plRank')) ui.$('#plRank').onclick = () => M.ranks.card(); // Ranks (1.2): the rank, and how far to the next

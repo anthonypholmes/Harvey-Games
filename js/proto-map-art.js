@@ -93,10 +93,10 @@ function path(s, d, w = 30) {
     <path d="${d}" fill="none" stroke="${C.path}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${d}" fill="none" stroke="${C.pathLt}" stroke-width="${w * .35}" stroke-linecap="round" stroke-linejoin="round" opacity=".7" stroke-dasharray="30 26"/>`);
 }
-function river(s, d, w = 34) {
-  s.g(`<path d="${d}" fill="none" stroke="${C.meadowDk}" stroke-width="${w + 16}" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
-    <path d="${d}" fill="none" stroke="${C.waterDk}" stroke-width="${w + 6}" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${d}" fill="none" stroke="${C.water}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+function river(s, d, w = 34, cap = 'round') { // cap 'butt': an end that meets another stretch of river
+  s.g(`<path d="${d}" fill="none" stroke="${C.meadowDk}" stroke-width="${w + 16}" stroke-linecap="${cap}" stroke-linejoin="round" opacity=".5"/>
+    <path d="${d}" fill="none" stroke="${C.waterDk}" stroke-width="${w + 6}" stroke-linecap="${cap}" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="${C.water}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"/>
     <path d="${d}" fill="none" stroke="${C.waterLt}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 34" transform="translate(-6 -3)"/>
     <path d="${d}" fill="none" stroke="${C.waterLt}" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 50" transform="translate(7 4)" opacity=".8"/>`);
 }
@@ -325,6 +325,24 @@ function clockTower(s, x, y) { // x,y = middle of the tower's foot
   flowers(s, x - 40, y + 22, 5, 111, 18); flowers(s, x + 40, y + 20, 5, 112, 18);
 }
 
+/* Shape Castle (1.3): walls, towers and roofs made of the shapes in its levels. x,y = middle of its foot */
+function castle(s, x, y) {
+  const K = '#4A5560', W1 = '#EFE3CB', W2 = '#D8C6A4', st = `stroke="${K}" stroke-width="2" stroke-linejoin="round"`;
+  s.g(`<ellipse cx="${x}" cy="${y + 4}" rx="116" ry="34" fill="${C.meadowDk}" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="110" ry="30" fill="${C.meadowLt}"/>`);
+  const tower = (tx, roof) => `<path d="M${tx - 17} ${y - 84} V${y - 2} A17 5 0 0 0 ${tx + 17} ${y - 2} V${y - 84} Z" fill="${W1}" ${st}/><path d="M${tx + 6} ${y - 84} V${y + 2} A17 5 0 0 0 ${tx + 17} ${y - 2} V${y - 84} Z" fill="${K}" opacity=".14"/>
+    <path d="M${tx} ${y - 132} L${tx - 23} ${y - 84} A23 6 0 0 0 ${tx + 23} ${y - 84} Z" fill="${roof}" ${st}/><path d="M${tx} ${y - 132} L${tx + 8} ${y - 78.6} A23 6 0 0 0 ${tx + 23} ${y - 84} Z" fill="${K}" opacity=".16"/>`;
+  s.add(y, `${shadow(x + 6, y + 2, 78, 10, .18)}
+    <path d="M${x - 46} ${y} V${y - 62} h13 v8 h13 v-8 h13 v8 h14 v-8 h13 v8 h13 v-8 h13 V${y} Z" fill="${W2}" ${st}/>
+    <path d="M${x} ${y - 104} L${x + 25} ${y - 60} H${x - 25} Z" fill="#F2C14E" ${st}/><rect x="${x - 21}" y="${y - 60}" width="42" height="60" fill="${W1}" ${st}/><circle cx="${x}" cy="${y - 46}" r="7.5" fill="#8CC5EE" ${st}/>
+    <path d="M${x - 12} ${y} V${y - 18} a12 12 0 0 1 24 0 V${y} Z" fill="${C.woodDk}" ${st}/>
+    ${tower(x - 58, '#E2708A')}${tower(x + 58, '#3FA0A8')}
+    <rect x="${x - 64}" y="${y - 66}" width="12" height="12" fill="#F39AB5" ${st}/><path d="M${x + 58} ${y - 68} l7 12 h-14 Z" fill="#F7C04A" ${st}/>
+    <path d="M${x - 58} ${y - 40} l6 4.4 l-2.3 7.2 h-7.4 l-2.3 -7.2 Z" fill="#9AD08B" ${st}/><path d="M${x + 51} ${y - 34} l3.6 -6 h7 l3.6 6 l-3.6 6 h-7 Z" fill="#C3A3E6" ${st}/>
+    <path d="M${x} ${y - 104} v-16" stroke="${K}" stroke-width="2"/><path d="M${x} ${y - 120} h17 l-5 5 l5 5 h-17 Z" fill="${C.berry}" ${st}/>`);
+  s.add(y + 16, `${shadow(x - 82, y + 16, 14, 3)}<path d="M${x - 94} ${y - 2} h17 v17 h-17 Z" fill="#8CC5EE" ${st}/><path d="M${x - 94} ${y - 2} l6 -6 h17 l-6 6 Z" fill="#BFE0F7" ${st}/><path d="M${x - 77} ${y - 2} l6 -6 v17 l-6 6 Z" fill="#5E9CCB" ${st}/>${shadow(x + 86, y + 14, 11, 3)}<circle cx="${x + 86}" cy="${y + 4}" r="10" fill="#F4A56A" ${st}/><ellipse cx="${x + 83}" cy="${y}" rx="3" ry="2" fill="#fff" opacity=".7"/>`);
+  flowers(s, x - 40, y + 20, 5, 121, 16); flowers(s, x + 44, y + 20, 5, 122, 16);
+}
+
 /* ---------------- the Maths route ---------------- */
 /* 24 November 2026: the Maths world is wider and roomier, made for the pannable, zoomable map (js/map-camera.js).
    The eight places zig-zag down the middle of the drawing with more room between them, and the scenery carries on
@@ -335,7 +353,7 @@ function clockTower(s, x, y) { // x,y = middle of the tower's foot
 const MATHS_OFF = [60, 110]; // the drawing (1560 × 2410) sits this far in, in a picture of MATHS_W × ROUTE_H whose edges the grass, beach and sea run to
 const MATHS_W = 1680, ROUTE_H = 2560;
 const MATHS_FIT = [330 + 60, 270 + 110, 900, 1880]; // x, y, w, h (in the whole picture): every place, its sign and its tap area
-const MATHS_AT = { park: [540, 430], burrow: [1080, 600], stones: [790, 840], orchard: [1090, 1080], pond: [470, 1196], market: [560, 1600], clock: [1080, 1800], cove: [790, 2060] };
+const MATHS_AT = { park: [540, 430], burrow: [1080, 600], stones: [790, 840], orchard: [1090, 1080], pond: [470, 1196], castle: [966, 1430], market: [560, 1600], clock: [1080, 1800], cove: [790, 2060] };
 const Y_STOPS = [[-100, -95], [0, 0], [200, 190], [420, 390], [632, 575], [860, 770], [1040, 935], [1215, 1054], [1240, 1491], [1400, 1600], [1500, 1700], [1600, 1800]];
 function F(y) { // (the old, narrow trail's heights; kept for anything still written in them)
   for (let i = 1; i < Y_STOPS.length; i++) { const [a0, b0] = Y_STOPS[i - 1], [a1, b1] = Y_STOPS[i]; if (y <= a1 || i === Y_STOPS.length - 1) return b0 + (y - a0) * (b1 - b0) / (a1 - a0); }
@@ -363,6 +381,7 @@ function mathsRoute() {
   orchard(s, ...P.orchard);
   pond(s, ...P.pond);
   market(s, ...P.market, false);
+  castle(s, ...P.castle);
   clockTower(s, ...P.clock);
   // a little boat out in the harbour, and buoys
   s.add(1700, `<g transform="translate(184 1690)"><path d="M-26 0 H26 L18 12 H-18 Z" fill="#2F7FA8" stroke="#24617F" stroke-width="1.6" stroke-linejoin="round"/><rect x="-1.5" y="-38" width="3" height="38" fill="${C.woodDk}"/><path d="M2 -36 L22 -6 H2 Z" fill="${C.paper}" stroke="${C.stoneDk}" stroke-width="1.4"/></g>`);
@@ -378,15 +397,15 @@ function mathsRoute() {
     // the right side, down to the beach
     [1460, 300], [1330, 400], [1500, 520], [1280, 560], [1420, 640], [1500, 900], [1340, 980], [1460, 1110], [1280, 1230], [1500, 1300], [1360, 1420], [1480, 1560], [1300, 1640], [1440, 1760], [1340, 1880], [1500, 1960],
     // in among the places
-    [880, 330], [1230, 420], [700, 640], [930, 1000], [560, 1400], [700, 1700], [1230, 1640], [900, 1240]];
+    [880, 330], [1230, 420], [700, 640], [930, 1000], [560, 1400], [700, 1700], [1230, 1640], [1180, 1340]];
   trees.forEach(([tx, ty], i) => tree(s, tx, ty, .85 + r() * .4, kinds[i % kinds.length], 500 + i * 7));
-  [[420, 560], [860, 420], [1240, 760], [600, 1040], [1200, 1180], [880, 1380], [420, 1890], [1210, 1920], [990, 1960], [180, 840], [1380, 760], [1180, 300]].forEach(([bx, by], i) => bush(s, bx, by, .8 + r() * .3, undefined, i % 3 ? null : C.berry));
+  [[420, 560], [860, 420], [1240, 760], [600, 1040], [1200, 1180], [850, 1270], [420, 1890], [1210, 1920], [990, 1960], [180, 840], [1380, 760], [1180, 300]].forEach(([bx, by], i) => bush(s, bx, by, .8 + r() * .3, undefined, i % 3 ? null : C.berry));
   [[960, 520], [380, 960], [1230, 1520], [660, 1880], [1390, 1180], [140, 1200]].forEach(([x, y], i) => rock(s, x, y, .7 + (i % 3) * .15));
   // a vegetable patch and a scarecrow on the right, by the burrow's hill
   s.g(`<g>${[0, 1, 2, 3].map(i => `<rect x="1310" y="${1040 + i * 16}" width="130" height="9" rx="4.5" fill="${C.earth}" opacity=".8"/>`).join('')}</g>`);
   s.add(1098, `${shadow(1470, 1098, 16, 3)}<rect x="1468" y="1040" width="4" height="58" fill="${C.woodDk}"/><rect x="1448" y="1056" width="44" height="4" fill="${C.woodDk}"/><circle cx="1470" cy="1032" r="10" fill="${C.sand}"/><path d="M1456 1026 h28 l-4 -10 h-20 z" fill="${C.berry}"/><path d="M1456 1060 h28 l-4 24 h-20 z" fill="#2F7FA8"/>`);
   scatter(s, 5, 280, [-50, -100, 1610, 1990], [
-    [400, 290, 280, 220], [960, 520, 240, 160], [640, 780, 300, 120], [970, 980, 250, 220], [350, 1130, 240, 150], [270, 1220, 170, 200], [-10, 1350, 470, 700], [440, 1460, 320, 200], [970, 1540, 230, 300], [1300, 1030, 150, 80]]);
+    [400, 290, 280, 220], [960, 520, 240, 160], [640, 780, 300, 120], [970, 980, 250, 220], [350, 1130, 240, 150], [270, 1220, 170, 200], [840, 1290, 270, 240], [-10, 1350, 470, 700], [440, 1460, 320, 200], [970, 1540, 230, 300], [1300, 1030, 150, 80]]);
   butterfly(s, 640, 360, '#F7D24A'); butterfly(s, 960, 760, '#F07CA8'); butterfly(s, 380, 1060, '#B58BE0'); butterfly(s, 1250, 1500, '#F7D24A');
   return s;
 }
@@ -397,12 +416,12 @@ function mathsRoute() {
    sounds), Tricky Word Trail (signposts of tricky words, and a footbridge over the brook), Sentence Meadow (bunting
    that makes a sentence, from a capital to a full stop) and Bonnie's Story Nook (a hollow oak with a reading bench).
    The trail comes down from the Clubhouse's Words gate, so it starts in the forest the gate looks into. */
-/* The Words world, like the Maths one: its drawing (640 × 1340, the first four places just where they were; Grammar Garden was added below them for 1.3) sits WORDS_OFF in, in a
+/* The Words world, like the Maths one: its drawing (640 × 1520, the first four places just where they were; Grammar Garden and Echo Hill were added below them for 1.3) sits WORDS_OFF in, in a
    bigger picture whose grass, brook, trail and woods run to every edge, so "See whole map" shows meadow all the way
    round. WORDS_FIT is the part with the places, signs and tap areas in it. */
-const WORDS_OFF = [180, 240];
-const WORDS_W = 640 + 2 * 180, WORDS_H = 1340 + 2 * 240;
-const WORDS_FIT = [110 + 180, 20 + 240, 470, 1315];
+const WORDS_OFF = [195, 240];
+const WORDS_W = 640 + 2 * 195, WORDS_H = 1520 + 2 * 240;
+const WORDS_FIT = [110 + 195, 20 + 240, 470, 1465];
 const letterBadge = (x, y, t, ring = C.leafDk, ink = C.leafDeep, r = 11) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.paper}" stroke="${ring}" stroke-width="1.6"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Andika" font-size="${t.length > 2 ? 9.5 : 12}" fill="${ink}">${t}</text>`;
 function forest(s, x, y) { // x,y = middle of the glade
   s.g(`<path d="M${x - 118} ${y + 20} Q${x - 110} ${y - 72} ${x} ${y - 80} Q${x + 110} ${y - 74} ${x + 120} ${y + 18} Q${x + 104} ${y + 74} ${x} ${y + 76} Q${x - 106} ${y + 74} ${x - 118} ${y + 20}Z" fill="#7DB862" opacity=".45"/>`);
@@ -491,32 +510,48 @@ function grammarGarden(s, x, y) {
   s.add(y + 50, `<g transform="translate(${x + 84} ${y + 50})">${shadow(0, 0, 18, 4)}<path d="M-12 -20 H10 L12 0 H-14 Z" fill="${C.water}" stroke="${C.waterDk}" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 -6 L26 -22 M22 -25 l8 6" stroke="${C.waterDk}" stroke-width="4" stroke-linecap="round"/><path d="M-12 -17 q-13 2 -2 15" fill="none" stroke="${C.waterDk}" stroke-width="3"/></g>`);
   flowers(s, x - 92, y + 44, 6, 111, 20);
 }
+/* Echo Hill (1.3): a rocky hill with a flag on top, and a word bouncing back off it, smaller each time. x,y = the middle of its foot. */
+function echoHill(s, x, y) {
+  s.g(`<ellipse cx="${x}" cy="${y + 6}" rx="132" ry="46" fill="${C.meadowLt}" opacity=".7"/>`);
+  s.add(y, `${shadow(x, y + 2, 118, 13, .2)}
+    <path d="M${x - 112} ${y} Q${x - 84} ${y - 50} ${x - 52} ${y - 72} Q${x - 30} ${y - 118} ${x - 6} ${y - 124} Q${x + 22} ${y - 120} ${x + 38} ${y - 84} Q${x + 80} ${y - 62} ${x + 112} ${y} Z" fill="#8FA3AE" stroke="#6F838F" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M${x - 6} ${y - 124} Q${x + 22} ${y - 120} ${x + 38} ${y - 84} Q${x + 80} ${y - 62} ${x + 112} ${y} H${x + 34} Q${x + 28} ${y - 70} ${x - 6} ${y - 124} Z" fill="#7B909C"/>
+    <path d="M${x - 112} ${y} Q${x - 92} ${y - 38} ${x - 66} ${y - 34} Q${x - 40} ${y - 48} ${x - 12} ${y - 26} Q${x + 20} ${y - 44} ${x + 48} ${y - 24} Q${x + 84} ${y - 36} ${x + 112} ${y} Z" fill="${C.leaf}"/>
+    <path d="M${x - 30} ${y - 103} Q${x - 18} ${y - 122} ${x - 6} ${y - 124} Q${x + 12} ${y - 122} ${x + 25} ${y - 106} L${x + 14} ${y - 98} L${x + 4} ${y - 106} L${x - 8} ${y - 96} L${x - 18} ${y - 105} Z" fill="#F7FAFC"/>
+    <path d="M${x - 5} ${y - 122} V${y - 152}" stroke="${C.woodDk}" stroke-width="3" stroke-linecap="round"/><path d="M${x - 4} ${y - 152} l22 7 l-22 8 Z" fill="${C.berry}"/>
+    ${[[-44, -58, 34, 15], [16, -62, 28, 12], [59, -57, 22, 9]].map(([a, b, w, f]) => `<rect x="${x + a - w / 2}" y="${y + b - f * .85}" width="${w}" height="${f * 1.35}" rx="${f * .5}" fill="${C.paper}" stroke="${C.woodDk}" stroke-width="1.3"/><text x="${x + a}" y="${y + b + f * .16}" text-anchor="middle" font-family="Andika" font-weight="700" font-size="${f}" fill="${C.woodInk}">see</text>`).join('')}`);
+  rock(s, x - 96, y + 18, .8); rock(s, x + 104, y + 14, .9);
+  flowers(s, x + 30, y + 20, 5, 121, 22);
+}
 function wordsRoute() {
-  const s = new Scene(640, 1340);
+  const s = new Scene(640, 1520);
   s.bleed = 240; s.shift = WORDS_OFF;
   meadowFloor(s, 17);
   // the brook: comes in from the right, runs under the footbridge on the Tricky Word Trail and leaves to the left
-  river(s, 'M860 330 C760 350 700 370 600 400 C540 430 500 474 420 486 S300 500 230 510 S90 560 -20 600 S-150 650 -230 640', 26);
-  path(s, 'M300 -260 C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1060 S430 1130 408 1210 S310 1330 320 1400 S300 1500 320 1600', 30);
+  // (its ends run on past the picture's own grass, so they meet the brook in surround())
+  river(s, 'M920 318 L860 330 C760 350 700 370 600 400 C540 430 500 474 420 486 S300 500 230 510 S90 560 -20 600 S-150 650 -230 640 L-280 634', 26, 'butt');
+  path(s, 'M300 -260 C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1060 S430 1130 408 1210 S290 1300 290 1370 S330 1490 320 1580 S300 1680 320 1780', 30);
   forest(s, 262, 150);
   trickyTrail(s, 408, 432);
   sentenceMeadow(s, 252, 690);
   storyNook(s, 428, 900);
   grammarGarden(s, 252, 1180);
+  echoHill(s, 476, 1370);
   const r = rng(77);
-  [[40, 80, 'pine'], [600, 60, 'round'], [580, 170, 'pine'], [30, 300, 'round'], [610, 330, 'blossom'], [40, 470, 'pine'], [600, 600, 'round'], [30, 820, 'blossom'], [600, 790, 'pine'], [60, 1000, 'round'], [610, 1020, 'round'], [180, 940, 'pine'], [50, 1170, 'blossom'], [600, 1170, 'pine'], [560, 1330, 'round'], [70, 1380, 'round']].forEach(([tx, ty, kind], i) => tree(s, tx, ty, .9 + r() * .35, kind, 200 + i * 7));
+  [[40, 80, 'pine'], [600, 60, 'round'], [580, 170, 'pine'], [30, 300, 'round'], [610, 330, 'blossom'], [40, 470, 'pine'], [600, 600, 'round'], [30, 820, 'blossom'], [600, 790, 'pine'], [60, 1000, 'round'], [610, 1020, 'round'], [180, 940, 'pine'], [50, 1170, 'blossom'], [600, 1170, 'pine'], [618, 1330, 'round'], [70, 1370, 'round'], [180, 1470, 'pine'], [50, 1500, 'blossom'], [590, 1500, 'round']].forEach(([tx, ty, kind], i) => tree(s, tx, ty, .9 + r() * .35, kind, 200 + i * 7));
   // the woods round the outside, out to the picture's edges
   const kinds = ['pine', 'round', 'pine', 'blossom'];
   [[-150, -170], [-30, -120], [110, -190], [200, -90], [420, -170], [520, -100], [650, -180], [770, -120],
     [-140, 40], [-60, 160], [-150, 300], [-80, 430], [-150, 720], [-70, 860], [-150, 1000], [-60, 1120],
     [720, 30], [780, 170], [700, 280], [770, 520], [700, 660], [780, 800], [710, 940], [780, 1080],
     [-150, 1260], [-70, 1390], [710, 1220], [780, 1360],
-    [-140, 1540], [-10, 1510], [120, 1570], [210, 1460], [450, 1530], [560, 1460], [670, 1550], [790, 1510]]
+    [-150, 1510], [-60, 1600], [710, 1450], [780, 1570],
+    [-140, 1720], [-10, 1690], [120, 1750], [210, 1640], [450, 1710], [560, 1640], [670, 1730], [790, 1690]]
     .forEach(([tx, ty], i) => tree(s, tx, ty, .9 + r() * .4, kinds[i % 4], 400 + i * 5));
   [[-90, 560, .9], [730, 400, .9], [80, 1180, .8], [740, -40, .8]].forEach(([bx, by, k], i) => bush(s, bx, by, k, undefined, i % 2 ? C.berry : null));
   [[150, 330, 1], [520, 300, .9], [470, 590, .9], [120, 560, .8], [250, 1010, .9]].forEach(([bx, by, k], i) => bush(s, bx, by, k, undefined, i % 2 ? null : C.berry));
   rock(s, 560, 250, .8); rock(s, 110, 900, .7);
-  scatter(s, 9, 155, [-170, -230, 810, 1570], [[130, 60, 270, 200], [300, 340, 230, 200], [120, 600, 270, 160], [340, 700, 240, 260], [110, 1080, 280, 200]]);
+  scatter(s, 9, 155, [-170, -230, 810, 1750], [[350, 1210, 250, 240], [130, 60, 270, 200], [300, 340, 230, 200], [120, 600, 270, 160], [340, 700, 240, 260], [110, 1080, 280, 200]]);
   butterfly(s, 330, 200, '#F7D24A'); butterfly(s, 160, 620, '#F07CA8'); butterfly(s, 540, 760, '#B58BE0');
   return s;
 }
@@ -531,7 +566,7 @@ function wordsRoute() {
    stays small for the 2018 iPad. Everything is in the route's own drawing units (the picture is OFF in from its
    top left). */
 const WORDS_RIVER = 'M860 330 C760 350 700 370 600 400 C540 430 500 474 420 486 S300 500 230 510 S90 560 -20 600 S-150 650 -230 640';
-const WORDS_PATH = 'C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1060 S430 1130 408 1210 S310 1330 320 1400 S300 1500 320 1600';
+const WORDS_PATH = 'C310 -150 330 -80 320 -20 C320 50 300 90 320 140 S420 220 400 260 S320 330 310 400 S330 480 340 540 S420 640 400 700 S310 780 300 860 S340 980 330 1060 S430 1130 408 1210 S290 1300 290 1370 S330 1490 320 1580 S300 1680 320 1780';
 function surround(route, X, Y) {
   const words = route === 'words', [ox, oy] = words ? WORDS_OFF : MATHS_OFF, WW = words ? WORDS_W : MATHS_W, WH = words ? WORDS_H : ROUTE_H;
   const px0 = -ox, py0 = -oy, px1 = WW - ox, py1 = WH - oy; // the picture's edges
@@ -576,7 +611,7 @@ function surround(route, X, Y) {
 /* The Bone Shop themes, on the meadow: a wash of colour over the scenery (not over signs, Bonnie or the buttons).
    Night and space darken it, Christmas and snow frost it, sunset and volcano warm it, sea cools it. */
 const TINTS = { night: ['#141A3A', .42], space: ['#0B0F2A', .48], christmas: ['#E9F3FF', .22], snow: ['#FFFFFF', .3], sunset: ['#FF9A5A', .14],
-  volcano: ['#3A1408', .34], sea: ['#3FA7C9', .14] };
+  volcano: ['#3A1408', .34], autumn: ['#E0812A', .2], candy: ['#FF9CC6', .2], rainbow: ['#BFE6FF', .16], sea: ['#3FA7C9', .14] };
 const tint = (theme, w, h, x = 0, y = 0) => { const t = TINTS[theme]; return t ? `<rect class="tint" x="${x}" y="${y}" width="${w}" height="${h}" fill="${t[0]}" opacity="${t[1]}" pointer-events="none"/>` : ''; };
 
 /* The dig's finds, drawn (60×60): the 6 treasures, by their treasure ids (Bonnie's Treasure Chest), and the junk.
@@ -602,5 +637,5 @@ window.ProtoArt = { C, FINDS, gear, surround, mathsRoute, F, ROUTE_H, MATHS_W, M
   // the drawing kit, shared with the Clubhouse meadow (js/proto-hub-art.js)
   Scene, rng, tree, bush, tuft, flowers, rock, fence, path, cloud, butterfly, meadowFloor, scatter, river, signpost, letterBadge,
   // each place on its own, for the top of its level map (js/proto-level.js)
-  places: { park, burrow, riverStones, orchard, pond, market, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook, grammarGarden } };
+  places: { park, burrow, riverStones, orchard, pond, market, castle, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook, grammarGarden, echoHill } };
 })();

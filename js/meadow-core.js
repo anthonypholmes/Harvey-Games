@@ -78,11 +78,12 @@ const STARTER_PRIZES = [
 ].map(([cost, title, desc], i) => ({ id: 'u' + i, cost, title, desc }));
 /* Bonnie's gear (the Bone Shop's Gear tab). Each item goes in one slot, so she can wear a hat, something on her
    face and something round her neck all at once. The save keeps them in hat, face and neck
-   (owned ones are all listed in owned.hats, the name it had before there were slots). */
+   (1.3 added a toy beside her, kept in toy; owned ones are all listed in owned.hats, the name it had before there were slots). */
 const SLOTS = [
   { id: 'head', key: 'hat', name: 'Hats and helmets', off: 'Take it off' },
   { id: 'face', key: 'face', name: 'Glasses and eyepatches', off: 'Take them off' },
   { id: 'neck', key: 'neck', name: 'Collars, capes and jetpacks', off: 'Take it off' },
+  { id: 'toy', key: 'toy', name: 'Toys by her side', off: 'Put it away' }, // 1.3
 ];
 const HATS = [
   { id: 'collar-red', slot: 'neck', name: 'Red Collar', cost: 30 },
@@ -111,6 +112,23 @@ const HATS = [
   { id: 'medal', slot: 'neck', name: 'Gold Medal', cost: 250 },
   { id: 'jetpack', slot: 'neck', name: 'Jetpack', cost: 280 },
   { id: 'crown', slot: 'head', name: 'Crown', cost: 300 },
+  // 1.3: more to dress up in, and toys
+  { id: 'garland', slot: 'neck', name: 'Flower Garland', cost: 65 },
+  { id: 'hearts', slot: 'face', name: 'Heart Glasses', cost: 80 },
+  { id: 'propeller', slot: 'head', name: 'Propeller Cap', cost: 85 },
+  { id: 'starspecs', slot: 'face', name: 'Star Glasses', cost: 90 },
+  { id: 'frog', slot: 'head', name: 'Froggy Hat', cost: 95 },
+  { id: 'unicorn', slot: 'head', name: 'Unicorn Horn', cost: 160 },
+  { id: 'clever', slot: 'head', name: 'Clever Cap', cost: 170 },
+  { id: 'dino', slot: 'head', name: 'Dinosaur Hood', cost: 190 },
+  { id: 'wings', slot: 'neck', name: 'Butterfly Wings', cost: 210 },
+  { id: 'ball', slot: 'toy', name: 'Tennis Ball', cost: 40 },
+  { id: 'duck', slot: 'toy', name: 'Squeaky Duck', cost: 55 },
+  { id: 'football', slot: 'toy', name: 'Football', cost: 75 },
+  { id: 'teddy', slot: 'toy', name: 'Cuddly Teddy', cost: 100 },
+  { id: 'drum', slot: 'toy', name: 'Marching Drum', cost: 130 },
+  { id: 'rocket', slot: 'toy', name: 'Toy Rocket', cost: 180 },
+  { id: 'robot', slot: 'toy', name: 'Robot Friend', cost: 220 },
 ];
 const itemOf = id => HATS.find(h => h.id === id);
 const slotKey = id => { const it = itemOf(id); return it ? SLOTS.find(x => x.id === it.slot).key : null; };
@@ -122,6 +140,9 @@ const THEMES = [
   { id: 'christmas', name: 'Christmas Lights', cost: 350, sw: 'radial-gradient(circle at 22% 32%,#FF5A4E 0 8%,transparent 9%),radial-gradient(circle at 50% 24%,#FFD24A 0 8%,transparent 9%),radial-gradient(circle at 78% 32%,#6EDB7A 0 8%,transparent 9%),radial-gradient(circle at 30% 75%,#fff 0 3%,transparent 4%),radial-gradient(circle at 68% 68%,#fff 0 3%,transparent 4%),linear-gradient(#173B2C,#2E5E44)' },
   { id: 'snow', name: 'Winter Snow', cost: 400, sw: 'linear-gradient(#EEF5FB,#B4D4F0)' },
   { id: 'pixel', name: '8-Bit Meadow', cost: 150, sw: 'linear-gradient(90deg,transparent 0 20%,#fff 20% 45%,transparent 45%) 0 22%/100% 10% no-repeat,linear-gradient(#8ED3FF 0 62%,#63C74D 62% 80%,#4FA83D 80%)' },
+  { id: 'autumn', name: 'Autumn Woods', cost: 180, sw: 'radial-gradient(circle at 24% 34%,#C9532B 0 9%,transparent 10%),radial-gradient(circle at 70% 26%,#E08A3C 0 11%,transparent 12%),radial-gradient(circle at 52% 60%,#B5722C 0 8%,transparent 9%),linear-gradient(#FBE6C2,#E5B878)' },
+  { id: 'rainbow', name: 'Rainbow Sky', cost: 280, sw: 'radial-gradient(circle at 50% 100%,#CDEBFA 0 38%,#A98BD8 39% 45%,#6FB2E8 46% 52%,#8BCB76 53% 59%,#FFE07A 60% 66%,#F6A35C 67% 73%,#EE7A7A 74% 80%,transparent 81%),linear-gradient(#BFE6F8,#EAF7FD)' },
+  { id: 'candy', name: 'Candy Land', cost: 380, sw: 'repeating-linear-gradient(45deg,#FFD3E4 0 12px,#FFF3F8 12px 24px)' },
   { id: 'space', name: 'Outer Space', cost: 300, sw: 'radial-gradient(circle at 72% 32%,#F6B66A 0 14%,transparent 15%),radial-gradient(circle at 25% 70%,#fff 0 2%,transparent 3%),radial-gradient(circle at 45% 25%,#fff 0 2%,transparent 3%),linear-gradient(#0F1430,#2A2470)' },
   { id: 'volcano', name: 'Volcano Island', cost: 450, sw: "url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%2290%22><rect width=%22160%22 height=%2290%22 fill=%22%232A1A17%22/><circle cx=%2280%22 cy=%2290%22 r=%2270%22 fill=%22%23FF7A30%22 opacity=%22.35%22/><path d=%22M20 90 L66 30 H94 L140 90 Z%22 fill=%22%235A3A32%22/><path d=%22M66 30 H94 L88 38 Q84 34 80 44 Q76 34 72 38 Z%22 fill=%22%23FF8A3D%22/><path d=%22M80 44 Q78 60 72 70 Q82 62 84 48 Z%22 fill=%22%23FF8A3D%22/><circle cx=%2272%22 cy=%2218%22 r=%225%22 fill=%22%236B4A44%22/><circle cx=%2284%22 cy=%2210%22 r=%227%22 fill=%22%236B4A44%22/><circle cx=%2296%22 cy=%2216%22 r=%225%22 fill=%22%236B4A44%22/></svg>') center/cover" },
 ];
@@ -130,10 +151,14 @@ const THEMES = [
 const COATS = [
   { id: 'chocolate', name: 'Chocolate (the real Bonnie)', line: 'chocolate coat', cost: 0, fur: '#9a6440', dk: '#74472a', lt: '#c99568' },
   { id: 'golden', name: 'Golden', line: 'golden coat', cost: 60, fur: '#d6a24a', dk: '#a8772f', lt: '#f0cf8a' },
+  { id: 'apricot', name: 'Apricot', line: 'apricot coat', cost: 75, fur: '#e0975a', dk: '#b26c34', lt: '#f7c99a' },
   { id: 'red', name: 'Fox Red', line: 'fox red coat', cost: 90, fur: '#b5532e', dk: '#86391e', lt: '#dc9067' },
   { id: 'cream', name: 'Cream', line: 'cream coat', cost: 120, fur: '#e6cfa6', dk: '#c2a273', lt: '#f7ead2' },
   { id: 'black', name: 'Black', line: 'black coat', cost: 150, fur: '#4b403a', dk: '#2e2622', lt: '#8e7d70' },
   { id: 'silver', name: 'Silver Grey', line: 'silver grey coat', cost: 200, fur: '#9d9893', dk: '#706b66', lt: '#cdc9c4' },
+  // 1.3: two for fun
+  { id: 'blueberry', name: 'Blueberry', line: 'blueberry coat', cost: 180, fur: '#6f8fc9', dk: '#48659c', lt: '#b4c8ec' },
+  { id: 'candyfloss', name: 'Candyfloss Pink', line: 'candyfloss coat', cost: 220, fur: '#eb9dbd', dk: '#c26d92', lt: '#fbd3e2' },
 ];
 const coatOf = id => COATS.find(c => c.id === id) || COATS[0];
 const coatVars = c => `--fur:${c.fur};--fur-dk:${c.dk};--fur-lt:${c.lt}`;
@@ -178,6 +203,10 @@ const LINES = {
   // the shop's lines come in lists, so a child trying things on doesn't hear the same words every time
   hatOn: ['Do I look smart?', 'How do I look?', 'Ooh, I like this one!', 'Ta-da! What do you think?', 'Is this me, {N}?', 'Very fancy!'],
   hatOff: ['Ahh, that feels breezy!', 'Back to plain old me!', "Ahh, that's comfy too!"],
+  toyOut: ['Ooh, can we play?', 'My favourite!', 'Shall we play, {N}?'], // 1.3
+  toyOff: ['Tidy-up time!', 'All put away!'],
+  race: { hello: 'Can you beat your own best time?', go: 'Ready, steady, go!', first: 'Brilliant! Now you have a time to beat.', // Beat your time (1.3)
+    best: 'Wow, {N}! That is your fastest ever!', same: 'The same as your best! So close!', done: 'Great running! Your best time is still there to beat.' },
   theme: ["Ooh, it's beautiful! Thank you, {N}!", 'Wow, my room looks amazing!', 'I love it in here, {N}!'],
   grownUp: 'Go and get a grown-up! They hold the button to say yes.',
   prize: 'Hooray, {N}! Go and tell your grown-up what you unlocked!',
@@ -253,7 +282,7 @@ function weekStart(d = clock()) {
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /* A YYYY-MM-DD day moved by n days (local time). */
 function shiftDay(day, n) { const [y, m, d] = day.split('-').map(Number); return localDay(new Date(y, m - 1, d + n)); }
-const WALK_DAYS_KEPT = 90;
+const WALK_DAYS_KEPT = 90, BONE_DAYS_KEPT = 21;
 const STARTS_DAYS_KEPT = 90, STARTS_MAX = 2000; // level starts, for the grown-ups "this week" panel
 const START_VIAS = ['map', 'again', 'next'];     // how a level was started: its stone on the map, or Play again / Next level
 const STAR_LOG_MAX = 500; // plenty for a year of new stars; the oldest go first
@@ -273,7 +302,7 @@ const TREASURE_IDS = ['golden-bone', 'lost-ball', 'teddy-bear', 'shiny-jewel', '
 function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
 function blankSave() {
   return {
-    version: SAVE_VERSION, name: null, bones: 0, hat: null, face: null, neck: null, theme: 'day', coat: 'chocolate',
+    version: SAVE_VERSION, name: null, bones: 0, hat: null, face: null, neck: null, toy: null, theme: 'day', coat: 'chocolate',
     sound: true, voice: true, readAloud: false, voiceRate: 0.9, clubSound: true, music: true,
     owned: { hats: [], themes: ['day'], coats: ['chocolate'] },
     rewards: STARTER_PRIZES.map(r => ({ ...r })), redeemed: [],
@@ -283,6 +312,8 @@ function blankSave() {
     starLog: [], // each time a level's best stars went up: { key, from, to, day }
     walks: { days: {}, last: null, streak: 0, topic: null }, // Bonnie's Walk: finished walks per day, the streak, the last walk's first maths world
     earned: 0, rankBest: 0, rankSeen: 0, // Ranks (1.2): every bone ever earned, the highest rank reached, the highest already celebrated (see RANKS)
+    times: {}, // Beat your time (1.3): { runId: { best (seconds), day, runs, last } } (js/meadow-race.js)
+    boneDays: {}, // bones earned each day (1.3), for the family leaderboard; the last BONE_DAYS_KEPT days
     bosses: {}, // Boss levels (1.2): { worldId: { day, wins } } for each Captain Croak beaten (see BOSS)
   };
 }
@@ -295,7 +326,7 @@ function normalise(raw) {
   s.bones = int(s.bones, 0, 99999);
   // the eyepatch used to be worn as a hat: it moves to the face slot
   if (slotKey(s.hat) === 'face' && !s.face) s.face = s.hat;
-  ['hat', 'face', 'neck'].forEach(k => { s[k] = slotKey(s[k]) === k ? s[k] : null; });
+  ['hat', 'face', 'neck', 'toy'].forEach(k => { s[k] = slotKey(s[k]) === k ? s[k] : null; });
   s.theme = THEMES.some(t => t.id === s.theme) ? s.theme : 'day';
   ['sound', 'voice', 'clubSound', 'music'].forEach(k => { s[k] = s[k] !== false; });
   s.readAloud = !!s.readAloud;
@@ -332,10 +363,16 @@ function normalise(raw) {
   // Boss levels (1.2): each world's showdown won, with the day of the first win and how many wins
   s.bosses = Object.fromEntries(Object.entries(isObj(s.bosses) ? s.bosses : {}).filter(([k, v]) => typeof k === 'string' && isObj(v) && typeof v.day === 'string' && DAY_RE.test(v.day))
     .map(([k, v]) => [k, { day: v.day, wins: int(v.wins, 1, 99999) }]));
+  // 1.3: best times, and the bones earned each day
+  const dayOk = v => typeof v === 'string' && DAY_RE.test(v);
+  s.times = Object.fromEntries(Object.entries(isObj(s.times) ? s.times : {}).filter(([, v]) => isObj(v) && int(v.best) > 0)
+    .map(([k, v]) => [k, { best: int(v.best, 1, 99999), day: dayOk(v.day) ? v.day : null, runs: int(v.runs, 1, 99999), last: dayOk(v.last) ? v.last : null }]));
+  s.boneDays = Object.fromEntries(Object.entries(isObj(s.boneDays) ? s.boneDays : {}).map(([k, v]) => [k, int(v, 0, 99999)]).filter(([k, v]) => DAY_RE.test(k) && v)
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-BONE_DAYS_KEPT));
   const st = isObj(s.settings) ? s.settings : {};
   s.settings = { ...st, unlockAll: isObj(st.unlockAll) ? st.unlockAll : {},
     years: Array.isArray(st.years) && st.years.length ? [...new Set(st.years.map(Number).filter(Number.isFinite))] : null,
-    warmUps: st.warmUps !== false, teachBonnie: st.teachBonnie !== false, walkMix: WALK_MIXES[st.walkMix] ? st.walkMix : 'gentle',
+    warmUps: st.warmUps !== false, teachBonnie: st.teachBonnie !== false, race: st.race !== false, walkMix: WALK_MIXES[st.walkMix] ? st.walkMix : 'gentle',
     prizesEdited: st.prizesEdited === true }; // the grown-up has changed the prizes at least once (until then the editor stays open)
   return s;
 }
@@ -457,6 +494,16 @@ function writePlayers(p) { try { localStorage.setItem(PLAYERS_KEY, JSON.stringif
 function playerInfo(id) {
   const s = readJSON(playerKey(id));
   return { id, name: isObj(s) && typeof s.name === 'string' ? s.name : '', bones: isObj(s) ? int(s.bones) : 0 };
+}
+/* The family leaderboard (1.3): the named players on this device, most bones earned since Monday first. Players with the
+   same number share a place. Spending bones changes nothing. It never leaves the device. */
+function familyBoard() {
+  const from = weekStart(), to = localDay();
+  const rows = playerList().filter(p => p.name).map(p => {
+    const s = readJSON(playerKey(p.id)), days = isObj(s) && isObj(s.boneDays) ? s.boneDays : {};
+    return { ...p, week: Object.entries(days).filter(([d]) => d >= from && d <= to).reduce((n, [, v]) => n + int(v), 0) };
+  }).sort((a, b) => b.week - a.week);
+  return rows.map(r => ({ ...r, place: 1 + rows.filter(x => x.week > r.week).length }));
 }
 function playerList() { const p = playersRaw(); return p.list.map(id => ({ ...playerInfo(id), current: id === p.current })); }
 function usePlayer(id) {
@@ -1142,11 +1189,29 @@ function hatSVG(h) {
     case 'space': return '<g class="hat"><path d="M60 19 V6" stroke="#9AA5B1" stroke-width="2.5"/><circle cx="60" cy="5" r="4" fill="#E2574C" stroke="#8E2A22" stroke-width="1.5"/><circle cx="60" cy="54" r="36" fill="rgba(200,230,255,.22)" stroke="#E3ECF5" stroke-width="3.5"/><circle cx="60" cy="54" r="36" fill="none" stroke="#9AA5B1" stroke-width="1.2"/><path d="M36 36 Q42 26 54 23" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/><path d="M30 80 Q60 96 90 80 L92 88 Q60 104 28 88 Z" fill="#E3ECF5" stroke="#9AA5B1" stroke-width="1.8" stroke-linejoin="round"/><rect x="54" y="88" width="12" height="6" rx="2" fill="#3B7FC4"/></g>';
     case 'knight': return '<g class="hat"><path d="M60 9 Q70 -6 86 -2 Q76 2 72 10" fill="#D9443A" stroke="#8E2A22" stroke-width="1.6" stroke-linejoin="round"/><path d="M32 44 Q30 8 60 8 Q90 8 88 44 L80 44 Q79 26 60 26 Q41 26 40 44 Z" fill="#B8C0C8" stroke="#5E6670" stroke-width="2" stroke-linejoin="round"/><path d="M38 24 Q60 14 82 24" stroke="#5E6670" stroke-width="1.6" fill="none"/><circle cx="44" cy="20" r="1.6" fill="#5E6670"/><circle cx="76" cy="20" r="1.6" fill="#5E6670"/><path d="M57 26 H63 V47 Q60 50 57 47 Z" fill="#B8C0C8" stroke="#5E6670" stroke-width="1.8" stroke-linejoin="round"/></g>';
     case 'cowboy': return '<g class="hat"><path d="M44 29 Q41 6 52 7 Q60 12 68 7 Q79 6 76 29 Z" fill="#B5763A" stroke="#6E4520" stroke-width="2" stroke-linejoin="round"/><rect x="44" y="21" width="32" height="5" fill="#5A3A1A"/><path d="M22 27 Q60 40 98 27 Q100 33 92 34 Q60 42 28 34 Q20 33 22 27 Z" fill="#A0662E" stroke="#6E4520" stroke-width="2" stroke-linejoin="round"/></g>';
+    // 1.3
+    case 'propeller': return '<g class="hat"><path d="M37 30 Q37 6 60 6 Q83 6 83 30 Z" fill="#E2574C" stroke="#3E2F27" stroke-width="2" stroke-linejoin="round"/><path d="M50 7.5 Q44 16 45 30 H60 V6 Q54 6 50 7.5 Z" fill="#FFE07A"/><path d="M60 6 V30 H75 Q76 16 70 7.5 Q66 6 60 6 Z" fill="#6CB8E6"/><path d="M34 29 Q60 38 86 29 Q88 35 80 36 Q60 41 40 36 Q32 35 34 29 Z" fill="#3B7FC4" stroke="#3E2F27" stroke-width="1.8" stroke-linejoin="round"/><path d="M60 6 V-3" stroke="#3E2F27" stroke-width="2.4"/><ellipse cx="49" cy="-4" rx="11" ry="3.6" fill="#7DB862" stroke="#3E2F27" stroke-width="1.6"/><ellipse cx="71" cy="-4" rx="11" ry="3.6" fill="#7DB862" stroke="#3E2F27" stroke-width="1.6"/><circle cx="60" cy="-4" r="2.8" fill="#FFE07A" stroke="#3E2F27" stroke-width="1.4"/></g>';
+    case 'frog': return '<g class="hat"><g fill="#7DB862" stroke="#2F5530" stroke-width="2"><circle cx="46" cy="7" r="9"/><circle cx="74" cy="7" r="9"/><path d="M34 33 Q32 8 60 8 Q88 8 86 33 Q60 24 34 33 Z" stroke-linejoin="round"/></g><path d="M43 12 Q60 4 77 12" stroke="#7DB862" stroke-width="7" fill="none"/><circle cx="46" cy="6" r="5" fill="#fff"/><circle cx="74" cy="6" r="5" fill="#fff"/><circle cx="47" cy="6.6" r="2.6" fill="#24160e"/><circle cx="73" cy="6.6" r="2.6" fill="#24160e"/><path d="M48 19 Q60 26 72 19" stroke="#2F5530" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="43" cy="21" r="2.6" fill="#F4A7B9"/><circle cx="77" cy="21" r="2.6" fill="#F4A7B9"/></g>';
+    case 'unicorn': return '<g class="hat"><path d="M52 25 L60 -16 L68 25 Z" fill="#FFE9A8" stroke="#B98A12" stroke-width="2" stroke-linejoin="round"/><path d="M54.5 14 L66.5 9 M56.5 3 L64.5 -1 M53 23 L68 18" stroke="#E0A93A" stroke-width="2.4" stroke-linecap="round"/><path d="M36 33 Q60 19 84 33" stroke="#B58BE0" stroke-width="4" fill="none" stroke-linecap="round"/><g>' + [[42, 29, '#F07CA8'], [51, 26, '#B58BE0'], [69, 26, '#6CC0E0'], [78, 29, '#F07CA8']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.9" fill="#FFF3B0"/>`).join('') + '</g></g>';
+    case 'clever': return '<g class="hat"><path d="M40 20 V31 Q60 40 80 31 V20 Z" fill="#2F3A6B" stroke="#1A2145" stroke-width="2" stroke-linejoin="round"/><path d="M60 3 L98 16 L60 29 L22 16 Z" fill="#3E4C8A" stroke="#1A2145" stroke-width="2" stroke-linejoin="round"/><path d="M60 16 Q82 17 89 21 V33" stroke="#F4C25B" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M85.5 32 h7 l1.4 10 h-9.8 z" fill="#F4C25B" stroke="#8A5A14" stroke-width="1.3" stroke-linejoin="round"/><circle cx="60" cy="16" r="2.6" fill="#F4C25B"/></g>';
+    case 'dino': return '<g class="hat"><path d="M41 10 L45 -4 L53 5 L60 -10 L67 5 L75 -4 L79 10 Z" fill="#F6A35C" stroke="#A9551A" stroke-width="1.8" stroke-linejoin="round"/><path d="M29 56 Q25 6 60 5 Q95 6 91 56 L82 54 Q84 28 60 28 Q36 28 38 54 Z" fill="#5BAE8A" stroke="#2C6B50" stroke-width="2" stroke-linejoin="round"/><g fill="#8AD0B0"><circle cx="38" cy="26" r="3"/><circle cx="82" cy="26" r="3"/><circle cx="33" cy="41" r="2.2"/><circle cx="87" cy="41" r="2.2"/></g><circle cx="50" cy="16" r="3.4" fill="#fff"/><circle cx="70" cy="16" r="3.4" fill="#fff"/><circle cx="50.6" cy="16.6" r="1.7" fill="#24160e"/><circle cx="69.4" cy="16.6" r="1.7" fill="#24160e"/><path d="M42 28 l3 5 l3 -6 M72 27 l3 6 l3 -5" fill="#fff" stroke="#2C6B50" stroke-width="1" stroke-linejoin="round"/></g>';
   }
   return '';
 }
+/* A toy beside her, at her feet on the left (1.3). Each is drawn round 0,0, standing on y = 14. */
+const TOYS = {
+  ball: '<circle cy="2" r="12" fill="#C9E24A" stroke="#7E9424" stroke-width="2"/><path d="M-10.5 -4 q10 6 0 12 M10.5 -4 q-10 6 0 12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  duck: '<path d="M-14 3 Q-13 14 0 14 Q13 14 14 1 Q9 5 4 0 L-6 0 Q-12 0 -14 3 Z" fill="#FFD84A" stroke="#B98A12" stroke-width="1.8" stroke-linejoin="round"/><circle cx="-3" cy="-6" r="8.5" fill="#FFD84A" stroke="#B98A12" stroke-width="1.8"/><path d="M-10 -6 L-18 -4 L-10 -1 Z" fill="#F08A3C" stroke="#A9551A" stroke-width="1.4" stroke-linejoin="round"/><circle cx="-5" cy="-8" r="1.6" fill="#24160e"/><path d="M2 5 q5 4 8 -1" stroke="#B98A12" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  football: '<circle cy="1" r="13" fill="#fff" stroke="#3E2F27" stroke-width="2"/><path d="M0 -5 L5.7 -.9 L3.5 5.8 H-3.5 L-5.7 -.9 Z" fill="#3E2F27"/><path d="M0 -5 V-11 M5.7 -.9 L11.5 -3 M3.5 5.8 L7 11 M-3.5 5.8 L-7 11 M-5.7 -.9 L-11.5 -3" stroke="#3E2F27" stroke-width="1.8" stroke-linecap="round"/>',
+  teddy: '<g fill="#C68B52" stroke="#7E5128" stroke-width="1.6"><circle cx="-7" cy="-15" r="4"/><circle cx="7" cy="-15" r="4"/><ellipse cx="-9" cy="3" rx="4" ry="6"/><ellipse cx="9" cy="3" rx="4" ry="6"/><ellipse cy="5" rx="9" ry="9"/><ellipse cx="-6" cy="12" rx="5" ry="3.6"/><ellipse cx="6" cy="12" rx="5" ry="3.6"/><circle cy="-8" r="9.5"/></g><ellipse cy="-5" rx="4" ry="3" fill="#F0D2AA"/><circle cx="-3.6" cy="-10" r="1.4" fill="#24160e"/><circle cx="3.6" cy="-10" r="1.4" fill="#24160e"/><circle cy="-6" r="1.4" fill="#24160e"/><path d="M0 2 L-5 -.6 V4.6 Z M0 2 L5 -.6 V4.6 Z" fill="#D9443A"/>',
+  drum: '<path d="M-9 -17 L4 -5 M11 -17 L-1 -5" stroke="#B5763A" stroke-width="2.6" stroke-linecap="round"/><circle cx="-10" cy="-18" r="2.6" fill="#F4C25B"/><circle cx="12" cy="-18" r="2.6" fill="#F4C25B"/><path d="M-14 -3 V9 Q0 18 14 9 V-3 Z" fill="#D9443A" stroke="#7E1F16" stroke-width="1.8" stroke-linejoin="round"/><path d="M-13 0 L-7 11 L0 3 L7 11 L13 0" stroke="#FFE07A" stroke-width="2" fill="none" stroke-linejoin="round"/><ellipse cy="-3" rx="14" ry="5" fill="#FFF6E2" stroke="#7E1F16" stroke-width="1.8"/>',
+  rocket: '<path d="M-7 4 L-14 13 H-5 Z M7 4 L14 13 H5 Z" fill="#3B7FC4" stroke="#245A91" stroke-width="1.6" stroke-linejoin="round"/><path d="M0 -26 Q11 -12 7 11 H-7 Q-11 -12 0 -26 Z" fill="#F4F6F8" stroke="#5E6670" stroke-width="1.8" stroke-linejoin="round"/><path d="M0 -26 Q5 -20 7 -13 H-7 Q-5 -20 0 -26 Z" fill="#D9443A"/><circle cy="-5" r="4.2" fill="#9ED3F0" stroke="#5E6670" stroke-width="1.6"/><path d="M-5 11 h10 v3 h-10 z" fill="#5E6670"/>',
+  robot: '<path d="M0 -20 V-26" stroke="#5E6670" stroke-width="2"/><circle cy="-27" r="2.6" fill="#D9443A"/><rect x="-10" y="-20" width="20" height="14" rx="4" fill="#9ED3D8" stroke="#2F6F86" stroke-width="1.8"/><circle cx="-4" cy="-14" r="2.4" fill="#fff"/><circle cx="4" cy="-14" r="2.4" fill="#fff"/><circle cx="-4" cy="-14" r="1.1" fill="#24160e"/><circle cx="4" cy="-14" r="1.1" fill="#24160e"/><path d="M-3 -9.4 q3 2 6 0" stroke="#2F6F86" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M-9 -2 L-14 3 M9 -2 L14 3" stroke="#5E6670" stroke-width="2.6" stroke-linecap="round"/><rect x="-8.5" y="-5" width="17" height="14" rx="3" fill="#6FBCC4" stroke="#2F6F86" stroke-width="1.8"/><circle cx="-3" cy="1" r="1.7" fill="#FFE07A"/><circle cx="3" cy="1" r="1.7" fill="#F07CA8"/><rect x="-7" y="9.5" width="5" height="4.5" rx="1.4" fill="#5E6670"/><rect x="2" y="9.5" width="5" height="4.5" rx="1.4" fill="#5E6670"/>',
+};
+const toySVG = id => TOYS[id] ? `<g class="toy" transform="translate(14 107)"><ellipse cy="14" rx="15" ry="3" fill="#3E2F27" opacity=".14"/>${TOYS[id]}</g>` : '';
 /* Neck things sit under her chin; the cape hangs behind her. */
 function neckSVG(id, back) {
+  if (back && id === 'wings') return '<g stroke="#5B3F8C" stroke-width="2" stroke-linejoin="round"><path d="M46 92 Q22 48 4 60 Q-8 74 10 90 Q24 98 46 94 Z M74 92 Q98 48 116 60 Q128 74 110 90 Q96 98 74 94 Z" fill="#B58BE0"/><path d="M46 95 Q18 94 10 108 Q12 124 28 118 Q40 112 47 98 Z M74 95 Q102 94 110 108 Q108 124 92 118 Q80 112 73 98 Z" fill="#F07CA8"/></g><g fill="#FFE9A8"><circle cx="13" cy="73" r="5"/><circle cx="107" cy="73" r="5"/><circle cx="20" cy="109" r="3.4"/><circle cx="100" cy="109" r="3.4"/></g>';
   if (back) return id === 'cape' ? '<path d="M40 84 Q18 104 22 122 Q60 128 98 122 Q102 104 80 84 Z" fill="#D9443A" stroke="#8E2A22" stroke-width="2" stroke-linejoin="round"/>'
     : id === 'jetpack' ? '<g class="jet"><path d="M5 110 Q13 132 21 110 Z M99 110 Q107 132 115 110 Z" fill="#FF8A2A"/><path d="M9 110 Q13 124 17 110 Z M103 110 Q107 124 111 110 Z" fill="#FFE27A"/><rect x="4" y="76" width="18" height="36" rx="8" fill="#9AA5B1" stroke="#4B5563" stroke-width="2"/><rect x="98" y="76" width="18" height="36" rx="8" fill="#9AA5B1" stroke="#4B5563" stroke-width="2"/><rect x="4" y="76" width="18" height="10" rx="5" fill="#E2574C" stroke="#4B5563" stroke-width="2"/><rect x="98" y="76" width="18" height="10" rx="5" fill="#E2574C" stroke="#4B5563" stroke-width="2"/><rect x="7" y="104" width="12" height="6" rx="2" fill="#4B5563"/><rect x="101" y="104" width="12" height="6" rx="2" fill="#4B5563"/><path d="M22 96 H34 M86 96 H98" stroke="#4B5563" stroke-width="5"/></g>' : '';
   const collar = (c, d) => `<path d="M36 85 Q60 98 84 85" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M36 85 Q60 98 84 85" stroke="${d}" stroke-width="1.6" fill="none" stroke-dasharray="2 5" stroke-linecap="round"/>`;
@@ -1158,6 +1223,7 @@ function neckSVG(id, back) {
     case 'scarf': return '<path d="M34 83 Q60 97 86 83 L86 92 Q60 106 34 92 Z" fill="#C0392B" stroke="#7E1F16" stroke-width="1.5"/><path d="M45 89 v8 M58 92 v9 M71 89 v9" stroke="#fff" stroke-width="3"/><g transform="rotate(-12 72 96)"><rect x="66" y="94" width="11" height="22" rx="2" fill="#C0392B" stroke="#7E1F16" stroke-width="1.5"/><path d="M66 102 h11 M66 109 h11" stroke="#fff" stroke-width="3"/><path d="M67 116 v4 M71 116 v4 M75 116 v4" stroke="#C0392B" stroke-width="1.6"/></g>';
     case 'medal': return '<path d="M46 83 L58 101 M74 83 L62 101" stroke="#3B7FC4" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="105" r="8" fill="#F4C25B" stroke="#8A5A14" stroke-width="1.8"/><path d="M60 100.5l1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.6-2.9 1.6.6-3.2-2.3-2.2 3.2-.4z" fill="#FFF3B0"/>';
     case 'jetpack': return '<path d="M40 84 L45 112 M80 84 L75 112" stroke="#4B5563" stroke-width="4" stroke-linecap="round"/><rect x="52" y="94" width="16" height="10" rx="3" fill="#4B5563"/><circle cx="60" cy="99" r="2.6" fill="#3BD16F"/>';
+    case 'garland': return [[37, 85, '#F07CA8'], [44, 90, '#FFE07A'], [52, 93.5, '#fff'], [60, 95, '#F07CA8'], [68, 93.5, '#B58BE0'], [76, 90, '#FFE07A'], [83, 85, '#F07CA8']].map(([x, y, c]) => `<g fill="${c}" stroke="rgba(62,47,39,.35)" stroke-width=".8">${curls(x, y, 3.4, 5, 3)}</g><circle cx="${x}" cy="${y}" r="2.2" fill="#F4A13A"/>`).join('');
     case 'cape': return '<circle cx="45" cy="86" r="3.5" fill="#F4C25B" stroke="#8A5A14" stroke-width="1.3"/><circle cx="75" cy="86" r="3.5" fill="#F4C25B" stroke="#8A5A14" stroke-width="1.3"/>';
   }
   return '';
@@ -1170,6 +1236,9 @@ function faceSVG(id) {
     case 'pixelshades': return '<g class="hat" shape-rendering="crispEdges"><rect x="32" y="44" width="56" height="4" fill="#111"/><rect x="36" y="48" width="20" height="8" fill="#111"/><rect x="64" y="48" width="20" height="8" fill="#111"/><rect x="40" y="56" width="12" height="4" fill="#111"/><rect x="68" y="56" width="12" height="4" fill="#111"/><rect x="40" y="48" width="4" height="4" fill="#fff"/><rect x="44" y="52" width="4" height="4" fill="#fff"/><rect x="68" y="48" width="4" height="4" fill="#fff"/><rect x="72" y="52" width="4" height="4" fill="#fff"/></g>';
     // big perfectly round lenses in thin dark wire, a little arched bridge, and a twinkle of magic on one lens
     case 'wizardspecs': return '<g class="hat"><g fill="rgba(220,236,255,.22)" stroke="#2B2522" stroke-width="1.7"><circle cx="48" cy="52" r="10"/><circle cx="72" cy="52" r="10"/><path d="M58 51.5 Q60 47.5 62 51.5 M38.2 50 L32 46.5 M81.8 50 L88 46.5" fill="none" stroke-linecap="round"/></g><path d="M41.5 47.5 a8 8 0 0 1 5.5 -3.3 M65.5 47.5 a8 8 0 0 1 5.5 -3.3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/><path d="M78 43.2 l.9 2 2 .9 -2 .9 -.9 2 -.9 -2 -2 -.9 2 -.9 z" fill="#FFD95A"/></g>';
+    case 'hearts': return '<g class="hat"><path d="M38 47 L31 44 M82 47 L89 44 M57 50 h6" stroke="#A93E4F" stroke-width="2.4" stroke-linecap="round"/><g fill="#F2708C" fill-opacity=".88" stroke="#A93E4F" stroke-width="1.8" stroke-linejoin="round"><path d="M48 62 L38.5 52 a5.4 5.4 0 0 1 9.5 -5.6 a5.4 5.4 0 0 1 9.5 5.6 Z"/><path d="M72 62 L62.5 52 a5.4 5.4 0 0 1 9.5 -5.6 a5.4 5.4 0 0 1 9.5 5.6 Z"/></g><path d="M42 49 l3 -1.6 M66 49 l3 -1.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>';
+    case 'starspecs': { const st = x => `<path d="M${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 5.8 : 11.5; return (x + Math.cos(a) * q).toFixed(1) + ' ' + (52.5 + Math.sin(a) * q).toFixed(1); }).join(' L')} Z"/>`;
+      return `<g class="hat"><path d="M37 49 L31 45 M83 49 L89 45 M57 51 h6" stroke="#8A5A14" stroke-width="2.4" stroke-linecap="round"/><g fill="#FFD95A" fill-opacity=".9" stroke="#8A5A14" stroke-width="1.8" stroke-linejoin="round">${st(48)}${st(72)}</g><circle cx="48.5" cy="52" r="3.4" fill="#24160e"/><circle cx="71.5" cy="52" r="3.4" fill="#24160e"/><circle cx="49.6" cy="50.8" r="1.1" fill="#fff"/><circle cx="72.6" cy="50.8" r="1.1" fill="#fff"/></g>`; }
     case 'specs': return '<g class="hat" fill="rgba(255,255,255,.18)" stroke="#6B3E1F" stroke-width="2.2"><circle cx="48.5" cy="52" r="8.5"/><circle cx="71.5" cy="52" r="8.5"/><path d="M57 51 Q60 48.5 63 51 M40 50 L33 46 M80 50 L87 46" fill="none"/></g>';
   }
   return '';
@@ -1184,9 +1253,9 @@ function bonePath(fill = '#FFF6E2', stroke = '#C9A777') {
 }
 const boneSVG = () => `<svg class="bone-i" viewBox="-22 -14 44 28" aria-hidden="true">${bonePath()}</svg>`;
 function bonnieSVG(look) {
-  let hat, face, neck;
-  if (look === undefined) ({ hat, face, neck } = S || {});
-  else { const k = slotKey(look); hat = k === 'hat' ? look : null; face = k === 'face' ? look : null; neck = k === 'neck' ? look : null; }
+  let hat, face, neck, toy;
+  if (look === undefined) ({ hat, face, neck, toy } = S || {});
+  else { const k = slotKey(look); hat = k === 'hat' ? look : null; face = k === 'face' ? look : null; neck = k === 'neck' ? look : null; toy = k === 'toy' ? look : null; }
   return `<svg viewBox="0 0 120 124" aria-hidden="true">
     ${neckSVG(neck, true)}
     <g class="tail"><path d="M86 100 q20 -4 20 -24" fill="none" stroke="var(--fur-dk)" stroke-width="10" stroke-linecap="round"/><g fill="var(--fur-dk)">${curls(106, 74, 5, 5, 5)}</g></g>
@@ -1205,6 +1274,7 @@ function bonnieSVG(look) {
       ${faceSVG(face)}
       ${hatSVG(hat)}
     </g>
+    ${toySVG(toy)}
   </svg>`;
 }
 const bonnieHTML = (cls = '', id = '', hat) => `<div class="bonnie ${cls}" ${id ? `id="${id}"` : ''} role="button" tabindex="0" aria-label="Bonnie the dog">${bonnieSVG(hat)}</div>`;
@@ -1246,7 +1316,7 @@ function confetti(n = 40) {
    also(save) makes another change in the same save, so the two can never be split by a refresh. */
 function addBones(n, fromEl, label, also) {
   if (n <= 0) return;
-  mutate(s => { s.bones += n; s.earned = int(s.earned) + n; if (also) also(s); });
+  mutate(s => { s.bones += n; s.earned = int(s.earned) + n; const t = localDay(); s.boneDays[t] = int(s.boneDays[t]) + n; if (also) also(s); });
   const chip = $('#boneChip'); if (!chip) return;
   if (fromEl && !reduceMotion()) {
     const r = fromEl.getBoundingClientRect(), t = chip.getBoundingClientRect();
@@ -2142,8 +2212,8 @@ function shopScreen(opts = {}) {
   $$('[data-tab]').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; sfx.pop(); shopScreen(); });
   if ($('#editPrizes')) $('#editPrizes').onclick = () => openGrownUps('rewards', 'change the prizes', 'prizes');
   const dressed = line => setTimeout(() => { animate($('#shopBonnie'), 'happy', 550); shopSay(line); }, 50);
-  $$('[data-wear]').forEach(b => b.onclick = () => { const id = b.dataset.wear; mutate(s => { s[slotKey(id)] = id; }); sfx.pop(); shopScreen(); dressed(rand(LINES.hatOn)); });
-  $$('[data-off]').forEach(b => b.onclick = () => { mutate(s => { s[b.dataset.off] = null; }); sfx.pop(); shopScreen(); dressed(rand(LINES.hatOff)); });
+  $$('[data-wear]').forEach(b => b.onclick = () => { const id = b.dataset.wear; mutate(s => { s[slotKey(id)] = id; }); sfx.pop(); shopScreen(); dressed(rand(slotKey(id) === 'toy' ? LINES.toyOut : LINES.hatOn)); });
+  $$('[data-off]').forEach(b => b.onclick = () => { mutate(s => { s[b.dataset.off] = null; }); sfx.pop(); shopScreen(); dressed(rand(b.dataset.off === 'toy' ? LINES.toyOff : LINES.hatOff)); });
   $$('[data-coat]').forEach(b => b.onclick = () => { mutate(s => { s.coat = b.dataset.coat; }); applyTheme(); sfx.pop(); shopScreen(); dressed(rand(LINES.hatOn)); });
   $$('[data-usetheme]').forEach(b => b.onclick = () => { mutate(s => { s.theme = b.dataset.usetheme; }); applyTheme(); sfx.pop(); shopScreen(); });
   $$('[data-buy]').forEach(b => b.onclick = () => { sfx.tap(); confirmBuy(...b.dataset.buy.split(':')); });
@@ -2458,6 +2528,7 @@ function parentScreen() {
         ${Object.entries(WALK_MIX_NAMES).map(([k, v]) => `<label class="tick"><input type="radio" name="walkMix" value="${k}" ${S.settings.walkMix === k ? 'checked' : ''}><span>${esc(v)}</span></label>`).join('')}
         <p class="note">Walk streak: ${plural(walkInfo().streak, 'day')} in a row.</p>
         <label class="tick"><input type="checkbox" id="pTeach" ${S.settings.teachBonnie ? 'checked' : ''}><span>Teach Bonnie questions</span></label>
+        <label class="tick"><input type="checkbox" id="pRace" ${S.settings.race ? 'checked' : ''}><span>Beat your time: a button for quick times tables and number bonds, against their own best time</span></label>
         <p class="note">Now and then Bonnie has a go at a maths question and ${esc(fmt('{N}'))} checks her answer: once in a walk from the second walk on, and in about half of maths levels.</p></section>
       ${remindersHTML()}
       ${inApp() ? `<section><h3>Full game</h3>${hasFullGame()
@@ -2619,6 +2690,7 @@ function parentScreen() {
   });
   $$('[data-unlock]').forEach(b => b.onchange = () => mutate(s => { s.settings.unlockAll[b.dataset.unlock] = b.checked; }));
   if ($('#pWarm')) $('#pWarm').onchange = e => mutate(s => { s.settings.warmUps = e.target.checked; });
+  if ($('#pRace')) $('#pRace').onchange = e => mutate(s => { s.settings.race = e.target.checked; });
   if ($('#pTeach')) $('#pTeach').onchange = e => mutate(s => { s.settings.teachBonnie = e.target.checked; });
   $('#backupBtn').onclick = () => window.MeadowBackup && window.MeadowBackup.open();
   $$('[data-reset]').forEach(btn => btn.onclick = () => {
@@ -2643,7 +2715,7 @@ function spokenLines(game = GAME) {
   add(LINES.extraPractice, LINES.extraDone, LINES.warmUp, ...LINES.walkStart, ...LINES.walkOops, ...LINES.walkDone, LINES.walkStop, LINES.levelStop);
   if (!game || game.walk) add(...digLines());
   add(...LINES.praise, LINES.watched, ...LINES.oops, ...LINES.tickles, ...LINES.tickleEgg, ...Object.values(LINES.finish), LINES.already3, ...Object.values(LINES.stillBest),
-    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
+    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.toyOut, ...LINES.toyOff, ...(!game || game.subject === 'maths' ? Object.values(LINES.race) : []), ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
   [1, 2, 3].forEach(st => [1, 2].forEach(p => { if (st <= p) add(fmt(LINES.finish[st]) + ' ' + LINES.stillBest[p]); }));
   [1, 2, 3].forEach(st => add(fmt(LINES.finish[st]) + ' ' + LINES.already3));
   HATS.filter(h => h.cost > 0).forEach(h => add(`Thank you {N}! I love my ${h.name}!`));
@@ -2694,6 +2766,9 @@ const CSS = `
 }
 body[data-theme="sunset"]{--bg1:#FFE3D0;--bg2:#F7B9A0;background:radial-gradient(900px 600px at 85% 105%,rgba(255,190,110,.55),transparent 65%),radial-gradient(1000px 650px at 0% 0%,rgba(247,150,140,.35),transparent 60%),radial-gradient(800px 600px at 100% 0%,rgba(170,130,200,.28),transparent 60%),#FFF1E6;background-attachment:fixed}
 body[data-theme="night"]{--on-bg:#F3EEDF;--accent:#B58BE0;--accent-dark:#8A62B8;background:radial-gradient(700px 500px at 85% 0%,rgba(120,130,200,.35),transparent 60%),radial-gradient(900px 700px at 0% 100%,rgba(60,40,110,.45),transparent 60%),#1C2140;background-attachment:fixed}
+body[data-theme="autumn"]{--accent:#C9532B;--accent-dark:#963A1B;background:radial-gradient(900px 600px at 0% 0%,rgba(224,138,60,.38),transparent 60%),radial-gradient(900px 600px at 100% 100%,rgba(201,83,43,.26),transparent 60%),#FBEBD0!important;background-attachment:fixed}
+body[data-theme="rainbow"]{--accent:#7A5BC0;--accent-dark:#583F92;background:radial-gradient(1200px 700px at 50% 118%,transparent 58%,rgba(169,139,216,.4) 59% 62%,rgba(111,178,232,.4) 63% 66%,rgba(139,203,118,.4) 67% 70%,rgba(255,224,122,.5) 71% 74%,rgba(246,163,92,.4) 75% 78%,rgba(238,122,122,.4) 79% 82%,transparent 83%),linear-gradient(#CFEBFA,#F2FAFE)!important;background-attachment:fixed}
+body[data-theme="candy"]{--accent:#C94A7E;--accent-dark:#97305A;background:repeating-linear-gradient(45deg,#FFE3EE 0 26px,#FFF3F8 26px 52px)!important;background-attachment:fixed}
 body[data-theme="snow"]{--accent:#2F8FB0;--accent-dark:#1F6A85;background:radial-gradient(900px 600px at 10% 0%,rgba(180,212,240,.6),transparent 60%),radial-gradient(800px 600px at 100% 100%,rgba(255,255,255,.9),transparent 60%),#EEF5FB;background-attachment:fixed}
 body[data-theme="christmas"]{--on-bg:#FFF4E0;--accent:#D9443A;--accent-dark:#A82E27;background:radial-gradient(700px 500px at 15% 0%,rgba(242,193,78,.22),transparent 60%),radial-gradient(900px 650px at 100% 100%,rgba(217,68,58,.32),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(80,160,105,.35),transparent 60%),#173B2C!important;background-attachment:fixed}
 body[data-theme="christmas"]::before{content:'';position:fixed;left:0;right:0;pointer-events:none;z-index:1;top:0;height:48px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='48' ><path d='M0 5 Q40 29 80 5 Q120 29 160 5' fill='none' stroke='%23203026' stroke-width='2'/><circle cx='20' cy='26' r='11' fill='%23FF5A4E' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='1.6s' begin='0s' repeatCount='indefinite'/></circle><rect x='17' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='20' cy='25' rx='5' ry='7' fill='%23FF5A4E'/><ellipse cx='18.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='60' cy='26' r='11' fill='%23FFD24A' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='1.9500000000000002s' begin='0.4s' repeatCount='indefinite'/></circle><rect x='57' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='60' cy='25' rx='5' ry='7' fill='%23FFD24A'/><ellipse cx='58.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='100' cy='26' r='11' fill='%236EDB7A' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='2.3s' begin='0.8s' repeatCount='indefinite'/></circle><rect x='97' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='100' cy='25' rx='5' ry='7' fill='%236EDB7A'/><ellipse cx='98.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/><circle cx='140' cy='26' r='11' fill='%236AB8FF' opacity='.28'><animate attributeName='opacity' values='.1;.45;.1' dur='2.65s' begin='1.2000000000000002s' repeatCount='indefinite'/></circle><rect x='137' y='13' width='6' height='5' rx='1' fill='%233B4A40'/><ellipse cx='140' cy='25' rx='5' ry='7' fill='%236AB8FF'/><ellipse cx='138.4' cy='22' rx='1.4' ry='2.4' fill='%23fff' opacity='.7'/></svg>") repeat-x 0 0/160px 48px}
@@ -3223,7 +3298,7 @@ window.Meadow = {
   version: SAVE_VERSION,
   RULES, HATS, SLOTS, THEMES, COATS, STARTER_PRIZES, OLD_IDS, OLD_KEYS, LINES,
   // content
-  registerWorld, addLevels, worlds: subjectWorlds, world: worldById, visibleWorlds, shownYears, levelUnlocked, starSummary, starsThisWeek, weekStart,
+  registerWorld, addLevels, worlds: subjectWorlds, world: worldById, visibleWorlds, shownYears, levelUnlocked, starSummary, starsThisWeek, weekStart, today: () => localDay(),
   // play
   startGame, startLevel, correct, wrong, helped, askedBonnie, next, finishLevel, bubble, later, learner, isBusy, round,
   streak: { get: () => streak, set: n => { streak = n; renderHud(); }, heat: heatOf, opts: STREAK }, // Bigger streaks (1.2), for the tests
@@ -3240,8 +3315,8 @@ window.Meadow = {
   home: () => homeScreen(), worldMap: id => worldScreen(id), shop: opts => shopScreen(opts || {}), grownUps: () => parentGate(),
   openGrownUps, // the game's Grown-ups buttons: the sum, then grown-ups.html (tab: 'general', 'players', 'maths', 'words' or 'rewards')
   // the App Store app's free taster and unlock
-  players: { MAX: MAX_PLAYERS, KEY: PLAYERS_KEY, on: () => inApp(), list: playerList, add: addPlayer, switchTo: switchPlayer, remove: removePlayer },
-  fullGame: { FREE_LEVELS, KEY: FULL_KEY, has: hasFullGame, paid: paidLevel, unlock: unlockScreen, check: checkFullGame },
+  players: { MAX: MAX_PLAYERS, KEY: PLAYERS_KEY, on: () => inApp(), list: playerList, board: familyBoard, add: addPlayer, switchTo: switchPlayer, remove: removePlayer },
+  fullGame: { FREE_LEVELS, KEY: FULL_KEY, has: hasFullGame, paid: paidLevel, box: paidModal, unlock: unlockScreen, check: checkFullGame },
   // Ranks (1.2): the steps, the player's rank, the badge and the card (see RANKS)
   ranks: { LIST: RANKS, TIERS: RANK_TIERS, AT: RANK_AT, of: rankOf, label: rankLabel, forEarned: rankFor, spent: spentOf, badge: rankBadgeSVG,
     card: showRankCard, due: rankUpDue, check: rankCheck, nowLine: rankNowLine, upLine: rankUpLine },

@@ -12,7 +12,7 @@
 | **1.0 iPad** | Done | The first release (tag `v1.0-build4`) |
 | **1.1 iPhone and the meadow** | **Done: live on the App Store, 4 December 2026** (tag `v1.1-build8`) | iPhone, the meadow redesign, Harbour Market (money) and the Clock Tower (time), the Meadow Words expansion, weekly reminders, Bonnie's first-time help and more (see below) |
 | **1.2 Game time** | Submit in the week of 14 December 2026 if it's ready; otherwise early January 2027 | Ranks (Pup to Legend), boss levels, bigger streaks, and background music on the Clubhouse and the maps |
-| **1.3 Spelling and Grammar** | February 2027 | Two new Year 2 English worlds, Grammar Garden and Echo Hill (Shapes if there's time) |
+| **1.3 Spelling and Grammar** | February 2027 | Three new Year 2 worlds (Grammar Garden, Echo Hill and Shape Castle), Beat your time, the family leaderboard and a bigger Bone Shop. **Built 30 December 2026; the voice is still to record** |
 | **2.0 Year 3** | Spring 2027 (about April) | The first Year 3 maths and English worlds |
 
 **Re-planned 4 December 2026.** Money and Time were planned for 1.2 but shipped in 1.1, so 1.2 is now the "more game-like" ideas from 18 November, with ranks first, plus music. Apple's review is slow over Christmas, so if 1.2 isn't ready to submit by about 18 December, aim for the first week of January rather than rushing it. 1.3 moves from late January to February to make room.
@@ -102,8 +102,15 @@ Out well before SATs season in May, which the listing's keywords already aim at.
 **Re-planned 30 December 2026 (Anthony's choice).** Suffixes, contractions, joining words and sentence types already shipped in 1.1, inside Phonics Forest and Sentence Meadow, so the two new worlds fill the gaps and repeat nothing. Six levels each, on the Words map:
 
 - **Grammar Garden (built 30 December 2026, voice still to record):** nouns, verbs, adjectives and noun phrases, adverbs, past and present tense, *is/are/was/were* with *-ing*.
-- **Echo Hill (next):** homophones (two levels), plurals with -s, -es and -ies, compound words and *un-*, and the *treasure* sound with the exception words not taught yet.
-- **Shapes (small maths world)** only if both of those finish early. The same goes for Beat your time and the family leaderboard.
+- **Echo Hill (built 30 December 2026, voice still to record):** homophones (two levels), plurals with -s, -es and -ies, compound words and *un-*, and the *treasure* sound with the exception words not taught yet.
+
+**Everything goes in 1.3 (Anthony, 30 December 2026).** So these are in too, all built that day:
+
+- **Shape Castle** (`worlds/y2-maths-shapes.js`), on the Maths map between the orchard and the market: flat shapes, sides and corners, mirror lines, solid shapes, faces and edges, and castle riddles. `tests/shapes-test.html` works every answer out again from the drawings. A square is never a wrong answer for "rectangle", nor a cube for "cuboid".
+- **Beat your time** (`js/meadow-race.js`): 10 quick facts from a button on the Array Orchard and Number Bonds Burrow maps. The clock counts up, nothing can be lost, and the only thing to beat is their own best. 3 bones for the first finish of each run each day, 2 more for a new best. A grown-up can hide it for a player. With the free game, the first run of each is open. `tests/race-test.html`.
+- **Family leaderboard**: in the Clubhouse menu under the player's name, once two players have names. Bones earned since Monday (`s.boneDays`), on this device only. It counts from the first day of 1.3, so the first week can start low.
+- **Bone Shop**: a Toys tab (7 toys that sit beside Bonnie), 9 new things to wear, 3 coats and 3 themes.
+- **Voice:** 892 new clips, about 28,800 characters, for everything in 1.3 (`npm run voice:check`). That fits one month's 40,000 credits. Until then the new lines use the device's voice.
 - Use the story characters (`CHARACTERS`) in every sentence, never the player's name.
 - Change the promotional text for SATs season (no review needed).
 

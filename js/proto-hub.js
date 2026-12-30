@@ -79,6 +79,7 @@
     soundOff: `<svg viewBox="-14 -12 28 24" aria-hidden="true"><path d="M-11 -4 h5 l7 -6 v20 l-7 -6 h-5 z" fill="${C.woodInk}"/><path d="M5 -5 l8 10 M13 -5 l-8 10" stroke="${C.berry}" stroke-width="2.6" stroke-linecap="round"/></svg>`,
     pencil: `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 8 l2 -7 l11 -11 l5 5 l-11 11 z" fill="${C.gold}" stroke="${C.woodInk}" stroke-width="2" stroke-linejoin="round"/><path d="M-8 8 l2 -7 l5 5 z" fill="${C.woodInk}"/></svg>`,
     person: `<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle cx="0" cy="-4" r="5.5" fill="${C.woodInk}"/><path d="M-10 11 a10 10 0 0 1 20 0 z" fill="${C.woodInk}"/></svg>`,
+    cup: `<svg viewBox="-14 -12 28 24" aria-hidden="true"><path d="M-7 -10 H7 V-3 Q7 4 0 4 Q-7 4 -7 -3 Z" fill="${C.gold}" stroke="${C.woodInk}" stroke-width="2"/><path d="M-7 -7 H-11 Q-11 0 -6 0 M7 -7 H11 Q11 0 6 0 M0 4 V8 M-5 10 H5" stroke="${C.woodInk}" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`,
     players: `<svg viewBox="-14 -12 28 24" aria-hidden="true"><circle cx="-5" cy="-4" r="4.5" fill="${C.woodInk}"/><path d="M-13 10 a8 8 0 0 1 16 0 z" fill="${C.woodInk}"/><circle cx="6" cy="-5" r="4" fill="${C.berry}"/><path d="M0 9 a7 7 0 0 1 13 0 z" fill="${C.berry}"/></svg>`,
     lock: `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6 -1 v-4 a6 6 0 0 1 12 0 v4" fill="none" stroke="${C.woodInk}" stroke-width="2.6"/><rect x="-9" y="-1" width="18" height="13" rx="3" fill="${C.woodInk}"/><circle cx="0" cy="5" r="2" fill="${C.woodLt}"/></svg>`,
     caret: `<svg viewBox="-6 -4 12 8" aria-hidden="true" class="caret"><path d="M-5 -3 L0 3 L5 -3" fill="none" stroke="${C.woodInk}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -321,6 +322,7 @@
           <div class="ph-menu" id="phMenu" hidden>
             <button id="phRename">${icons.pencil}Change name</button>
             ${players ? `<button id="phPlayers">${icons.players}Switch player</button>` : ''}
+            ${M.players.board().length > 1 ? `<button id="phBoard">${icons.cup}Family leaderboard</button>` : ''}
           </div>
         </div>
       </div>
@@ -403,6 +405,7 @@
     }
     $('phRename').onclick = () => { closeMenu(); $('changeName').click(); };
     if ($('phPlayers')) $('phPlayers').onclick = () => { closeMenu(); $('switchPlayer').click(); };
+    if ($('phBoard')) $('phBoard').onclick = () => { closeMenu(); familyBoard(); };
     $('phBonnieBtn').onclick = tickle;
     $('phHouse').onclick = () => visitHouse();
     document.querySelectorAll('.ph-egg').forEach(b => b.onclick = e => {
@@ -428,6 +431,28 @@
       btn.classList.add('tip-ring'); art.classList.add('tip', 'on');
       btn.addEventListener('click', () => { btn.classList.remove('tip-ring'); art.classList.remove('tip'); $(from).classList.remove('tip-ring'); }, { once: true });
     });
+  }
+  /* The family leaderboard (1.3): the players on this device, by bones earned since Monday (Meadow.players.board) */
+  const BOARD_CSS = `.fb-bg{position:fixed;inset:0;background:rgba(58,45,30,.5);z-index:120;display:grid;place-items:center;padding:16px;overflow-y:auto}
+  .fb{width:100%;max-width:460px;background:var(--card,#FFFDF6);border:3px solid var(--card-edge,#E5D3B0);border-radius:26px;padding:22px 18px;text-align:center;color:#3E2F27;font-family:Fredoka,system-ui,sans-serif}
+  .fb:focus{outline:none}.fb h2{font-size:1.7rem;margin:0 0 4px}.fb p{font-family:var(--font-read,inherit);font-size:1.1rem;margin:0 0 14px;color:#5B473A}
+  .fb ol{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+  .fb li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#fff;border:3px solid var(--card-edge,#E5D3B0);font-size:1.3rem;font-weight:600;text-align:left}
+  .fb li.me{border-color:#5FA35A;background:#F1F9EC}.fb li>b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#EDE3CF;font-size:1.25rem}
+  .fb li.p1>b{background:#F4C25B}.fb li.p2>b{background:#CFD6DC}.fb li.p3>b{background:#E0A878}.fb li>span{overflow-wrap:anywhere}
+  .fb li small{white-space:nowrap;font-size:1.15rem;font-weight:700}.fb li .bone-i{width:1.5em;height:.9em;vertical-align:-.08em;overflow:visible}
+  .fb button{min-height:52px;padding:8px 30px;border:0;border-radius:16px;background:#4E8B49;color:#fff;font:700 1.25rem Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 #35632F}`;
+  function familyBoard() {
+    if (!$('fb-css')) document.head.insertAdjacentHTML('beforeend', `<style id="fb-css">${BOARD_CSS}</style>`);
+    const rows = M.players.board(), any = rows.some(r => r.week), bg = document.createElement('div'); bg.className = 'fb-bg';
+    bg.innerHTML = `<div class="fb" role="dialog" aria-modal="true" aria-labelledby="fbT" tabindex="-1"><h2 id="fbT">Family leaderboard</h2>
+      <p>${any ? 'Bones earned this week. It starts again every Monday!' : 'No bones yet this week. Who will find the first one?'}</p>
+      <ol>${rows.map(r => `<li class="${any && r.week ? 'p' + r.place : ''}${r.current ? ' me' : ''}"><b><span class="sr">Place </span>${any && r.week ? r.place : '–'}</b><span>${esc(r.name)}</span><small>${M.ui.boneSVG()} ${r.week}<span class="sr"> ${r.week === 1 ? 'bone' : 'bones'}</span></small></li>`).join('')}</ol>
+      <button id="fbClose">Close</button></div>`;
+    document.body.appendChild(bg);
+    const close = () => { bg.remove(); document.removeEventListener('keydown', esck); if ($('phMe')) $('phMe').focus({ preventScroll: true }); }, esck = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esck); bg.onclick = e => { if (e.target === bg || e.target.id === 'fbClose') close(); };
+    bg.firstElementChild.focus({ preventScroll: true });
   }
   /* The clubhouse holds the explorer's journal: tap it and Bonnie trots to the door, it swings open, and the journal
      opens (js/proto-journal.js). Closing the journal brings her back to her patch, with her words as they were. */

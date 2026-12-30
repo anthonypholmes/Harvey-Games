@@ -28,6 +28,7 @@ Eight worlds:
 - **The Array Orchard:** equal groups, rows of apples and the 2, 5 and 10 times tables.
 - **The Sharing Pond:** sharing fairly, grouping, halves, thirds and quarters.
 - **Harbour Market:** coins and notes, making amounts, pounds and pence, shopping and giving change.
+- **Shape Castle:** flat and solid shapes, sides and corners, mirror lines, faces and edges.
 - **The Clock Tower:** telling the time to 5 minutes, setting a clock, minutes and hours, how long and what time later.
 - **Captain's Cove:** reasoning. Captain Croak, a pirate frog, makes conjectures (ideas that might be true). Harvey tests them, busts them or proves them.
 

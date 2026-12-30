@@ -39,6 +39,7 @@
     'y2-maths-number-lines': { fin: true, hit: [586, 761, 394, 113], sign: [682, 770], bonnie: [812, 871], bub: [760, 876, 'below'] },
     'y2-maths-arrays': { fin: true, hit: [982, 994, 228, 259], sign: [1090, 1179], bonnie: [950, 1063], bub: [780, 998, 'above'] },
     'y2-maths-sharing': { fin: true, hit: [360, 1136, 228, 170], sign: [470, 1237], bonnie: [712, 1222], bub: [647, 1226, 'below'] },
+    'y2-maths-shapes': { fin: true, hit: [850, 1288, 232, 236], sign: [966, 1436], bonnie: [796, 1424], bub: [640, 1436, 'below'] }, // 1.3
     'y2-maths-money': { fin: true, hit: [402, 1452, 270, 244], sign: [560, 1606], bonnie: [759, 1588], bub: [739, 1468, 'above'] },
     'y2-maths-time': { fin: true, hit: [976, 1560, 226, 332], sign: [1094, 1798], bonnie: [950, 1826], bub: [914, 1762, 'above'] },
     'y2-maths-captains-cove': { fin: true, hit: [560, 1974, 420, 176], sign: [666, 1982], bonnie: [825, 1966], bub: [860, 1982, 'below'] },
@@ -49,7 +50,8 @@
     'y2-english-tricky-words': { hit: [300, 408, 260, 222], sign: [452, 532], bonnie: [300, 420], bub: [131, 438, 'below'] },
     'y2-english-sentences': { hit: [126, 640, 238, 220], sign: [236, 766], bonnie: [404, 690], bub: [340, 706, 'below'] },
     'y2-english-stories': { hit: [366, 650, 200, 400], sign: [440, 948], signW: 150, bonnie: [300, 900], bub: [131, 912, 'below'] },
-    'y2-english-grammar': { hit: [126, 1085, 250, 250], sign: [246, 1262], bonnie: [404, 1180], bub: [340, 1196, 'below'] },
+    'y2-english-grammar': { hit: [126, 1085, 236, 250], sign: [246, 1262], bonnie: [404, 1180], bub: [340, 1196, 'below'] },
+    'y2-english-echo': { hit: [364, 1215, 216, 270], sign: [476, 1400], bonnie: [300, 1370], bub: [131, 1384, 'below'] },
   };
   const ROUTES = {
     // wide: a world bigger than the screen every way, whose "whole map" (fit) is just the part with the places in it
