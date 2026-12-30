@@ -133,7 +133,7 @@
   reset(walked); D.chance = 0; closeModals(); Meadow.startWalk(); Meadow.walk.skipHello(); await sleep(30);
   const d0 = document.querySelector('.walk-line .trail').getAttribute('d');
   check('The winding trail is drawn through every stop', /^M[\d.]+,[\d.]+( C[\d.,\s-]+){5}$/.test(d0), d0.slice(0, 60));
-  check('Each stop shows its game\'s icon', [...document.querySelectorAll('.wstone .wicon')].every(e => e.textContent.trim()), '');
+  check('Each stop shows its game\'s icon', [...document.querySelectorAll('.wstone .wicon')].every(e => e.querySelector('svg')), '');
   check('No dig on the path when the walk has none', !document.querySelector('#wdig'), '');
   Meadow.correct(null, { auto: false }); Meadow.next(); await sleep(20);
   check('After a stop: its stone has a golden paw and the walked trail grows', document.querySelector('.wstone.done') && document.querySelector('.walk-line .trail-done').getAttribute('d').length > 5, '');

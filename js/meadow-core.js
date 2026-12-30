@@ -1391,7 +1391,7 @@ function addStyle(css, id) {
 }
 function show(html) {
   if (document.body.classList.contains('in-level')) { // leaving a level: the streak and bones go back to the top bar
-    document.body.classList.remove('in-level');
+    document.body.classList.remove('in-level'); delete document.body.dataset.place;
     const hud = $('.hud'), at = $('#shopBtn');
     if (hud) ['#streakChip', '#boneChip'].forEach(c => { if ($(c)) hud.insertBefore($(c), at); });
   }
@@ -1559,7 +1559,7 @@ function startLevel(worldId, levelId, via = 'map') {
   show(`
     <div class="game-top${G.boss ? ' boss-on' : ''}">
       <button class="icon-btn wood-tag" id="back" aria-label="Back to the map">${CHEVRON}<span>Map</span></button>
-      <div class="gt">${MeadowArt.icon(w.icon)} ${esc(w.name)} · Level ${li + 1}</div>
+      <div class="gt">${MeadowArt.icon(w.icon)} ${esc(w.name).replace(/^The /, '<span class="gt-the">The </span>')}<span class="gt-lv"> · Level ${li + 1}</span></div>
       ${extra ? '<div class="chip extra" id="extraChip" title="Plays after the first 2 today: no bones per answer, 3 bonus bones for finishing">' + MeadowArt.pic('target') + ' Extra practice</div>' : ''}
       <div class="pips" id="pips" aria-hidden="true"></div>
       ${G.boss ? bossBarHTML() : ''}
@@ -1571,7 +1571,7 @@ function startLevel(worldId, levelId, via = 'map') {
     </div>`);
   // (2026-12 nav bars) in a level the page's top bar is hidden, so there's no home or shop to tap by mistake mid-question:
   // the streak and the bones sit at the end of this row instead, and ← Map asks first
-  document.body.classList.add('in-level');
+  document.body.classList.add('in-level'); document.body.dataset.place = w.id; // the world's own place stands behind its questions (js/meadow-backdrop.js)
   ['#streakChip', '#boneChip'].forEach(c => { if ($(c)) $('#levelChips').appendChild($(c)); });
   $('#back').onclick = () => stopLevel(() => worldScreen(w.id));
   if (!full) { $('#gameBonnie').onclick = askBonnie; $('#askBtn').onclick = askBonnie; }
@@ -3104,6 +3104,7 @@ ${TIP_CSS}
 .modal p.note{font-family:var(--font-ui);font-size:1rem}
 .modal p.kind{color:var(--leaf-dark);font-weight:700}
 .modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.modal input:focus{outline:3px solid var(--accent);outline-offset:1px}
 .modal input{font-size:1.5rem;width:140px;text-align:center;padding:8px;border-radius:12px;border:2px solid var(--card-edge);font-family:inherit}
 .stars-big{font-size:3rem;letter-spacing:6px}
 .stars-big span{display:inline-block;animation:starIn .5s both}
@@ -3158,6 +3159,8 @@ ${TIP_CSS}
 body.in-level .hud{display:none}
 .game-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:12px;row-gap:4px}
 .game-top #back{grid-column:1;grid-row:1 / span 2}
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .game-top .gt{grid-column:2;grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .game-top .pips,.game-top.boss-on .boss{grid-column:2;grid-row:2;margin-left:0;justify-self:start}
 .game-top .chip.extra{grid-column:3;grid-row:1 / span 2}
@@ -3180,13 +3183,15 @@ body.in-level .hud{display:none}
   .hud .chip{flex:none;padding:5px 10px;min-height:40px}
   .hud .chip.bones{font-size:1.05rem}
   .game-top{column-gap:8px;row-gap:2px;margin-bottom:8px}
-  .game-top .gt{font-size:1rem}
+  .game-top .gt{font-size:1rem;line-height:1.05;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* a long name takes two lines, never "The Array Or…" */
+  .game-top .gt svg,.game-top .gt-lv{display:none}
   .game-top .pips{gap:5px}
   .icon-btn.wood-tag{font-size:1.05rem;padding:0 10px 0 18px}
   .wood-chips{gap:4px}
   .wood-chips .chip{padding:5px 9px;min-height:40px}
   .game-top .pip{width:11px;height:11px}
   .game-top .pip.now{transform:scale(1.2)}
+  @media (max-width:390px){.game-top .gt-the{display:none}.game-top .pips{gap:3px}.game-top .pip{width:9px;height:9px;border-width:2px}}
   .game-top .chip.extra{font-size:.95rem;padding:4px 10px}
   /* Bonnie's card goes under the question, as a slim card: Bonnie and her words, then Ask Bonnie and the hints */
   .game-main{gap:12px}
@@ -3264,7 +3269,7 @@ function startGame(opts = {}) {
     <div id="app">
       <header class="hud">
         <a class="icon-btn wood-tag" href="${esc(GAME.homeHref)}" title="Back to the Clubhouse" aria-label="Back to the Clubhouse">${CHEVRON}<span>Clubhouse</span></a>
-        <div class="title" id="homeLink" role="button" tabindex="0"><span aria-hidden="true">${GAME.icon}</span> <span id="appTitle"></span></div>
+        <div class="title" id="homeLink" role="button" tabindex="0"><span aria-hidden="true">${MeadowArt.icon(GAME.icon)}</span> <span id="appTitle"></span></div>
         <div class="chip streak" id="streakChip" title="Right answers in a row"><span class="flame" aria-hidden="true">${MeadowArt.pic('flame')}</span> <span id="streakNum">0</span><span class="sr"> right in a row</span></div>
         <div class="chip bones" id="boneChip" title="Your bones">${boneSVG()} <span id="boneNum">0</span><span class="sr"> bones</span></div>
         <button class="icon-btn" id="shopBtn" aria-label="Bone Shop"><span aria-hidden="true">${MeadowArt.pic('basket')}</span><span class="lbl"> Bone Shop</span></button>

@@ -112,7 +112,7 @@ function playSentence(raw, ctx) {
     <div class="s-line" id="line"></div>
     ${mode === 'order' || mode === 'all' ? '<div class="s-bank" id="sbank"></div>' : ''}
     <div class="badges" id="badges">${L.badges.length > 1 || mode !== 'caps' ? L.badges.map(b => `<span class="badge" data-b="${b}" style="background:${b === '.' ? 'var(--leaf)' : b === '?' ? '#5B9BD5' : 'var(--berry)'}">${b}<small>${b === '.' ? 'full stop' : b === '?' ? 'question' : 'exclaim!'}</small></span>`).join('') : ''}</div>
-    <div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick')} Check my sentence</button></div>`;
+    <div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick-light')} Check my sentence</button></div>`;
   $('#hear').onclick = () => say(correctText, { rate: .8 });
 
   function draw(snapId = -1) {
@@ -376,7 +376,7 @@ function playMeadow2(item, ctx) {
   if (k === 'comma') {
     const P = commaParse(item.s), on = new Set();
     hearText = item.s; why = `The commas go between the things in the list: ${item.s}`;
-    work.innerHTML = `<div class="m2-line" id="m2Line"></div><div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick')} Check my commas</button></div>`;
+    work.innerHTML = `<div class="m2-line" id="m2Line"></div><div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick-light')} Check my commas</button></div>`;
     const draw = () => {
       $('#m2Line').innerHTML = P.words.map((w, i) => `<span class="m2-word">${esc(w)}</span>` + (i < P.words.length - 1
         ? `<button class="m2-gap ${on.has(i) ? 'on' : ''}" data-i="${i}" aria-label="${on.has(i) ? `Comma after ${esc(w)}` : `Space after ${esc(w)}, no comma`}"><span aria-hidden="true">${on.has(i) ? ',' : ''}</span></button>`
@@ -406,7 +406,7 @@ function playMeadow2(item, ctx) {
     const P = contractParse(item.full), gone = P.letters.map(() => false);
     hearText = `${P.words} ... ${P.short}`; why = `We leave out ${P.letters.filter(l => l.out).map(l => l.ch).join(' and ')}, and the apostrophe goes where ${P.letters.filter(l => l.out).length > 1 ? 'they were' : 'it was'}: ${P.short}.`;
     work.innerHTML = `<p class="m2-from"><b>${esc(P.words)}</b> → ?</p><div class="m2-letters" id="m2Letters"></div><div class="m2-short" id="m2Short" aria-live="polite"></div>
-      <div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick')} Check</button></div>`;
+      <div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick-light')} Check</button></div>`;
     const draw = () => {
       $('#m2Letters').innerHTML = P.letters.map((l, i) => l.space ? '<span class="m2-space" aria-hidden="true"></span>'
         : `<button class="m2-letter ${gone[i] ? 'out' : ''}" data-i="${i}" aria-label="${esc(l.ch)}${gone[i] ? ', left out' : ''}" aria-pressed="${gone[i]}">${esc(l.ch)}</button>`).join('');

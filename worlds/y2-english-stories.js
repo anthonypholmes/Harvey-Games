@@ -83,6 +83,7 @@ const CSS = `
   .story::before{top:-14px;left:-6px;font-size:1.6rem}
   .question{font-size:1.25rem;margin:14px 0 8px}
   .opts{gap:8px}
+  .opts>.opt:nth-child(3):last-child{grid-column:1/-1;justify-self:center;min-width:calc(50% - 4px)} /* the third of three sits in the middle */
   .opt{font-size:1.25rem;padding:10px 14px}
 }
 `;
@@ -103,7 +104,7 @@ function playStory(item, ctx) {
   area.innerHTML = `
     <div class="story" id="story">${html}</div>
     <div class="row-btns" style="margin-top:12px"><button class="btn small" id="read">${MeadowArt.pic('sound-light')} Read it to me</button></div>
-    <div class="question">${MeadowArt.pic('question')} ${esc(q)} <button class="btn small ghost" id="hearQ" aria-label="Hear the question">${MeadowArt.pic('sound')}</button></div>
+    <div class="question"><span>${MeadowArt.pic('question')} ${esc(q)}</span> <button class="btn small ghost" id="hearQ" aria-label="Hear the question">${MeadowArt.pic('sound')}</button></div>
     <div class="opts" id="opts">${opts.map(o => `<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
   const wordEls = $$('#story .w');
   function readAloud(textToSay = spoken, then) {
@@ -488,7 +489,7 @@ function playNook(item, ctx) {
     let active = 0;
     if (kind === 'order') $('#work').innerHTML = `<ol class="nk-seq" id="seq" aria-label="The order">${right.map((_, k) => `<li><button class="nk-place" data-k="${k}"></button></li>`).join('')}</ol>`;
     $('#work').insertAdjacentHTML('beforeend', `<div class="nk-bank" id="nkBank" aria-label="${kind === 'order' ? 'What happened' : 'Headings'}"></div>
-      <div class="row-btns check-row" style="margin-top:16px"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick')} Check</button></div>`);
+      <div class="row-btns check-row" style="margin-top:16px"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick-light')} Check</button></div>`);
     const slotEls = () => kind === 'order' ? $$('#seq .nk-place') : $$('#story .nk-hslot');
     const ord = k => ['1st', '2nd', '3rd', '4th', '5th'][k];
     const firstFree = () => slot.findIndex((s, k) => s == null && !lock[k]);

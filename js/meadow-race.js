@@ -74,7 +74,7 @@ function frame(w, title, inner, onBack, label = 'Map') {
   if (!$('style#rc-css')) document.head.insertAdjacentHTML('beforeend', `<style id="rc-css">${CSS}</style>`);
   U.show(`<div class="game-top"><button class="icon-btn wood-tag" id="rcBack" aria-label="Back to the ${label === 'Map' ? 'map' : 'choices'}"><svg viewBox="-12 -12 24 24" width="20" height="20" aria-hidden="true"><path d="M5 -8 L-5 0 L5 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${label}</span></button>
     <div class="gt">${title}</div><div class="wood-chips" id="levelChips"></div></div>${inner}`);
-  document.body.classList.add('in-level');
+  document.body.classList.add('in-level'); document.body.dataset.place = w.id;
   if ($('#boneChip')) $('#levelChips').appendChild($('#boneChip'));
   $('#rcBack').onclick = onBack;
 }

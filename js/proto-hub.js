@@ -91,8 +91,13 @@
   body.ph-on .wrap{max-width:none;padding:0;position:static}
   body.ph-on{overflow:hidden}
   body.ph-on #a2hs{position:fixed;z-index:8;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:0 auto}
-  body.ph-asking .ph{display:none}
+  /* "What's your name?" and "Who's playing?": the card stands in the meadow, under the clubhouse; while a name is being typed it moves up, clear of the keyboard */
   body.ph-asking .wrap{padding:16px}
+  body.ph-asking{overflow:auto}
+  body.ph-asking #nameCard,body.ph-asking #playerCard{position:relative;z-index:3;margin-top:min(47vh,470px);margin-top:min(47dvh,470px);background:${C.paper};border:3px solid ${C.woodDk};box-shadow:0 6px 0 rgba(94,59,32,.35);transition:margin-top .3s ease}
+  body.ph-asking #playerCard{margin-top:min(34vh,340px)}
+  body.ph-asking #nameCard:focus-within{margin-top:max(12vh,env(safe-area-inset-top))}
+  @media (prefers-reduced-motion:reduce){body.ph-asking #nameCard{transition:none}}
   .ph{position:fixed;inset:0;z-index:2;overflow:hidden;background:${C.meadow}} /* above the old page and its theme layer */
   .ph-stage{position:absolute;left:50%;top:0;transform:translateX(-50%)}
   .ph-stage>svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible}
@@ -302,7 +307,11 @@
     document.body.classList.toggle('ph-asking', asking);
     let root = document.querySelector('.ph');
     if (!root) { root = document.createElement('div'); root.className = 'ph'; document.querySelector('.wrap').appendChild(root); }
-    if (asking) { root.innerHTML = ''; return; }
+    if (asking) { // the meadow behind the card: the same drawing, with no places to go yet
+      layout(); const p = ART.places(), v = `${view.x0.toFixed(1)} ${view.y0.toFixed(1)} ${view.vw.toFixed(1)} ${view.vh.toFixed(1)}`;
+      root.innerHTML = `<div class="ph-stage" aria-hidden="true" style="--k:${view.k.toFixed(3)};width:${view.W.toFixed(1)}px;height:${view.H.toFixed(1)}px;top:${view.top.toFixed(0)}px"><svg viewBox="${v}">${ART.scene(document.body.dataset.theme || 'day')}${p.flag}${p.door}${p.walk}${p.shop}${p.maths}${p.words}${clubName()}${A.bonnie(AT.bonnie[0], AT.bonnie[1], BONNIE_K)}</svg></div>`;
+      return;
+    }
     layout(); busy = false; at = AT.bonnie;
     const games = CONFIG.GAMES, walk = M.walkInfo(), art = ART.places();
     const pg = { maths: progress(games[0]), words: progress(games[1]) };

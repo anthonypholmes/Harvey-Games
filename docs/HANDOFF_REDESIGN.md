@@ -129,3 +129,13 @@ The Meadow Maths world list as the illustrated route. **New files only**; no gam
 - Taps at least 44 × 44, VoiceOver names on every place, Reduce Motion respected, nothing a child reads under 16px, and test on the 2018 iPad.
 - Commit as Anthony. Never commit `app-www/`, `node_modules/` or `.env.local`. Anthony pushes from GitHub Desktop unless Claude can.
 - Anthony works on this in weekday working hours. Keep each step small enough to finish in one sitting.
+
+## Pictures, backdrops and tappable scenery (30 December 2026, for 1.3)
+
+- **No emoji anywhere in the game** (Anthony's rule). Every small picture is drawn in `js/meadow-art.js`: `MeadowArt.pic('paw')`
+  in scripts, `<i data-art="paw"></i>` in a page, `var(--pic-tick)` in CSS. A world's `icon` is a picture's name.
+  `tests/art-test.html` shows them all, and fails if an emoji creeps back in or a named picture isn't drawn.
+- **Behind the questions**: `js/meadow-backdrop.js` puts the world's own place in the meadow, in the sky of the theme in use.
+  It never moves, can't be tapped, and has no words in it, so it can't show an answer. A new world needs a line in its `PLACE` list.
+- **Tappable scenery**: `js/meadow-taps.js` answers taps on the Clubhouse, maps, level maps and name screen. Never on a question screen.
+  It works out what was tapped from the drawing kit's own colours, so new scenery drawn with the kit works by itself.

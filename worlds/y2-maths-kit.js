@@ -446,10 +446,10 @@ const inTarget = () => S.pos != null && Math.abs(S.pos - S.q.target) <= S.q.tol 
 function lineHTML(q) {
   const L = q.line, pct = v => (v - L.min) / (L.max - L.min) * 100;
   const lab = new Set(L.labels.map(String)), maj = new Set([...L.labels, ...L.majors].map(String));
-  const ticks = range(L.min, L.max, L.step, q.dp).map(v => {
+  const ticks = range(L.min, L.max, L.step, q.dp).map((v, i) => {
     const k = String(v), isQ = L.mark !== null && v === L.mark;
     const text = isQ ? '?' : lab.has(k) ? q.fmt(v) : '';
-    return `<div class="nl-tick${maj.has(k) || isQ ? ' major' : ''}${isQ ? ' q' : ''}${v === 0 && L.min < 0 ? ' zero' : ''}" style="left:${pct(v)}%" data-t="tick-${k}"><i></i>${text ? `<span class="nl-lab">${text}</span>` : ''}</div>`;
+    return `<div class="nl-tick${maj.has(k) || isQ ? ' major' : ''}${isQ ? ' q' : ''}${i % 2 && L.labels.length > 14 ? ' low' : ''}${v === 0 && L.min < 0 ? ' zero' : ''}" style="left:${pct(v)}%" data-t="tick-${k}"><i></i>${text ? `<span class="nl-lab">${text}</span>` : ''}</div>`;
   }).join('');
   const start = L.start !== null ? `<div class="nl-start" style="left:${pct(L.start)}%" data-t="start"></div>` : '';
   const pawn = L.pawn ? `<div class="nl-pawn" id="nl-pawn" data-t="pawn"><span class="nl-val" id="nl-val" hidden></span><div class="nl-dog">${U.bonnieSVG()}</div><div class="nl-pin"></div></div>` : '';
@@ -1052,7 +1052,8 @@ function renderControls() {
     el.innerHTML = `<div class="verdicts">${ready ? '' : '<div class="wait-note">Test at least 2 first!</div>'}
       <div class="choices wordy">${q.choices.map(c => `<button class="choice${S.tried.has(c) ? ' faded' : ''}" type="button" data-choice="${c}" data-t="choice-${c}" ${S.tried.has(c) || !ready ? 'disabled' : ''}>${q.cfmt(c)}</button>`).join('')}</div></div>`;
   } else if (q.kind === 'choice') {
-    el.innerHTML = `<div class="choices${q.cfmt ? ' wordy' : ''}">${q.choices.map(c => `<button class="choice${S.tried.has(c) ? ' faded' : ''}" type="button" data-choice="${c}" data-t="choice-${c}" ${S.tried.has(c) ? 'disabled' : ''}>${q.cfmt ? q.cfmt(c) : q.fmt ? q.fmt(c) : c}</button>`).join('')}</div>`;
+    const brief = q.cfmt && q.choices.length === 3 && q.choices.every(c => { const s = String(q.cfmt(c)); return s.length < 7 && !/</.test(s); }); // £1, 50p, 5p
+    el.innerHTML = `<div class="choices${q.cfmt ? ' wordy' : ''}${brief ? ' brief' : ''}">${q.choices.map(c => `<button class="choice${S.tried.has(c) ? ' faded' : ''}" type="button" data-choice="${c}" data-t="choice-${c}" ${S.tried.has(c) ? 'disabled' : ''}>${q.cfmt ? q.cfmt(c) : q.fmt ? q.fmt(c) : c}</button>`).join('')}</div>`;
   } else {
     el.innerHTML = `<div class="actions"><button class="mbtn" type="button" data-key="check" data-t="key-check">Check</button></div>`;
   }
@@ -2097,6 +2098,33 @@ const CSS = String.raw`
   .mm .gv-purse-in { min-height: 52px; padding: 3px; }
   .mm .gv-purse-total { font-size: 18px; }
   .mm .gv-made { padding: 4px 8px; gap: 4px 8px; }
+}
+ 
+/* ---------- 30 December 2026: the same soft wooden edges as the rest of the meadow, instead of near-black ones ---------- */
+.mm { --rim: #B98A50; --lip: #A5743C; }
+.mm .mbtn, .mm .key, .mm .choice, .mm .mchip, .mm .mstep, .mm .micon, .mm .reason, .mm .chest, .mm .wstep { border-color: var(--rim); box-shadow: 0 4px 0 var(--lip), 0 8px 14px -8px rgba(94, 59, 32, .45); }
+.mm .mbtn.plain, .mm .key:not(.check), .mm .choice, .mm .mchip, .mm .mstep:not(.plus), .mm .micon, .mm .reason, .mm .chest, .mm .wstep { background: linear-gradient(180deg, #FFFFFF, #FBF1DF); }
+.mm .key.check, .mm .mbtn:not(.plain):not(.ask) { border-color: #B88A1E; box-shadow: 0 4px 0 #A67A1A, 0 8px 14px -8px rgba(94, 59, 32, .45); }
+.mm .mstep.plus { border-color: rgba(62, 47, 39, .35); box-shadow: 0 4px 0 rgba(62, 47, 39, .45); }
+.mm .mbtn:active, .mm .key:active, .mm .choice:active, .mm .mchip:active, .mm .mstep:active, .mm .micon:active, .mm .reason:active, .mm button.wstep:active { box-shadow: 0 2px 0 var(--lip); }
+.mm .choice.right, .mm .mchip.right, .mm .reason.right, .mm .wstep.ok { background: var(--good-bg); border-color: var(--good); box-shadow: 0 4px 0 var(--good); }
+.mm .wstep.bad { background: #FBE3E3; border-color: #A93E4F; box-shadow: 0 4px 0 #A93E4F; }
+.mm .choice.faded, .mm .mchip.faded, .mm .reason.faded { box-shadow: none; }
+.mm .box.active { border-color: #8A5A2C; }
+.mm .nl-bar, .mm .nl-tick i { background: #7A5530; }
+.mm .nl-tick.q .nl-lab { border-color: #B88A1E; }
+/* three answers sit side by side, so there's never one left over on a row of its own */
+.mm .choices.brief,.mm .choices:not(.wordy):has(> .choice:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) {
+  .mm .choices:not(.wordy):has(> .choice:nth-child(3):last-child) > .choice { min-height: 72px; font-size: 30px; padding: 4px; }
+  /* every number from 0 to 20 on a phone: two rows of numbers, one a little lower, so they never run into each other */
+  .mm .nl.dense { padding-left: 20px; padding-right: 20px; }
+  .mm .nl.dense .nl-track { height: 80px; }
+  .mm .nl.dense .nl-tick.low .nl-lab { margin-top: 28px; }
+  .mm .nl.dense .nl-tick.q .nl-lab { padding: 0 5px; position: relative; z-index: 1; }
+  /* a plate of seven or more: smaller bones and a bigger plate, so they all stay on it */
+  .mm .gv-row:not(:has(> .gv-box:nth-child(3))) > .gv-plate:has(.gi:nth-child(7)) { width: 128px; height: 128px; }
+  .mm .gv-plate:has(.gi:nth-child(7)) .gi, .mm .gv-plate:has(.gi:nth-child(7)) .gi .bone { width: 20px; height: 20px; }
 }
 `;
 if (!document.getElementById('meadow-maths-kit')) {

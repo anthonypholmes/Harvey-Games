@@ -29,6 +29,8 @@ const CORE_ASSETS = [
   // the meadow look (js/meadow-look.js)
   './js/meadow-look.js',
   './js/proto-map-art.js',
+  './js/meadow-backdrop.js',
+  './js/meadow-taps.js',
   './js/proto-hub-art.js',
   './js/proto-hub.js',
   './js/proto-journal.js',
