@@ -25,6 +25,7 @@
 <script src="../worlds/y2-english-sentences.js"></script>
 <script src="../worlds/y2-english-stories.js"></script>
 <script src="../worlds/y2-english-grammar.js"></script>
+<script src="../worlds/y2-english-echo.js"></script>
 <script>
 /* Meadow Words, new levels (24 November 2026). Uses its own save (meadow-save-words-levels-test), so a real
    player's save is never touched. It:
@@ -33,7 +34,7 @@
    - plays every new level to the end as a child would (tapping the real buttons), and checks the stars and bones
    - walks Bonnie's whole hint ladder on every kind of question, then finishes the question
    - checks what VoiceOver hears for the new buttons
-   ?world=stories (or sentences, phonics, grammar) checks one world, and &level=naming-words just one of its levels; ?slow=1 waits as a child would between questions. */
+   ?world=stories (or sentences, phonics, grammar, echo) checks one world, and &level=naming-words just one of its levels; ?slow=1 waits as a child would between questions. */
 (async () => {
   const TEST_KEY = 'meadow-save-words-levels-test';
   const Q = new URLSearchParams(location.search), ONLY = Q.get('world'), LEVEL = Q.get('level');
@@ -48,6 +49,7 @@
     'y2-english-stories': ['rhyme-time', 'who', 'where-and-what', 'mixed-questions', 'longer-stories'],
     'y2-english-sentences': ['capital-letters', 'full-stop-or-question', 'exclamation', 'word-order', 'super-sentences'],
     'y2-english-phonics': ['a-e', 'i-e-o-e', 'u-e-e-e', 'ai-ay', 'ee-ea-igh-ie'],
+    'y2-english-echo': [],
     'y2-english-grammar': [], // a new world in 1.3: every level is new
   };
   const oldStars = {};
@@ -63,7 +65,7 @@
   check('An old save loads with every star on the old levels', Object.entries(oldStars).every(([k, v]) => S().stars[k] === v), JSON.stringify(S().stars));
   check('...and its bones', S().bones === 40, S().bones);
 
-  const worlds = { stories: 'y2-english-stories', sentences: 'y2-english-sentences', phonics: 'y2-english-phonics', grammar: 'y2-english-grammar' };
+  const worlds = { stories: 'y2-english-stories', sentences: 'y2-english-sentences', phonics: 'y2-english-phonics', grammar: 'y2-english-grammar', echo: 'y2-english-echo' };
   for (const [short, wid] of Object.entries(worlds)) {
     if (ONLY && ONLY !== short) continue;
     const w = Meadow.world(wid), ids = w.levels.map(L => L.id), nOld = OLD[wid].length;
@@ -126,8 +128,9 @@
     if (it.kind === 'tap') for (const t of it.targets) { const b = $(`#ggLine .gg-word[data-w="${t}"]`); if (!b.disabled) click(b); await wait(10); }
     else click($(`#ggWork .gg-choice[data-w="${it.kind === 'sort' ? it.tense : it.answer}"]`));
   };
+  SOLVE['y2-english-echo'] = async it => click($(`#ehWork .eh-choice[data-w="${it.answer}"]`));
   const ladder = async () => { for (let t = 0; t < 4; t++) { click($('#askBtn')); await wait(30); } };
-  const kindOf = it => it.kind || it.mode || 'build';
+  const kindOf = it => it.kind || it.ask || it.mode || 'build';
 
   for (const [short, wid] of Object.entries(worlds)) {
     if (ONLY && ONLY !== short) continue;
@@ -277,6 +280,24 @@
     const it = await until('caught-in-the-act', () => true); click(btn(it.wrong[0])); click(btn(it.answer)); await wait(10);
     check('grammar: the right word fills the gap', $('#ggGap').textContent === it.answer);
     check('grammar: the last level is the Captain Croak showdown', Meadow.boss.is(W, 5) && !Meadow.boss.is(W, 4));
+  }
+
+  if (!ONLY || ONLY === 'echo') {
+    const W = 'y2-english-echo', until = async (lid, ok) => { for (let t = 0; t < 80; t++) { closeModals(); Meadow.startLevel(W, lid); await wait(10); if (ok(item)) return item; } throw new Error('no such question'); };
+    const btn = w => $(`#ehWork .eh-choice[data-w="${w}"]`), all = () => $$('#ehWork .eh-choice');
+    await until('sound-twins', it => it.answer === 'sea');
+    check('echo: two spellings to choose from, each spelt out for VoiceOver', all().length === 2 && btn('sea').getAttribute('aria-label') === 'sea, s e a');
+    for (let t = 0; t < 3; t++) { click($('#askBtn')); await wait(30); }
+    check('echo: with only two spellings, the third hint gives neither away', all().every(b => !b.disabled && !b.classList.contains('glow')));
+    click(btn('see')); await wait(10);
+    check('echo: the wrong twin is crossed out and Bonnie says why it is not that one', btn('see').disabled && /not this one/.test(btn('see').getAttribute('aria-label')) && /means something else/.test($('#bubble').textContent));
+    click(btn('sea')); await wait(10);
+    check('echo: the right one fills the gap, echoes three times, and says what both words mean', $('#ehGap').textContent === 'sea' && $$('#ehEcho span').map(x => x.textContent).join() === 'sea,sea,sea' && /salty water/.test($('.eh-why').textContent) && Meadow.round().busy);
+    await until('more-than-one', it => it.answer === 'foxes'); for (let t = 0; t < 3; t++) { click($('#askBtn')); await wait(30); }
+    check('echo: with three spellings, the third hint takes one wrong one away', all().filter(b => b.disabled).length === 1 && !btn('foxes').disabled);
+    await until('word-builders', it => it.answer === 'flower'); click(btn('flower')); await wait(10);
+    check('echo: two small words join, and the whole new word echoes', $('#ehEcho span').textContent === 'sunflower');
+    check('echo: the last level is the Captain Croak showdown', Meadow.boss.is(W, 5) && !Meadow.boss.is(W, 4));
   }
 
   closeModals();

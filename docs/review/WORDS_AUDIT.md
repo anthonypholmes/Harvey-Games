@@ -628,3 +628,185 @@ Levels: 1. Naming Words (`naming-words`) · 2. Doing Words (`doing-words`) · 3.
 12. *is, are, was or were* — Last night, the owl **was** hooting in the tree. · *not:* is, were
    - **Bonnie:** Last night is in the past, and there is one owl, so we use was.
 
+## Echo Hill
+
+Levels: 1. Sound Twins (`sound-twins`) · 2. Trickier Twins (`trickier-twins`) · 3. More Than One (`more-than-one`) · 4. Berries and Babies (`berries-and-babies`) · 5. Word Builders (`word-builders`) · 6. Treasure Words (`treasure-words`)
+
+### Sound Twins (`sound-twins`) — 12 questions
+
+1. *twin* — Can you **see** the boat? · *not:* sea
+   - **Bonnie:** See, with two e letters, is what you do with your eyes. The sea is full of water.
+2. *twin* — We paddled in the **sea**. · *not:* see
+   - **Bonnie:** Sea, with e then a, is the salty water. We see with our eyes.
+3. *twin* — I will **be** six in June. · *not:* bee
+   - **Bonnie:** Be is a little verb. A bee is a buzzing insect.
+4. *twin* — A **bee** buzzed past my ear. · *not:* be
+   - **Bonnie:** Bee, with two e letters, is the buzzing insect.
+5. *twin* — The **sun** is hot today. · *not:* son
+   - **Bonnie:** Sun, with a u, shines in the sky. A son is somebody's boy.
+6. *twin* — The king has one **son**, Prince Tom. · *not:* sun
+   - **Bonnie:** Son, with an o, is somebody's boy. The sun shines in the sky.
+7. *twin* — Mia has a **blue** coat. · *not:* blew
+   - **Bonnie:** Blue is a colour. Blew is what the wind did.
+8. *twin* — The wind **blew** my hat off. · *not:* blue
+   - **Bonnie:** Blew is what the wind did. Blue is a colour.
+9. *twin* — The owl comes out at **night**. · *not:* knight
+   - **Bonnie:** Night is when it is dark. A knight wears armour, and has a silent k.
+10. *twin* — The brave **knight** rode a horse. · *not:* night
+   - **Bonnie:** Knight, with a silent k, wears armour. Night is when it is dark.
+11. *twin* — Please come over **here**. · *not:* hear
+   - **Bonnie:** Here means this place. You hear with your ears.
+12. *twin* — Can you **hear** the birds singing? · *not:* here
+   - **Bonnie:** Hear has the word ear inside it, and you hear with your ears!
+
+### Trickier Twins (`trickier-twins`) — 14 questions
+
+1. *twin* — The ball is over **there**. · *not:* their, they're
+   - **Bonnie:** There tells us the place. It has the word here inside it.
+2. *twin* — The children put on **their** coats. · *not:* there, they're
+   - **Bonnie:** Their means the coats belong to the children.
+3. *twin* — Look at the ducks. **They're** swimming! · *not:* There, Their
+   - **Bonnie:** They're is short for they are. They are swimming!
+4. *twin* — The twins love **their** new puppy. · *not:* there, they're
+   - **Bonnie:** Their means the puppy belongs to the twins.
+5. *twin* — We walked **to** the park. · *not:* too, two
+   - **Bonnie:** To tells us where we walked.
+6. *twin* — Ben wants to come **too**. · *not:* to, two
+   - **Bonnie:** Too, with an extra o, means as well.
+7. *twin* — A bike has **two** wheels. · *not:* to, too
+   - **Bonnie:** Two is the number.
+8. *twin* — This soup is **too** hot to eat! · *not:* to, two
+   - **Bonnie:** Too, with an extra o, can mean more than you want.
+9. *twin* — Leo has **one** sister. · *not:* won
+   - **Bonnie:** One is the number. Won is what you did when you came first.
+10. *twin* — Ava **won** the race! · *not:* one
+   - **Bonnie:** Won means she came first. One is the number.
+11. *twin* — The brown **bear** ate some honey. · *not:* bare
+   - **Bonnie:** Bear is the big furry animal. Bare means with nothing on.
+12. *twin* — Tom ran on the sand with **bare** feet. · *not:* bear
+   - **Bonnie:** Bare means with nothing on. A bear is a big furry animal.
+13. *look* — Shh! Be **quiet**, the baby is asleep. · *not:* quite
+   - **Bonnie:** Quiet means not noisy. Quite means a bit, like quite cold.
+14. *look* — It is **quite** cold today. · *not:* quiet
+   - **Bonnie:** Quite means a bit, or fairly. Quiet means not noisy.
+
+### More Than One (`more-than-one`) — 12 questions
+
+1. *more* — One dog, two **dogs**. · *not:* doges, dogz
+   - **Bonnie:** Just add s to dog to make dogs.
+2. *more* — One tree, two **trees**. · *not:* treess, treez
+   - **Bonnie:** Just add s to tree to make trees.
+3. *more* — One hat, two **hats**. · *not:* hates, hatz
+   - **Bonnie:** Just add s to hat to make hats.
+4. *more* — One apple, two **apples**. · *not:* applse, applez
+   - **Bonnie:** Just add s to apple to make apples.
+5. *more* — One book, two **books**. · *not:* bookes, bookz
+   - **Bonnie:** Just add s to book to make books.
+6. *more* — One fox, two **foxes**. · *not:* foxs, foxies
+   - **Bonnie:** Can you hear the extra beat? Add e s to fox to make foxes.
+7. *more* — One box, two **boxes**. · *not:* boxs, boxies
+   - **Bonnie:** Can you hear the extra beat? Add e s to box to make boxes.
+8. *more* — One bus, two **buses**. · *not:* buss, busies
+   - **Bonnie:** Can you hear the extra beat? Add e s to bus to make buses.
+9. *more* — One dress, two **dresses**. · *not:* dresss, dressies
+   - **Bonnie:** Can you hear the extra beat? Add e s to dress to make dresses.
+10. *more* — One peach, two **peaches**. · *not:* peachs, peachies
+   - **Bonnie:** Can you hear the extra beat? Add e s to peach to make peaches.
+11. *more* — One witch, two **witches**. · *not:* witchs, witchies
+   - **Bonnie:** Can you hear the extra beat? Add e s to witch to make witches.
+12. *more* — One brush, two **brushes**. · *not:* brushs, brushies
+   - **Bonnie:** Can you hear the extra beat? Add e s to brush to make brushes.
+
+### Berries and Babies (`berries-and-babies`) — 12 questions
+
+1. *more* — One baby, two **babies**. · *not:* babys, babyes
+   - **Bonnie:** Change the y in baby to i, then add e s, to make babies.
+2. *more* — One berry, two **berries**. · *not:* berrys, berryes
+   - **Bonnie:** Change the y in berry to i, then add e s, to make berries.
+3. *more* — One fly, two **flies**. · *not:* flys, flyes
+   - **Bonnie:** Change the y in fly to i, then add e s, to make flies.
+4. *more* — One puppy, two **puppies**. · *not:* puppys, puppyes
+   - **Bonnie:** Change the y in puppy to i, then add e s, to make puppies.
+5. *more* — One pony, two **ponies**. · *not:* ponys, ponyes
+   - **Bonnie:** Change the y in pony to i, then add e s, to make ponies.
+6. *more* — One fairy, two **fairies**. · *not:* fairys, fairyes
+   - **Bonnie:** Change the y in fairy to i, then add e s, to make fairies.
+7. *more* — One cherry, two **cherries**. · *not:* cherrys, cherryes
+   - **Bonnie:** Change the y in cherry to i, then add e s, to make cherries.
+8. *more* — One party, two **parties**. · *not:* partys, partyes
+   - **Bonnie:** Change the y in party to i, then add e s, to make parties.
+9. *more* — One key, two **keys**. · *not:* kies, keyes
+   - **Bonnie:** There is a vowel before the y in key, so just add s to make keys.
+10. *more* — One monkey, two **monkeys**. · *not:* monkies, monkeyes
+   - **Bonnie:** There is a vowel before the y in monkey, so just add s to make monkeys.
+11. *more* — One donkey, two **donkeys**. · *not:* donkies, donkeyes
+   - **Bonnie:** There is a vowel before the y in donkey, so just add s to make donkeys.
+12. *more* — One toy, two **toys**. · *not:* toies, toyes
+   - **Bonnie:** There is a vowel before the y in toy, so just add s to make toys.
+
+### Word Builders (`word-builders`) — 12 questions
+
+1. *join* — sun**flower** · *not:* table, jump
+   - **Bonnie:** Sun and flower join to make sunflower.
+2. *join* — foot**ball** · *not:* sock, green
+   - **Bonnie:** Foot and ball join to make football.
+3. *join* — tooth**brush** · *not:* comb, smile
+   - **Bonnie:** Tooth and brush join to make toothbrush.
+4. *join* — rain**bow** · *not:* wet, arrow
+   - **Bonnie:** Rain and bow join to make rainbow.
+5. *join* — butter**fly** · *not:* swim, jam
+   - **Bonnie:** Butter and fly join to make butterfly.
+6. *join* — play**ground** · *not:* carpet, laugh
+   - **Bonnie:** Play and ground join to make playground.
+7. *un* — **unhappy** means not happy. · *not:* happily, happier
+   - **Bonnie:** Add un to the front of happy to make unhappy.
+8. *un* — **untidy** means not tidy. · *not:* tidily, tidier
+   - **Bonnie:** Add un to the front of tidy to make untidy.
+9. *un* — **unkind** means not kind. · *not:* kindly, kindness
+   - **Bonnie:** Add un to the front of kind to make unkind.
+10. *un* — **unfair** means not fair. · *not:* fairly, fairer
+   - **Bonnie:** Add un to the front of fair to make unfair.
+11. *un* — **unlucky** means not lucky. · *not:* luckily, luckier
+   - **Bonnie:** Add un to the front of lucky to make unlucky.
+12. *un* — **unlock** means the opposite of lock. · *not:* locked, locks
+   - **Bonnie:** Add un to the front of lock to make unlock.
+
+### Treasure Words (`treasure-words`) — 18 questions
+
+1. *spell* — The pirate hid his **treasure**. · *not:* trezure, tresher
+   - **Bonnie:** Treasure has e, a in it, then s, u, r, e.
+2. *spell* — Use a ruler to **measure** the line. · *not:* mezure, mesher
+   - **Bonnie:** Measure ends just like treasure, with s, u, r, e.
+3. *spell* — We had lunch at the **usual** time. · *not:* uzual, ushual
+   - **Bonnie:** Usual has an s in the middle: u, s, u, a, l.
+4. *spell* — We watched a film on **television**. · *not:* televizhun, telivishon
+   - **Bonnie:** Television ends in s, i, o, n.
+5. *spell* — Please shut the **door**. · *not:* dore, doar
+   - **Bonnie:** Door has two o letters in the middle, just like floor.
+6. *spell* — The cat sat on the **floor**. · *not:* flore, flor
+   - **Bonnie:** Floor has two o letters in the middle, just like door.
+7. *spell* — Leo can **climb** the tall tree. · *not:* clime, klimb
+   - **Bonnie:** Climb has a silent b at the end.
+8. *spell* — We had a **great** day out. · *not:* grate, grayt
+   - **Bonnie:** Great, meaning very good, has e, a in the middle.
+9. *spell* — Be careful, or the cup will **break**. · *not:* brake, braik
+   - **Bonnie:** Break, meaning smash, has e, a in the middle, just like great.
+10. *spell* — The film lasts for one **hour**. · *not:* our, howr
+   - **Bonnie:** Hour, meaning sixty minutes, starts with a silent h.
+11. *spell* — Can you **move** your chair? · *not:* moove, muve
+   - **Bonnie:** Move has just one o, and an e at the end.
+12. *spell* — I practise so that I can **improve**. · *not:* improove, impruve
+   - **Bonnie:** Improve ends like move, with o, v, e.
+13. *spell* — Gran put **sugar** in the cake. · *not:* shugar, suger
+   - **Bonnie:** Sugar sounds like it starts with s h, but it just has an s.
+14. *spell* — Are you **sure** you locked the door? · *not:* shure, shor
+   - **Bonnie:** Sure sounds like it starts with s h, but it just has an s.
+15. *spell* — Bonnie winked one **eye**. · *not:* iye, eey
+   - **Bonnie:** Eye is the same forwards and backwards: e, y, e.
+16. *spell* — I can clap with **both** hands. · *not:* bowth, boath
+   - **Bonnie:** Both has just an o in the middle.
+17. *spell* — The **child** hugged a teddy. · *not:* chiled, chyld
+   - **Bonnie:** Child has just an i in the middle. Add r, e, n to make children.
+18. *spell* — The crown is made of **gold**. · *not:* goald, gowld
+   - **Bonnie:** Gold is the word old, with a g at the front.
+

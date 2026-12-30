@@ -45,6 +45,7 @@
     'y2-english-sentences': { head: s => P.sentenceMeadow(s, 320, 160), ground: 'path', trees: 'round' },
     'y2-english-stories': { head: s => P.storyNook(s, 320, 228), ground: 'path', trees: 'blossom' },
     'y2-english-grammar': { head: s => P.grammarGarden(s, 320, 160), ground: 'path', trees: 'round' },
+    'y2-english-echo': { head: s => P.echoHill(s, 320, 206), ground: 'path', trees: 'pine' },
   };
   const look = id => LOOK[id] || { head: () => {}, ground: 'path', trees: 'round' };
   const stonePos = i => [i % 2 ? 410 : 230, TOP + i * ROW];

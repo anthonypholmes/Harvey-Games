@@ -9,7 +9,7 @@
  *
  * Bump CACHE_VERSION when adding or renaming files in CORE_ASSETS.
  */
-const CACHE_VERSION = 'meadow-club-v28';
+const CACHE_VERSION = 'meadow-club-v29';
 const FONT_CACHE = 'meadow-club-fonts-v1';
 const AUDIO_CACHE = 'meadow-club-audio-v1'; // same name in meadow-words.html
 const CORE_ASSETS = [
@@ -42,6 +42,7 @@ const CORE_ASSETS = [
   './worlds/y2-english-sentences.js',
   './worlds/y2-english-stories.js',
   './worlds/y2-english-grammar.js',
+  './worlds/y2-english-echo.js',
   './worlds/y2-maths-kit.js',
   './worlds/y2-maths-partitioning.js',
   './worlds/y2-maths-number-bonds.js',

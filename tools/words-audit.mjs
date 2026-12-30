@@ -2,7 +2,7 @@
 /*
  * Meadow Words content audit (24 November 2026).
  *
- *   node tools/words-audit.mjs            check every level of Story Nook, Sentence Meadow, Phonics Forest and Grammar Garden
+ *   node tools/words-audit.mjs            check every level of Story Nook, Sentence Meadow, Phonics Forest, Grammar Garden and Echo Hill
  *   node tools/words-audit.mjs --write    also write docs/review/WORDS_AUDIT.md (every question, answer,
  *                                         distractor and evidence sentence, for a person to read through)
  *
@@ -31,7 +31,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['bonnie-voice.js', 'js/meadow-core.js', 'worlds/y2-english-phonics.js', 'worlds/y2-english-tricky-words.js', 'worlds/y2-english-sentences.js', 'worlds/y2-english-stories.js', 'worlds/y2-english-grammar.js'])
+for (const f of ['bonnie-voice.js', 'js/meadow-core.js', 'worlds/y2-english-phonics.js', 'worlds/y2-english-tricky-words.js', 'worlds/y2-english-sentences.js', 'worlds/y2-english-stories.js', 'worlds/y2-english-grammar.js', 'worlds/y2-english-echo.js'])
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 const M = ctx.Meadow;
 const world = id => M.world(id);
@@ -48,6 +48,7 @@ const OLD = {
   'y2-english-sentences': ['capital-letters', 'full-stop-or-question', 'exclamation', 'word-order', 'super-sentences'],
   'y2-english-phonics': ['a-e', 'i-e-o-e', 'u-e-e-e', 'ai-ay', 'ee-ea-igh-ie'],
   'y2-english-grammar': ['naming-words', 'doing-words', 'describing-words', 'how-words', 'now-or-then', 'caught-in-the-act'],
+  'y2-english-echo': ['sound-twins', 'trickier-twins', 'more-than-one', 'berries-and-babies', 'word-builders', 'treasure-words'],
 };
 function checkIds(id) {
   const w = world(id), ids = w.levels.map(L => L.id);
@@ -306,7 +307,40 @@ function grammar() {
   });
 }
 
-const checks = { stories, sentences, phonics, grammar };
+/* ---------- Echo Hill (1.3) ----------
+   The spelling rules and word lists are written out again here, separately from the game, and the two must agree. */
+const TWINS = [['see', 'sea'], ['be', 'bee'], ['sun', 'son'], ['blue', 'blew'], ['night', 'knight'], ['here', 'hear'], ['there', 'their', "they're"], ['to', 'too', 'two'], ['one', 'won'], ['bear', 'bare'], ['quiet', 'quite']];
+const plural = w => /(s|x|z|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's';
+const COMPOUNDS = ['sunflower', 'football', 'toothbrush', 'rainbow', 'butterfly', 'playground'];
+const UN = ['unhappy', 'untidy', 'unkind', 'unfair', 'unlucky', 'unlock'];
+const BY_HEART = 'treasure measure usual television door floor climb great break hour move improve sugar sure eye both child gold'.split(' ');
+const ON_TRAIL = 'said have like come some were one once there where friend school because people would could should who water again half money any many beautiful pretty busy whole clothes Christmas parents everybody'.split(' ');
+function echo() {
+  const w = checkIds('y2-english-echo');
+  if (w.levels.length !== OLD['y2-english-echo'].length) bad('echo', 'a level was added: add its id to this audit');
+  md.push(`## Echo Hill\n`, `Levels: ${w.levels.map((L, i) => `${i + 1}. ${L.name} (\`${L.id}\`)`).join(' · ')}\n`);
+  w.levels.forEach(L => {
+    md.push(`### ${L.name} (\`${L.id}\`) — ${L.items.length} questions\n`);
+    if (!L.tip) bad(`echo/${L.id}`, 'no tip');
+    if (!uniq(L.items.map(it => it.s))) bad(`echo/${L.id}`, 'the same question is in the bank twice');
+    L.items.forEach((it, n) => {
+      const where = `echo/${L.id} #${n + 1} (${it.answer})`, low = [it.answer, ...it.wrong].map(x => x.toLowerCase());
+      if (it.s.split('___').length !== 2) bad(where, 'needs one ___');
+      if (!/[.!?]$/.test(it.why)) bad(where, 'the reason has no end mark');
+      if (!uniq(low)) bad(where, 'the same choice twice');
+      if (it.ask === 'twin' || it.ask === 'look') { const set = TWINS.find(t => t.includes(low[0])); if (!set || set.length !== low.length || low.some(x => !set.includes(x))) bad(where, 'the choices are not one set of twins'); }
+      else if (it.wrong.length !== 2) bad(where, 'needs three choices');
+      if (it.ask === 'more' && (it.answer !== plural(it.one) || it.wrong.includes(plural(it.one)))) bad(where, `more than one ${it.one} is ${plural(it.one)}`);
+      if (it.ask === 'join' && (!COMPOUNDS.includes(it.first + it.answer) || it.wrong.some(x => COMPOUNDS.includes(it.first + x)))) bad(where, 'only the answer should make a real word');
+      if (it.ask === 'un' && (!UN.includes(it.answer) || it.wrong.some(x => /^un/.test(x)))) bad(where, 'only the answer should start with un');
+      if (it.ask === 'spell' && (!BY_HEART.includes(it.answer) || ON_TRAIL.includes(it.answer))) bad(where, 'not on the hand-typed list, or already on the Tricky Word Trail');
+      md.push(`${n + 1}. *${it.ask}* — ${it.s.replace('___', `**${it.answer}**`)} · *not:* ${it.wrong.join(', ')}\n   - **Bonnie:** ${it.why}`);
+    });
+    md.push('');
+  });
+}
+
+const checks = { stories, sentences, phonics, grammar, echo };
 for (const fn of Object.values(checks)) fn();
 
 // every line Bonnie says must be in the list of lines to record (spot-check: the world lists must not throw)

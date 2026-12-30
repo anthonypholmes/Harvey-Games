@@ -41,6 +41,7 @@
       'y2-english-sentences': ['Shall we fix some sentences in the meadow?', 'Off to the meadow!'],
       'y2-english-stories': ['Shall we read a story in my nook?', 'Story time!'],
       'y2-english-grammar': ['Shall we grow some words in the garden?', 'Off to the garden!'],
+      'y2-english-echo': ['Shall we shout hello on Echo Hill?', 'Up the hill! Hello, hello, hello!'],
     },
     startAt: place => `Woof! Let's start at ${place}!`, // a place not played yet ("the Partitioning Park")
     allStars: 'You have every star! Pick anywhere you like.',
