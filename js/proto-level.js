@@ -295,7 +295,7 @@
         <svg viewBox="${vb(HEAD_H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${scenes[sk].head}${A.tint(theme, W + 2 * BLEED, HEAD_H, -BLEED)}</svg>
         <div class="pl-name"><h2>${ui.esc(w.name)}</h2><span class="pl-chip">${icons.star(true)}${earned} / ${max}</span></div>
       </div>
-      ${intro}
+      ${intro}${M.race ? M.race.buttonHTML(w) : ''}
       <div class="pl-stage" style="height:${(H * view.k).toFixed(0)}px">
         <svg viewBox="${vb(H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g class="pl-art">${stageArt(H)}${view.x0 >= -1 ? edgeWash(w.id, H) : ''}${A.tint(theme, W + 2 * BLEED, H, -BLEED)}</g>${trodden(rows, look(w.id).ground)}${halos}${croak}${stones}
           ${cur >= 0 ? `<g id="plBonnie" style="transform:translate(${bonnieX(from)}px,${stonePos(from)[1] + 18}px)"><g>${A.bonnie(0, 0, .5)}</g></g>` : ''}</svg>
@@ -320,6 +320,7 @@
       b.onclick = () => choose(rows[i], b);
     });
     ui.$('#plBack').onclick = () => { const back = ui.$('#back'); leave(); if (back) back.click(); else M.home(); };
+    if (ui.$('#rcOpen')) { M.race.css(); ui.$('#rcOpen').onclick = () => { ui.sfx.pop(); leave(); M.race.open(w.id); }; } // Beat your time (1.3)
     ui.$('#plGrown').onclick = () => M.openGrownUps(); // the sum over the level map, then the grown-ups page
     ui.$('#plBones').onclick = () => { leave(); M.shop({ welcome: true }); };
     if (ui.$('#plRank')) ui.$('#plRank').onclick = () => M.ranks.card(); // Ranks (1.2): the rank, and how far to the next

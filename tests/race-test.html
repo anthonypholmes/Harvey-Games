@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Beat your time and family leaderboard tests</title></head><body>
+<!-- 1.3 checks for js/meadow-race.js and Meadow.players.board(). It uses pretend saves and puts back whatever was there. -->
+<pre id="out">Running…</pre>
+<script>window.__keep = Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])); localStorage.clear();</script>
+<script src="../bonnie-voice.js"></script><script src="../js/meadow-music.js"></script><script src="../js/meadow-core.js"></script><script src="../js/meadow-race.js"></script>
+<script src="../worlds/y2-maths-kit.js"></script><script src="../worlds/y2-maths-number-bonds.js"></script><script src="../worlds/y2-maths-arrays.js"></script>
+<script>
+(async () => {
+  const M = Meadow, U = M.ui, out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  const ok = (n, p, d = '') => out.push(`${p ? 'PASS' : 'FAIL'}  ${n}${d !== '' ? ' (' + d + ')' : ''}`);
+  try {
+    let now = new Date(2026, 11, 30, 10); M.setClock(() => new Date(now));
+    M.startGame({ subject: 'maths', title: 'Meadow Maths', needName: false, assetBase: '../' });
+    M.save.mutate(s => { s.name = 'Sam'; s.voice = false; s.sound = false; });
+    M.race.wait = 20;
+    // every question of every run is right, and there are 10 different ones
+    let bad = [];
+    Object.values(M.race.RUNS).flat().forEach(r => { for (let k = 0; k < 40; k++) { const qs = r.make(); if (qs.length !== 10) bad.push(r.id + ' count');
+      if (new Set(qs.map(x => x.a + '|' + x.q.filter(p => typeof p === 'number').sort().join())).size !== 10) bad.push(r.id + ' repeats');
+      qs.forEach(({ q, a }) => { const [x, op, y, , z] = q.map(p => p === null ? a : p); if ((op === '×' ? x * y : x + y) !== z) bad.push(q.join(' ')); }); } });
+    ok('10 different questions with right answers in every run', !bad.length, [...new Set(bad)].join(', '));
+    const press = v => String(v).split('').forEach(d => U.$(`.rc-pad [data-n="${d}"]`).click());
+    const play = async id => { M.race.start('y2-maths-arrays', id); await wait(120); };
+    const finishAll = async () => { for (let i = M.race.state().i; i < 10; i++) { press(M.race.state().qs[i].a); await wait(260); } await wait(500); };
+    M.race.open('y2-maths-arrays'); ok('the choices show, with no times yet', U.$$('.rc-run').length === 4 && /No time yet/.test(U.$('.rc-run').textContent));
+    await play('times-10');
+    const b0 = M.save.get().bones;
+    press('99'); const m1 = U.$('#rcMsg').textContent; ok('a wrong answer clears and stays on the question', M.race.state().i === 0 && !U.$('#rcBox').textContent && /Nearly/.test(m1));
+    { const a = String(M.race.state().qs[0].a), w = a.length === 3 ? '999' : '98'; press(w); if (!/Tap it in/.test(U.$('#rcMsg').textContent)) press(w); ok('after two, the answer is shown to tap in', U.$('#rcMsg').textContent.includes(a)); }
+    U.$('#rcBack').click(); const e1 = M.race.elapsed(); await wait(300); ok('the clock waits while the box is open', !!U.$('.modal-bg') && M.race.elapsed() === e1);
+    U.$('[data-a="stay"]').click(); await wait(100); ok('…and goes on after Keep going', M.race.elapsed() > e1);
+    await finishAll();
+    let t = M.save.get().times['times-10'];
+    ok('the first finish saves a time and gives 3 bones', t && t.best >= 1 && t.runs === 1 && M.save.get().bones === b0 + 3 && /You did it/.test(U.$('.modal').textContent), JSON.stringify(t));
+    U.$('.modal-bg').remove();
+    const set = v => M.save.mutate(s => { s.times['times-10'].best = v; });
+    set(500); await play('times-10'); await finishAll();
+    ok('a faster time is the new best, with 2 more bones', M.save.get().times['times-10'].best < 500 && M.save.get().bones === b0 + 5 && /New best time/.test(U.$('.modal').textContent)); U.$('.modal-bg').remove();
+    set(1); await play('times-10'); await finishAll();
+    ok('a slower time keeps the best and gives none', M.save.get().times['times-10'].best === 1 && M.save.get().bones === b0 + 5 && /You finished/.test(U.$('.modal').textContent)); U.$('.modal-bg').remove();
+    ok('no stars or levels change', !Object.keys(M.save.get().stars).length);
+    M.save.mutate(s => { s.settings.race = false; }); ok('a grown-up can hide it', M.race.buttonHTML(M.world('y2-maths-arrays')) === ''); M.save.mutate(s => { s.settings.race = true; });
+    ok('only the two worlds have it', !!M.race.buttonHTML(M.world('y2-maths-number-bonds')) && !M.race.has({ id: 'y2-maths-money' }));
+    // the leaderboard
+    ok('bones earned today are kept by day', M.save.get().boneDays['2026-12-30'] === 5, JSON.stringify(M.save.get().boneDays));
+    M.players.add(); M.save.mutate(s => { s.name = 'Ann'; }); U.addBones(9); M.save.mutate(s => { s.bones -= 9; });
+    M.players.add(); M.save.mutate(s => { s.name = 'Bo'; s.boneDays = { '2026-12-27': 50, '2026-12-28': 5, '2027-01-01': 70 }; });
+    let b = M.players.board();
+    ok('most bones since Monday first; spending changes nothing; ties share a place', b.map(r => `${r.place}${r.name}${r.week}`).join() === '1Ann9,2Sam5,2Bo5', b.map(r => `${r.place}${r.name}${r.week}`).join());
+    now = new Date(2027, 0, 4, 9); ok('it starts again on Monday', M.players.board().every(r => r.week === 0 && r.place === 1));
+    const junk = M.save.normalise({ name: 'x', times: { a: 5, b: { best: 'x' }, c: { best: 7 } }, boneDays: { bad: 4, '2026-01-01': -3 } });
+    ok('odd or old saves are safe', Object.keys(junk.times).join() === 'c' && !Object.keys(junk.boneDays).length && !Object.keys(M.save.normalise({ name: 'old' }).times).length);
+  } catch (e) { out.push('FAIL  ' + (e.stack || e)); }
+  localStorage.clear(); Object.entries(window.__keep).forEach(([k, v]) => localStorage.setItem(k, v));
+  const pre = document.getElementById('out') || document.body.appendChild(document.createElement('pre')); pre.id = 'out';
+  pre.textContent = `${out.filter(x => x.startsWith('PASS')).length} of ${out.length} passed\n` + out.join('\n'); document.title = 'done';
+})();
+</script></body></html>

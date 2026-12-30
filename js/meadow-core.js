@@ -205,6 +205,8 @@ const LINES = {
   hatOff: ['Ahh, that feels breezy!', 'Back to plain old me!', "Ahh, that's comfy too!"],
   toyOut: ['Ooh, can we play?', 'My favourite!', 'Shall we play, {N}?'], // 1.3
   toyOff: ['Tidy-up time!', 'All put away!'],
+  race: { hello: 'Can you beat your own best time?', go: 'Ready, steady, go!', first: 'Brilliant! Now you have a time to beat.', // Beat your time (1.3)
+    best: 'Wow, {N}! That is your fastest ever!', same: 'The same as your best! So close!', done: 'Great running! Your best time is still there to beat.' },
   theme: ["Ooh, it's beautiful! Thank you, {N}!", 'Wow, my room looks amazing!', 'I love it in here, {N}!'],
   grownUp: 'Go and get a grown-up! They hold the button to say yes.',
   prize: 'Hooray, {N}! Go and tell your grown-up what you unlocked!',
@@ -280,7 +282,7 @@ function weekStart(d = clock()) {
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /* A YYYY-MM-DD day moved by n days (local time). */
 function shiftDay(day, n) { const [y, m, d] = day.split('-').map(Number); return localDay(new Date(y, m - 1, d + n)); }
-const WALK_DAYS_KEPT = 90;
+const WALK_DAYS_KEPT = 90, BONE_DAYS_KEPT = 21;
 const STARTS_DAYS_KEPT = 90, STARTS_MAX = 2000; // level starts, for the grown-ups "this week" panel
 const START_VIAS = ['map', 'again', 'next'];     // how a level was started: its stone on the map, or Play again / Next level
 const STAR_LOG_MAX = 500; // plenty for a year of new stars; the oldest go first
@@ -310,6 +312,8 @@ function blankSave() {
     starLog: [], // each time a level's best stars went up: { key, from, to, day }
     walks: { days: {}, last: null, streak: 0, topic: null }, // Bonnie's Walk: finished walks per day, the streak, the last walk's first maths world
     earned: 0, rankBest: 0, rankSeen: 0, // Ranks (1.2): every bone ever earned, the highest rank reached, the highest already celebrated (see RANKS)
+    times: {}, // Beat your time (1.3): { runId: { best (seconds), day, runs, last } } (js/meadow-race.js)
+    boneDays: {}, // bones earned each day (1.3), for the family leaderboard; the last BONE_DAYS_KEPT days
     bosses: {}, // Boss levels (1.2): { worldId: { day, wins } } for each Captain Croak beaten (see BOSS)
   };
 }
@@ -359,10 +363,16 @@ function normalise(raw) {
   // Boss levels (1.2): each world's showdown won, with the day of the first win and how many wins
   s.bosses = Object.fromEntries(Object.entries(isObj(s.bosses) ? s.bosses : {}).filter(([k, v]) => typeof k === 'string' && isObj(v) && typeof v.day === 'string' && DAY_RE.test(v.day))
     .map(([k, v]) => [k, { day: v.day, wins: int(v.wins, 1, 99999) }]));
+  // 1.3: best times, and the bones earned each day
+  const dayOk = v => typeof v === 'string' && DAY_RE.test(v);
+  s.times = Object.fromEntries(Object.entries(isObj(s.times) ? s.times : {}).filter(([, v]) => isObj(v) && int(v.best) > 0)
+    .map(([k, v]) => [k, { best: int(v.best, 1, 99999), day: dayOk(v.day) ? v.day : null, runs: int(v.runs, 1, 99999), last: dayOk(v.last) ? v.last : null }]));
+  s.boneDays = Object.fromEntries(Object.entries(isObj(s.boneDays) ? s.boneDays : {}).map(([k, v]) => [k, int(v, 0, 99999)]).filter(([k, v]) => DAY_RE.test(k) && v)
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-BONE_DAYS_KEPT));
   const st = isObj(s.settings) ? s.settings : {};
   s.settings = { ...st, unlockAll: isObj(st.unlockAll) ? st.unlockAll : {},
     years: Array.isArray(st.years) && st.years.length ? [...new Set(st.years.map(Number).filter(Number.isFinite))] : null,
-    warmUps: st.warmUps !== false, teachBonnie: st.teachBonnie !== false, walkMix: WALK_MIXES[st.walkMix] ? st.walkMix : 'gentle',
+    warmUps: st.warmUps !== false, teachBonnie: st.teachBonnie !== false, race: st.race !== false, walkMix: WALK_MIXES[st.walkMix] ? st.walkMix : 'gentle',
     prizesEdited: st.prizesEdited === true }; // the grown-up has changed the prizes at least once (until then the editor stays open)
   return s;
 }
@@ -484,6 +494,16 @@ function writePlayers(p) { try { localStorage.setItem(PLAYERS_KEY, JSON.stringif
 function playerInfo(id) {
   const s = readJSON(playerKey(id));
   return { id, name: isObj(s) && typeof s.name === 'string' ? s.name : '', bones: isObj(s) ? int(s.bones) : 0 };
+}
+/* The family leaderboard (1.3): the named players on this device, most bones earned since Monday first. Players with the
+   same number share a place. Spending bones changes nothing. It never leaves the device. */
+function familyBoard() {
+  const from = weekStart(), to = localDay();
+  const rows = playerList().filter(p => p.name).map(p => {
+    const s = readJSON(playerKey(p.id)), days = isObj(s) && isObj(s.boneDays) ? s.boneDays : {};
+    return { ...p, week: Object.entries(days).filter(([d]) => d >= from && d <= to).reduce((n, [, v]) => n + int(v), 0) };
+  }).sort((a, b) => b.week - a.week);
+  return rows.map(r => ({ ...r, place: 1 + rows.filter(x => x.week > r.week).length }));
 }
 function playerList() { const p = playersRaw(); return p.list.map(id => ({ ...playerInfo(id), current: id === p.current })); }
 function usePlayer(id) {
@@ -1296,7 +1316,7 @@ function confetti(n = 40) {
    also(save) makes another change in the same save, so the two can never be split by a refresh. */
 function addBones(n, fromEl, label, also) {
   if (n <= 0) return;
-  mutate(s => { s.bones += n; s.earned = int(s.earned) + n; if (also) also(s); });
+  mutate(s => { s.bones += n; s.earned = int(s.earned) + n; const t = localDay(); s.boneDays[t] = int(s.boneDays[t]) + n; if (also) also(s); });
   const chip = $('#boneChip'); if (!chip) return;
   if (fromEl && !reduceMotion()) {
     const r = fromEl.getBoundingClientRect(), t = chip.getBoundingClientRect();
@@ -2508,6 +2528,7 @@ function parentScreen() {
         ${Object.entries(WALK_MIX_NAMES).map(([k, v]) => `<label class="tick"><input type="radio" name="walkMix" value="${k}" ${S.settings.walkMix === k ? 'checked' : ''}><span>${esc(v)}</span></label>`).join('')}
         <p class="note">Walk streak: ${plural(walkInfo().streak, 'day')} in a row.</p>
         <label class="tick"><input type="checkbox" id="pTeach" ${S.settings.teachBonnie ? 'checked' : ''}><span>Teach Bonnie questions</span></label>
+        <label class="tick"><input type="checkbox" id="pRace" ${S.settings.race ? 'checked' : ''}><span>Beat your time: a button for quick times tables and number bonds, against their own best time</span></label>
         <p class="note">Now and then Bonnie has a go at a maths question and ${esc(fmt('{N}'))} checks her answer: once in a walk from the second walk on, and in about half of maths levels.</p></section>
       ${remindersHTML()}
       ${inApp() ? `<section><h3>Full game</h3>${hasFullGame()
@@ -2669,6 +2690,7 @@ function parentScreen() {
   });
   $$('[data-unlock]').forEach(b => b.onchange = () => mutate(s => { s.settings.unlockAll[b.dataset.unlock] = b.checked; }));
   if ($('#pWarm')) $('#pWarm').onchange = e => mutate(s => { s.settings.warmUps = e.target.checked; });
+  if ($('#pRace')) $('#pRace').onchange = e => mutate(s => { s.settings.race = e.target.checked; });
   if ($('#pTeach')) $('#pTeach').onchange = e => mutate(s => { s.settings.teachBonnie = e.target.checked; });
   $('#backupBtn').onclick = () => window.MeadowBackup && window.MeadowBackup.open();
   $$('[data-reset]').forEach(btn => btn.onclick = () => {
@@ -2693,7 +2715,7 @@ function spokenLines(game = GAME) {
   add(LINES.extraPractice, LINES.extraDone, LINES.warmUp, ...LINES.walkStart, ...LINES.walkOops, ...LINES.walkDone, LINES.walkStop, LINES.levelStop);
   if (!game || game.walk) add(...digLines());
   add(...LINES.praise, LINES.watched, ...LINES.oops, ...LINES.tickles, ...LINES.tickleEgg, ...Object.values(LINES.finish), LINES.already3, ...Object.values(LINES.stillBest),
-    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.toyOut, ...LINES.toyOff, ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
+    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.toyOut, ...LINES.toyOff, ...(!game || game.subject === 'maths' ? Object.values(LINES.race) : []), ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
   [1, 2, 3].forEach(st => [1, 2].forEach(p => { if (st <= p) add(fmt(LINES.finish[st]) + ' ' + LINES.stillBest[p]); }));
   [1, 2, 3].forEach(st => add(fmt(LINES.finish[st]) + ' ' + LINES.already3));
   HATS.filter(h => h.cost > 0).forEach(h => add(`Thank you {N}! I love my ${h.name}!`));
@@ -3276,7 +3298,7 @@ window.Meadow = {
   version: SAVE_VERSION,
   RULES, HATS, SLOTS, THEMES, COATS, STARTER_PRIZES, OLD_IDS, OLD_KEYS, LINES,
   // content
-  registerWorld, addLevels, worlds: subjectWorlds, world: worldById, visibleWorlds, shownYears, levelUnlocked, starSummary, starsThisWeek, weekStart,
+  registerWorld, addLevels, worlds: subjectWorlds, world: worldById, visibleWorlds, shownYears, levelUnlocked, starSummary, starsThisWeek, weekStart, today: () => localDay(),
   // play
   startGame, startLevel, correct, wrong, helped, askedBonnie, next, finishLevel, bubble, later, learner, isBusy, round,
   streak: { get: () => streak, set: n => { streak = n; renderHud(); }, heat: heatOf, opts: STREAK }, // Bigger streaks (1.2), for the tests
@@ -3293,8 +3315,8 @@ window.Meadow = {
   home: () => homeScreen(), worldMap: id => worldScreen(id), shop: opts => shopScreen(opts || {}), grownUps: () => parentGate(),
   openGrownUps, // the game's Grown-ups buttons: the sum, then grown-ups.html (tab: 'general', 'players', 'maths', 'words' or 'rewards')
   // the App Store app's free taster and unlock
-  players: { MAX: MAX_PLAYERS, KEY: PLAYERS_KEY, on: () => inApp(), list: playerList, add: addPlayer, switchTo: switchPlayer, remove: removePlayer },
-  fullGame: { FREE_LEVELS, KEY: FULL_KEY, has: hasFullGame, paid: paidLevel, unlock: unlockScreen, check: checkFullGame },
+  players: { MAX: MAX_PLAYERS, KEY: PLAYERS_KEY, on: () => inApp(), list: playerList, board: familyBoard, add: addPlayer, switchTo: switchPlayer, remove: removePlayer },
+  fullGame: { FREE_LEVELS, KEY: FULL_KEY, has: hasFullGame, paid: paidLevel, box: paidModal, unlock: unlockScreen, check: checkFullGame },
   // Ranks (1.2): the steps, the player's rank, the badge and the card (see RANKS)
   ranks: { LIST: RANKS, TIERS: RANK_TIERS, AT: RANK_AT, of: rankOf, label: rankLabel, forEarned: rankFor, spent: spentOf, badge: rankBadgeSVG,
     card: showRankCard, due: rankUpDue, check: rankCheck, nowLine: rankNowLine, upLine: rankUpLine },
