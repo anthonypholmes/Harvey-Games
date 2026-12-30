@@ -30,6 +30,7 @@
 <script src="bonnie-voice.js"></script>
 <script src="js/meadow-music.js"></script>
 <script src="meadow-backup.js"></script>
+<script src="js/meadow-art.js"></script>
 <script src="js/meadow-core.js"></script>
 <!-- The worlds: to add one, add its file here. -->
 <script src="worlds/y2-english-phonics.js"></script>
@@ -40,12 +41,12 @@
 <script src="worlds/y2-english-echo.js"></script>
 <script>
 Meadow.startGame({
-  subject: 'english', title: 'Meadow Words', icon: '🌼', homeHref: 'index.html', otherGames: [{ title: 'Meadow Maths', icon: '🔢', href: 'meadow-maths.html' }], 
+  subject: 'english', title: 'Meadow Words', icon: 'daisy', homeHref: 'index.html', otherGames: [{ title: 'Meadow Maths', icon: 'sums', href: 'meadow-maths.html' }], 
   greets: ["Hello {N}! Shall we go on a word adventure?", "Woof! Hi {N}! Pick a world to explore!", "Hi {N}! I've hidden some words in the meadow. Let's find them!"],
   testVoice: 'Hello {N}! I am Bonnie. Shall we read together?',
 });
 </script>
 <!-- the meadow look (see js/meadow-look.js) -->
-<script src="js/proto-map-art.js"></script><script src="js/map-camera.js"></script><script src="js/proto-map.js"></script><script src="js/proto-level.js"></script><script src="js/proto-shop.js"></script>
+<script src="js/proto-map-art.js"></script><script src="js/meadow-backdrop.js"></script><script src="js/map-camera.js"></script><script src="js/proto-map.js"></script><script src="js/proto-level.js"></script><script src="js/meadow-taps.js"></script><script src="js/proto-shop.js"></script>
 </body>
 </html>

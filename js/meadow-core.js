@@ -164,10 +164,11 @@ const coatOf = id => COATS.find(c => c.id === id) || COATS[0];
 const coatVars = c => `--fur:${c.fur};--fur-dk:${c.dk};--fur-lt:${c.lt}`;
 const PRIZE_TIERS = [[0, 'Little treats'], [100, 'Small prizes'], [300, 'Medium prizes'], [1000, 'Big goals']];
 const tierOf = cost => PRIZE_TIERS.filter(([min]) => cost >= min).pop()[1];
-const prizeEmoji = t => { t = String(t).toLowerCase();
-  return /snack/.test(t) ? '🍪' : /dj|music/.test(t) ? '🎶' : /screen|gaming|tablet/.test(t) ? '📺' : /dessert|pudding/.test(t) ? '🍨'
-    : /bed|stay up|late/.test(t) ? '🌙' : /shop|treat/.test(t) ? '🍬' : /movie|film/.test(t) ? '🎬' : /bowling/.test(t) ? '🎳'
-    : /build|lego/.test(t) ? '🧱' : /toy|card/.test(t) ? '🧸' : /outing|trip|park/.test(t) ? '🏞️' : /dinner/.test(t) ? '🍕' : '🎁'; };
+const SAVED = MeadowArt.pic('tick') + ' Saved'; // shown beside a grown-ups box once it's kept
+const prizePic = t => { t = String(t).toLowerCase();
+  return /snack/.test(t) ? 'cookie' : /dj|music/.test(t) ? 'note' : /screen|gaming|tablet/.test(t) ? 'tv' : /dessert|pudding/.test(t) ? 'ice-cream'
+    : /bed|stay up|late/.test(t) ? 'moon' : /shop|treat/.test(t) ? 'sweets' : /movie|film/.test(t) ? 'film' : /bowling/.test(t) ? 'bowling'
+    : /build|lego/.test(t) ? 'bricks' : /toy|card/.test(t) ? 'teddy' : /outing|trip|park/.test(t) ? 'park' : /dinner/.test(t) ? 'pizza' : 'gift'; };
 
 /* ---------- Bonnie's words that are the same in every game ---------- */
 const LINES = {
@@ -197,7 +198,7 @@ const LINES = {
   locked: 'Finish the level before to unlock this one!',
   paid: 'This level is in the full game. Go and get a grown-up!',
   fullGame: 'Woof! Every world is open now! Thank you!',
-  shownAll: "I've shown you the answer, {N}! Now you have a go. 🐾",
+  shownAll: "I've shown you the answer, {N}! Now you have a go.",
   shopWelcome: 'Welcome to my shop, {N}! Bones from Meadow Maths and Meadow Words all go in the same bone bowl.', // until something is bought
   shopBack: ['Welcome back to my shop, {N}!', 'Ooh, what shall we look at today?', 'Hello again, {N}! Have a look around.'],
   // the shop's lines come in lists, so a child trying things on doesn't hear the same words every time
@@ -1003,12 +1004,12 @@ const REMIND_IDS = [7101, 7102, 7103, 7104]; // fixed ids: no doubles after an u
 const REMIND_GAP_DAYS = 5;
 const REMIND_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const REMIND_HOURS = [9, 10, 12, 16, 18];
-const REMIND_TITLE = 'Bonnie 🐾';
+const REMIND_TITLE = 'Bonnie';
 const REMIND_LINES = [ // warm and low-pressure: never a name, progress, a streak or a sad Bonnie
-  "Bonnie's ready for another adventure! 🐾",
-  'Fancy a quick game in the meadow? Bonnie has saved you a spot. 🌼',
-  "Bonnie's wagging her tail. Time for a meadow adventure? 🐶",
-  "Bonnie's found her ball. Ready to play? 🎾",
+  "Bonnie's ready for another adventure!",
+  'Fancy a quick game in the meadow? Bonnie has saved you a spot.',
+  "Bonnie's wagging her tail. Time for a meadow adventure?",
+  "Bonnie's found her ball. Ready to play?",
 ];
 const hourName = h => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
 function reminderSettings() {
@@ -1070,7 +1071,7 @@ async function askReminders() {
 function remindersHTML() {
   if (!notifyPlugin()) return '';
   const r = reminderSettings();
-  return `<section><h3>🔔 Reminders</h3>
+  return `<section><h3>${MeadowArt.pic('bell')} Reminders</h3>
     <label class="tick"><input type="checkbox" id="pRemind" ${r.on ? 'checked' : ''}><span>A weekly reminder from Bonnie</span></label>
     <div class="row-btns remind-when" style="justify-content:flex-start${r.on ? '' : ';display:none'}">
       <label>Day <select id="pRemindDay">${REMIND_DAY_NAMES.map((n, i) => `<option value="${i}" ${i === r.day ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -1283,9 +1284,9 @@ const bonnieHTML = (cls = '', id = '', hat) => `<div class="bonnie ${cls}" ${id 
    FX
    ========================================================= */
 function animate(el, cls, ms = 700) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
-function hearts(el, emoji = '💖', n = 4) {
+function hearts(el, name = 'heart', n = 4) {
   if (!el || reduceMotion()) return; const r = el.getBoundingClientRect();
-  for (let i = 0; i < n; i++) { const h = document.createElement('div'); h.className = 'heart'; h.textContent = emoji;
+  for (let i = 0; i < n; i++) { const h = document.createElement('div'); h.className = 'heart'; h.innerHTML = MeadowArt.pic(name);
     h.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; h.style.top = (r.top + r.height * .2) + 'px';
     h.style.animationDelay = (i * .12) + 's'; document.body.appendChild(h); setTimeout(() => h.remove(), 1600); }
 }
@@ -1298,7 +1299,7 @@ function tickleEgg() { const now = Date.now(); tickN = now - tickAt < 2000 ? tic
 function tickle(el) {
   if (tickleEgg()) {
     animate(el, 'bonnie-spin', 1300); sfx.fanfare();
-    ['🦴', '🐾', '⭐', '💖'].forEach((e, i) => setTimeout(() => hearts(el, e, 4), i * 150));
+    ['bone', 'paw', 'star', 'heart'].forEach((e, i) => setTimeout(() => hearts(el, e, 4), i * 150));
     return fmt(rand(LINES.tickleEgg));
   }
   animate(el, 'giggle', 900); sfx.giggle(); hearts(el); return fmt(rand(LINES.tickles));
@@ -1307,8 +1308,8 @@ function banner(text) { const b = document.createElement('div'); b.className = '
 function shakeScreen() { if (!reduceMotion()) animate($('#screen'), 'shake', 420); }
 function confetti(n = 40) {
   if (reduceMotion()) return;
-  const bits = ['🦴', '🌼', '⭐', '🦋', '🌸', '🍃'];
-  for (let i = 0; i < n; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.textContent = rand(bits);
+  const bits = ['bone', 'daisy', 'star', 'butterfly', 'blossom', 'leaf'];
+  for (let i = 0; i < n; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.innerHTML = MeadowArt.pic(rand(bits));
     c.style.left = Math.random() * 100 + 'vw'; c.style.animationDuration = (2.2 + Math.random() * 2) + 's'; c.style.animationDelay = (Math.random() * .8) + 's';
     document.body.appendChild(c); setTimeout(() => c.remove(), 5200); }
 }
@@ -1321,7 +1322,7 @@ function addBones(n, fromEl, label, also) {
   if (fromEl && !reduceMotion()) {
     const r = fromEl.getBoundingClientRect(), t = chip.getBoundingClientRect();
     for (let i = 0; i < Math.min(n, 8); i++) {
-      const b = document.createElement('div'); b.className = 'fly'; b.textContent = '🦴';
+      const b = document.createElement('div'); b.className = 'fly'; b.innerHTML = MeadowArt.pic('bone');
       b.style.left = (r.left + r.width / 2 - 14 + (Math.random() * 40 - 20)) + 'px'; b.style.top = (r.top + r.height / 2 - 14) + 'px';
       document.body.appendChild(b);
       setTimeout(() => { b.style.transform = `translate(${t.left - r.left - r.width / 2 + 20}px, ${t.top - r.top - r.height / 2}px) scale(.6) rotate(360deg)`; b.style.opacity = '.3'; }, 30 + i * 70);
@@ -1380,7 +1381,7 @@ let GAME = null;   // the game this page is showing (from startGame)
 const CHEVRON = '<svg class="chev" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let G = null;      // the level being played
 let streak = 0;    // right answers in a row without Bonnie's help; 5, 10, 15… pay streak bones (RULES.streakBones)
-/* How hot the streak is: 0 below 3 in a row, 1 from 3, 2 from 5, 3 from 10. The top bar's 🔥 grows with it. */
+/* How hot the streak is: 0 below 3 in a row, 1 from 3, 2 from 5, 3 from 10. The top bar's flame grows with it. */
 const heatOf = n => (n >= 10 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0);
 const STREAK = { pays: true }; // the older bones tests set pays = false, so they check the v1.1 rules on their own
 
@@ -1390,7 +1391,7 @@ function addStyle(css, id) {
 }
 function show(html) {
   if (document.body.classList.contains('in-level')) { // leaving a level: the streak and bones go back to the top bar
-    document.body.classList.remove('in-level');
+    document.body.classList.remove('in-level'); delete document.body.dataset.place;
     const hud = $('.hud'), at = $('#shopBtn');
     if (hud) ['#streakChip', '#boneChip'].forEach(c => { if ($(c)) hud.insertBefore($(c), at); });
   }
@@ -1464,24 +1465,24 @@ function homeScreen() {
       <div>
         <h1>${esc(nameOf())}'s ${esc(GAME.title)}</h1>
         <p id="homeSay">${esc(greet)}</p>
-        <p class="note" style="font-family:var(--font-ui);margin-top:8px">Tap Bonnie to tickle her! 🐾</p>
+        <p class="note" style="font-family:var(--font-ui);margin-top:8px">Tap Bonnie to tickle her! ${MeadowArt.pic('paw')}</p>
       </div>
     </div>
     <div class="worlds">
       ${ws.map((w, i) => { const s = worldStars(w), max = w.levels.length * 3; return `
         <button class="card world-card" data-w="${esc(w.id)}">
           ${s === max ? '<span class="ribbon">MASTERED</span>' : ''}
-          <div class="wicon" style="background:${w.tint || '#F4ECDC'}">${w.icon || '🌼'}</div>
+          <div class="wicon" style="background:${w.tint || '#F4ECDC'}">${MeadowArt.icon(w.icon || 'daisy')}</div>
           <h3>World ${i + 1}: ${esc(w.name)}</h3>
           <div class="sub">${esc(w.tag || w.blurb || '')}</div>
           ${ws.some(x => x.year !== w.year) ? `<div class="note">Year ${w.year}</div>` : ''}
-          <div class="wstars">⭐ ${s} / ${max}</div>
+          <div class="wstars">${MeadowArt.pic('star')} ${s} / ${max}</div>
           ${paidLevel(w, FREE_LEVELS) && w.levels.length > FREE_LEVELS ? '<div class="free-note">Level 1 is free to play</div>' : ''}
         </button>`; }).join('') || '<p class="note on-bg">No worlds to show yet.</p>'}
     </div>
     <div class="home-actions">
-      <button class="btn green" id="goShop">🛒 Bone Shop</button>
-      <button class="btn ghost" id="goParent">🔒 Grown-ups</button>
+      <button class="btn green" id="goShop">${MeadowArt.pic('basket')} Bone Shop</button>
+      <button class="btn ghost" id="goParent">${MeadowArt.pic('lock')} Grown-ups</button>
     </div>`);
   const hb = $('#homeBonnie');
   hb.onclick = () => { const t = tickle(hb); $('#homeSay').textContent = t; say(t, { pitch: 1.4 }); };
@@ -1498,8 +1499,8 @@ function worldScreen(id) {
   show(`
     <div class="card map">
       <div class="map-head">
-        <button class="icon-btn" id="back">← Worlds</button>
-        <div style="font-size:2.4rem">${w.icon || ''}</div>
+        <button class="icon-btn" id="back">‹ Worlds</button>
+        <div style="font-size:2.4rem">${MeadowArt.icon(w.icon)}</div>
         <h2>${esc(w.name)}</h2>
       </div>
       ${w.intro ? `<p class="world-intro">${w.intro}</p>` : ''}
@@ -1507,10 +1508,10 @@ function worldScreen(id) {
         ${w.levels.map((L, l) => { const paid = paidLevel(w, l), un = !paid && levelUnlocked(w, l), st = starsOf(w, L); return `
           <button class="stone ${paid ? 'paid' : un ? '' : 'locked'}" data-l="${l}" ${un ? '' : 'aria-disabled="true"'}
             aria-label="${esc(`Level ${l + 1}: ${L.name}. ${isBoss(w, l) ? `Showdown with ${CROAK}${bossWon(w.id) ? ', beaten' : ''}! ` : ''}${L.blurb ? L.blurb + '. ' : ''}${paid ? 'In the full game: ask a grown-up.' : !un ? 'Locked: finish the level before it first.' : playedLevel(w, L) ? plural(st, 'star') + '.' : 'New!'}`.replace(/([?!.])\. /g, '$1 '))}">
-            <div class="num" style="background:${w.color || 'var(--leaf-dark)'};background:color-mix(in srgb,${w.color || 'var(--leaf-dark)'} 78%,#000)">${paid ? '<span class="padlock" aria-hidden="true"><i></i></span>' : un ? l + 1 : '🔒'}</div>
+            <div class="num" style="background:${w.color || 'var(--leaf-dark)'};background:color-mix(in srgb,${w.color || 'var(--leaf-dark)'} 78%,#000)">${paid ? '<span class="padlock" aria-hidden="true"><i></i></span>' : un ? l + 1 : MeadowArt.pic('lock')}</div>
             <div><div class="lt">Level ${l + 1}: ${esc(L.name)}${isBoss(w, l) ? ` <span class="boss-tag">Showdown!</span>` : ''}</div>
             ${L.blurb ? `<div class="lb">${esc(L.blurb)}${L.eg ? ` <span class="eg">${esc(L.eg)}</span>` : ''}</div>` : ''}
-            ${playedLevel(w, L) ? `<div class="ls" aria-label="${plural(st, 'star')}">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</div>` : paid ? '<div class="new-badge full">Full game</div>' : un ? '<div class="new-badge">New!</div>' : ''}</div>
+            ${playedLevel(w, L) ? `<div class="ls" aria-label="${plural(st, 'star')}">${MeadowArt.pic('star').repeat(st)}${MeadowArt.pic('star-off').repeat(3 - st)}</div>` : paid ? '<div class="new-badge full">Full game</div>' : un ? '<div class="new-badge">New!</div>' : ''}</div>
           </button>`; }).join('')}
       </div>
     </div>`);
@@ -1558,8 +1559,8 @@ function startLevel(worldId, levelId, via = 'map') {
   show(`
     <div class="game-top${G.boss ? ' boss-on' : ''}">
       <button class="icon-btn wood-tag" id="back" aria-label="Back to the map">${CHEVRON}<span>Map</span></button>
-      <div class="gt">${w.icon || ''} ${esc(w.name)} · Level ${li + 1}</div>
-      ${extra ? '<div class="chip extra" id="extraChip" title="Plays after the first 2 today: no bones per answer, 3 bonus bones for finishing">🎯 Extra practice</div>' : ''}
+      <div class="gt">${MeadowArt.icon(w.icon)} ${esc(w.name).replace(/^The /, '<span class="gt-the">The </span>')}<span class="gt-lv"> · Level ${li + 1}</span></div>
+      ${extra ? '<div class="chip extra" id="extraChip" title="Plays after the first 2 today: no bones per answer, 3 bonus bones for finishing">' + MeadowArt.pic('target') + ' Extra practice</div>' : ''}
       <div class="pips" id="pips" aria-hidden="true"></div>
       ${G.boss ? bossBarHTML() : ''}
       <div class="wood-chips" id="levelChips"></div>
@@ -1568,9 +1569,9 @@ function startLevel(worldId, levelId, via = 'map') {
       <section class="card play-card" id="area"></section>
       ${full ? '' : dockHTML(w)}
     </div>`);
-  // (2026-12 nav bars) in a level the page's top bar is hidden, so there's no 🏠 or 🛒 to tap by mistake mid-question:
+  // (2026-12 nav bars) in a level the page's top bar is hidden, so there's no home or shop to tap by mistake mid-question:
   // the streak and the bones sit at the end of this row instead, and ← Map asks first
-  document.body.classList.add('in-level');
+  document.body.classList.add('in-level'); document.body.dataset.place = w.id; // the world's own place stands behind its questions (js/meadow-backdrop.js)
   ['#streakChip', '#boneChip'].forEach(c => { if ($(c)) $('#levelChips').appendChild($(c)); });
   $('#back').onclick = () => stopLevel(() => worldScreen(w.id));
   if (!full) { $('#gameBonnie').onclick = askBonnie; $('#askBtn').onclick = askBonnie; }
@@ -1586,7 +1587,7 @@ function dockHTML(w) {
   return `<aside class="card dock">
         <div class="bubble" id="bubble" aria-live="polite"></div>
         ${bonnieHTML('', 'gameBonnie')}
-        <button class="btn small green" id="askBtn">🐾 Ask Bonnie</button>
+        <button class="btn small green" id="askBtn">${MeadowArt.pic('paw-light')} Ask Bonnie</button>
         <div class="ladder" title="Hint ladder" aria-hidden="true"><span>Hints</span>${hintNames(w).map((_, i) => `<span class="rung" data-r="${i + 1}">${i + 1}</span>`).join('')}</div>
       </aside>`;
 }
@@ -1693,9 +1694,9 @@ function correct(el, opts = {}) {
     streak++;
     streakBones = G.extra || !STREAK.pays ? 0 : RULES.streakBones(streak);
     const plus = streakBones ? ` <span class="banner-plus">+${streakBones} ${boneSVG()}</span>` : '';
-    if (streak === 3) { banner('🔥 3 in a row!'); sfx.streak(1); }
-    else if (streak === 5) { banner(`🌟 5 in a row! Super streak!${plus}`); sfx.streak(2); }
-    else if (streak > 5 && streak % 5 === 0) { banner(`🚀 ${streak} in a row! Unstoppable!${plus}`); sfx.streak(3); }
+    if (streak === 3) { banner(MeadowArt.pic('flame') + ' 3 in a row!'); sfx.streak(1); }
+    else if (streak === 5) { banner(`${MeadowArt.pic('star')} 5 in a row! Super streak!${plus}`); sfx.streak(2); }
+    else if (streak > 5 && streak % 5 === 0) { banner(`${MeadowArt.pic('rocket')} ${streak} in a row! Unstoppable!${plus}`); sfx.streak(3); }
     if (streak >= 3 && (streak === 3 || streak === 5 || streak % 5 === 0)) { const f = $('#streakChip .flame'); if (f) animate(f, 'flare', 700); }
   }
   if (!G.extra) { // extra practice runs pay at the end instead
@@ -1707,7 +1708,7 @@ function correct(el, opts = {}) {
   }
   if (streakBones) { G.streakBones = (G.streakBones || 0) + streakBones; addBones(streakBones, $('#streakChip') || el || $('#area'), 'streak!'); }
   renderHud();
-  const bon = $('#gameBonnie'); animate(bon, 'happy', 550); hearts(bon, '⭐', 3);
+  const bon = $('#gameBonnie'); animate(bon, 'happy', 550); hearts(bon, 'star', 3);
   const praise = opts.praise != null ? fmt(opts.praise) : wasHelped ? fmt(LINES.watched) : fmt(rand(G.w.praise || LINES.praise));
   bubble(esc(praise), false);
   say((opts.sayFirst ? opts.sayFirst + '! ' : '') + praise);
@@ -1767,13 +1768,13 @@ function finishLevel() {
     <p class="boss-line" id="endCroakSay">“${esc(croakLine)}”</p>
     ${boss.first ? '<span class="boss-stamp">New stamp in your journal!</span>' : ''}` : `${bonnieHTML('', 'endBonnie')}
     <h2>Level complete!</h2>`}
-    <div class="stars-big" aria-label="${plural(stars, 'star')}">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : 'off'}" style="animation-delay:${.2 + i * .25}s">${i < stars ? '⭐' : '☆'}</span>`).join('')}</div>
+    <div class="stars-big" aria-label="${plural(stars, 'star')}">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : 'off'}" style="animation-delay:${.2 + i * .25}s">${MeadowArt.pic(i < stars ? 'star' : 'star-off')}</span>`).join('')}</div>
     <p>${esc(msg)}</p>
     ${extra ? `<p class="kind">${esc(extra)}</p>` : ''}
     <p class="earned"><b>${boneSVG()} ${total} bones</b> earned this level!</p>
     <p class="note">${parts.join(' · ')}</p>
     <div class="btns">
-      ${hasNext ? '<button class="btn green" data-a="next">Next level →</button>' : ''}
+      ${hasNext ? '<button class="btn green" data-a="next">Next level</button>' : ''}
       <button class="btn ghost" data-a="again">Play again</button>
       <button class="btn ghost" data-a="map">${esc(w.name)}</button>
     </div>`, a => {
@@ -1872,13 +1873,13 @@ const DIG = {
   intro: ["Sniff sniff! I can smell treasure, {N}! Which mound should I dig?", "Ooh, wait! Something's buried here! Let's go off the path!", "Woof! A secret dig spot! Help me pick the right mound, {N}!"],
   ask: 'Dig the mound with the answer!',
   rhymeAsk: w => `Which mound rhymes with ${w}?`,
-  // [emoji (the plain look), what Bonnie calls it, its treasure id (Bonnie's Treasure Chest: never change an id), its name on the chest]
-  treasure: [['🦴', 'a golden bone', 'golden-bone', 'Golden bone'], ['🎾', 'my lost ball', 'lost-ball', 'Lost ball'], ['🧸', 'a teddy bear', 'teddy-bear', 'Teddy bear'],
-    ['💎', 'a shiny jewel', 'shiny-jewel', 'Shiny jewel'], ['🪙', 'a gold coin', 'gold-coin', 'Gold coin'], ['👑', 'a tiny crown', 'tiny-crown', 'Tiny crown']],
+  // [its picture (js/meadow-art.js), what Bonnie calls it, its treasure id (Bonnie's Treasure Chest: never change an id), its name on the chest]
+  treasure: [['bone', 'a golden bone', 'golden-bone', 'Golden bone'], ['tennis-ball', 'my lost ball', 'lost-ball', 'Lost ball'], ['teddy', 'a teddy bear', 'teddy-bear', 'Teddy bear'],
+    ['jewel', 'a shiny jewel', 'shiny-jewel', 'Shiny jewel'], ['coin', 'a gold coin', 'gold-coin', 'Gold coin'], ['crown', 'a tiny crown', 'tiny-crown', 'Tiny crown']],
   // said after "We found …!": a first find, or one already in the chest
   newFind: 'It’s new! I’ll put it in my treasure chest!',
   again: 'Another one for my treasure chest!',
-  junk: [['🧦', 'an old sock'], ['🥾', 'a muddy boot'], ['🪱', 'a wiggly worm'], ['🍂', 'some soggy leaves']],
+  junk: [['sock', 'an old sock'], ['boot', 'a muddy boot'], ['worm', 'a wiggly worm'], ['leaves', 'some soggy leaves']],
   found: name => `We found ${name}! Brilliant digging, {N}!`,
   oops: name => `Ha! Just ${name}!`,
   names: ['Sniff Clue', 'Paw Help', 'Watch Me!'],
@@ -1914,7 +1915,7 @@ function makeDig() {
 function playDig(q) {
   const area = $('#area');
   area.innerHTML = `<div class="dig">
-    <div class="dig-head"><span class="dig-nose" aria-hidden="true">👃</span> Bonnie smells treasure!</div>
+    <div class="dig-head"><span class="dig-nose" aria-hidden="true">${MeadowArt.pic('nose')}</span> Bonnie smells treasure!</div>
     <p class="dig-q">${q.text}</p>
     <div class="dig-field">${q.opts.map((v, i) => `<button class="mound" type="button" data-i="${i}" aria-label="Dig here: ${esc(String(v))}">
       <span class="heap" aria-hidden="true"></span><span class="find" aria-hidden="true"></span><span class="stake">${esc(String(v))}</span></button>`).join('')}</div>
@@ -1924,7 +1925,7 @@ function playDig(q) {
   function dig(m, right) {
     m.disabled = true; m.classList.add('dug', right ? 'treasure' : 'junk');
     const item = rand(right ? DIG.treasure : DIG.junk);
-    $('.find', m).textContent = item[0];
+    const find = $('.find', m); find.dataset.find = item[0]; find.innerHTML = MeadowArt.pic(item[0]);
     for (let k = 0; k < 8; k++) { // clods of earth fly up
       const c = document.createElement('i'); c.className = 'clod';
       c.style.setProperty('--dx', `${Math.round(Math.random() * 140 - 70)}px`); c.style.setProperty('--dy', `${Math.round(-50 - Math.random() * 60)}px`);
@@ -1964,7 +1965,7 @@ function playDig(q) {
    the moment it is found. The chest (on the journal's Walks page) shows which of the 6 have turned up and how many.
    It's a keepsake only: no bones, no extra digs, and the dig itself (how often, its bones) is unchanged. Resetting
    stars keeps it; deleting a player deletes it with their save; a backup has it because it's part of the save. */
-const TREASURES = DIG.treasure.map(([emoji, said, id, name]) => ({ id, name, said, emoji }));
+const TREASURES = DIG.treasure.map(([pic, said, id, name]) => ({ id, name, said, pic }));
 function keepTreasure(id) {
   if (!TREASURE_IDS.includes(id)) return { id, first: false, count: 0 };
   const before = (load().treasures || {})[id] || 0;
@@ -1980,7 +1981,7 @@ function canSayAll(text) {
   const V = window.BonnieVoice; if (!V || !V.pack || !V.pack.clips) return false;
   return V.sentences(text).every(p => { const c = V.cleanPiece(p.raw); return !V.hasWords(c) || !!V.pack.clips[V.pieceKey(c)]; });
 }
-const DIG_WORLD = { id: 'walk-dig', subject: 'walk', name: 'Secret dig', icon: '🕳️', hintNames: DIG.names, praise: [], play: playDig };
+const DIG_WORLD = { id: 'walk-dig', subject: 'walk', name: 'Secret dig', icon: 'hole', hintNames: DIG.names, praise: [], play: playDig };
 const DIG_LEVEL = { id: 'dig', name: 'Secret dig' };
 /* Every line the dig can say (for tools/make-voice.mjs) */
 function digLines() {
@@ -2002,15 +2003,15 @@ function startWalk() {
     // the surprise dig: before stop 2 to 5, from the second walk on (the very first walk stays simple)
     dig: plan.length > 1 && walkedBefore() && Math.random() < DIG.chance ? { at: 1 + Math.floor(Math.random() * (plan.length - 1)), q: makeDig(), done: false } : null, inDig: false };
   show(`
-    ${extra ? '<div class="game-top"><div class="chip extra" id="extraChip" title="Walks after the first 2 today: no bones per answer, 3 bonus bones for finishing">🎯 Extra walk</div></div>' : ''}
+    ${extra ? '<div class="game-top"><div class="chip extra" id="extraChip" title="Walks after the first 2 today: no bones per answer, 3 bonus bones for finishing">' + MeadowArt.pic('target') + ' Extra walk</div></div>' : ''}
     <div class="card walk-path" id="walkPath" role="progressbar" aria-label="Bonnie's walk" aria-valuemin="0" aria-valuemax="${plan.length}" aria-valuenow="0">
       <div class="walk-sky" aria-hidden="true"><span class="sun"></span><span class="cloud c1"></span><span class="cloud c2"></span><span class="hill h1"></span><span class="hill h2"></span>
-        <span class="deco" style="left:17%">🌳</span><span class="deco small" style="left:37%">🌷</span><span class="deco" style="left:55%">🌲</span><span class="deco small" style="left:74%">🌼</span></div>
+        <span class="deco" style="left:17%">${MeadowArt.pic('tree')}</span><span class="deco small" style="left:37%">${MeadowArt.pic('tulip')}</span><span class="deco" style="left:55%">${MeadowArt.pic('pine')}</span><span class="deco small" style="left:74%">${MeadowArt.pic('daisy')}</span></div>
       <div class="walk-track" id="walkTrack" aria-hidden="true">
         <svg class="walk-line" aria-hidden="true"><path class="trail"/><path class="trail-mid"/><path class="trail-done"/><path class="trail-dig"/></svg>
-        ${plan.map((p, i) => `<div class="wstone" data-s="${i}" title="${esc(p.w.name)}"><span class="wicon">${p.w.icon || '🐾'}</span><span class="wpaw">🐾</span></div>`).join('')}
-        <div class="wbowl" title="Home, and the bone bowl"><span>🏡</span><b>🦴</b></div>
-        ${G.dig ? '<div class="wdig" id="wdig" aria-hidden="true"><span class="mini-heap"></span><span class="sniff">❗</span></div>' : ''}
+        ${plan.map((p, i) => `<div class="wstone" data-s="${i}" title="${esc(p.w.name)}"><span class="wicon">${MeadowArt.icon(p.w.icon || 'paw')}</span><span class="wpaw">${MeadowArt.pic('paw')}</span></div>`).join('')}
+        <div class="wbowl" title="Home, and the bone bowl"><span>${MeadowArt.pic('home')}</span><b>${MeadowArt.pic('bone')}</b></div>
+        ${G.dig ? '<div class="wdig" id="wdig" aria-hidden="true"><span class="mini-heap"></span><span class="sniff">' + MeadowArt.pic('wow') + '</span></div>' : ''}
         <div class="walker" id="walker" aria-hidden="true"><div class="walker-bob">${bonnieSVG()}</div></div>
       </div>
     </div>
@@ -2018,7 +2019,7 @@ function startWalk() {
   renderPath();
   const hello = fmt(rand(LINES.walkStart));
   $('#walkQ').innerHTML = `<div class="card walk-hello"><div class="walk-hello-in">${bonnieHTML('', 'helloBonnie')}<div><p>${esc(hello)}</p>
-    <div class="walk-stops" aria-hidden="true">${plan.map(p => `<span title="${esc(p.w.name)}">${p.w.icon || '🐾'}</span>`).join('<i>·</i>')}<i>·</i><span>🏡</span></div></div></div></div>`;
+    <div class="walk-stops" aria-hidden="true">${plan.map(p => `<span title="${esc(p.w.name)}">${MeadowArt.icon(p.w.icon || 'paw')}</span>`).join('<i>·</i>')}<i>·</i><span>${MeadowArt.pic('home')}</span></div></div></div></div>`;
   animate($('#helloBonnie'), 'happy', 600);
   say(hello);
   if (extra) whenQuiet(() => say(LINES.extraPractice));
@@ -2045,7 +2046,7 @@ function renderPath() {
     const a = pts[G.dig.at - 1], b = pts[G.dig.at], x = (a[0] + b[0]) / 2 + 14, y = (a[1] + b[1]) / 2 - 26;
     dig.style.left = `${x - dig.offsetWidth / 2}px`; dig.style.top = `${y - dig.offsetHeight / 2}px`;
     const on = G.inDig || G.dig.done;
-    dig.classList.toggle('on', on); dig.classList.toggle('dug', G.dig.done); $('.sniff', dig).textContent = G.dig.done ? '✨' : '❗';
+    dig.classList.toggle('on', on); dig.classList.toggle('dug', G.dig.done); $('.sniff', dig).innerHTML = MeadowArt.pic(G.dig.done ? 'sparkle' : 'wow');
     $('.trail-dig', svg).setAttribute('d', on ? `M${x - 14},${(a[1] + b[1]) / 2} Q${x - 20},${y + 14} ${x},${y + 8}` : '');
   }
   const at = G.inDig && dig ? dig : G.i < G.count ? stones[G.i] : bowl, wk = $('#walker');
@@ -2115,15 +2116,15 @@ function finishWalk() {
   if (G.askBones) parts.push(`${G.askBones} for asking Bonnie`);
   modal(`
     ${bonnieHTML('', 'endBonnie')}
-    <div class="paw-stamp" aria-hidden="true">🐾</div>
+    <div class="paw-stamp" aria-hidden="true">${MeadowArt.pic('paw')}</div>
     <h2>Walk done!</h2>
     <p>${esc(msg)}</p>
-    ${up ? `<p class="kind">🐾 ${days} days in a row!</p>` : ''}
+    ${up ? `<p class="kind">${MeadowArt.pic('paw')} ${days} days in a row!</p>` : ''}
     <p class="earned"><b>${boneSVG()} ${total} bones</b> on our walk!</p>
     <p class="note">${parts.join(' · ')}</p>
     <div class="btns">
-      <button class="btn green" data-a="home">🏠 Back to the Clubhouse</button>
-      <button class="btn ghost" data-a="again">🐾 Another walk</button>
+      <button class="btn green" data-a="home">${MeadowArt.pic('home')} Back to the Clubhouse</button>
+      <button class="btn ghost" data-a="again">${MeadowArt.pic('paw')} Another walk</button>
     </div>`, a => { if (a === 'again') startWalk(); else location.href = GAME.homeHref; });
   const eb = $('#endBonnie'); eb.style.margin = '0 auto'; animate(eb, 'happy', 600);
   say([msg, G.extra ? LINES.extraDone : ''].filter(Boolean).join(' '));
@@ -2134,7 +2135,7 @@ function stopWalk(href) {
   if (!G || !G.walk || G.done) { location.href = href; return; }
   say(LINES.walkStop);
   modal(`${bonnieHTML('small', 'stopBonnie')}<h2>Stop the walk?</h2><p>${esc(fmt(LINES.walkStop))}</p>
-    <div class="btns"><button class="btn green" data-a="stay">🐾 Keep walking</button><button class="btn ghost" data-a="go">Stop</button></div>`,
+    <div class="btns"><button class="btn green" data-a="stay">${MeadowArt.pic('paw-light')} Keep walking</button><button class="btn ghost" data-a="go">Stop</button></div>`,
     a => { if (a === 'go') location.href = href; });
   const sb = $('#stopBonnie'); if (sb) sb.style.margin = '0 auto';
 }
@@ -2144,7 +2145,7 @@ function stopLevel(go) {
   if (!G || G.walk || G.done || !(G.i || G.warm || G.mistakes || G.helps || G.answerBones)) { go(); return; }
   say(LINES.levelStop);
   modal(`${bonnieHTML('small', 'stopBonnie')}<h2>Leave this level?</h2><p>${esc(fmt(LINES.levelStop).replace(/^Leave this level\? /, ''))}</p>
-    <div class="btns"><button class="btn green" data-a="stay">🐾 Keep playing</button><button class="btn ghost" data-a="go">Leave</button></div>`,
+    <div class="btns"><button class="btn green" data-a="stay">${MeadowArt.pic('paw-light')} Keep playing</button><button class="btn ghost" data-a="go">Leave</button></div>`,
     a => { if (a === 'go') go(); });
   const sb = $('#stopBonnie'); if (sb) sb.style.margin = '0 auto';
 }
@@ -2162,39 +2163,39 @@ function walkInfo() {
 let shopTab = 'hats', shopFromClub = false;
 function shopScreen(opts = {}) {
   G = null; S = load(); music().screen('shop');
-  const tabs = { hats: '🎒 <span class="lbl">Bonnie’s </span>Gear', themes: '🎨 Themes', prizes: '🎁 <span class="lbl">Real </span>Prizes' }; // the words in .lbl are left out on a phone
+  const tabs = { hats: MeadowArt.pic('backpack') + ' <span class="lbl">Bonnie’s </span>Gear', themes: MeadowArt.pic('palette') + ' Themes', prizes: MeadowArt.pic('gift') + ' <span class="lbl">Real </span>Prizes' }; // the words in .lbl are left out on a phone
   const more = cost => `<span class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(S.bones / cost * 100))}%"></i></span><div class="note">${cost - S.bones} more to go!</div>`;
   let body = '';
   if (shopTab === 'hats') body = SLOTS.map(sl => `<h3 class="tier">${sl.name}</h3>` + HATS.filter(h => h.slot === sl.id).map(h => {
     const own = S.owned.hats.includes(h.id), on = S[sl.key] === h.id;
     return `<div class="card item"><div class="hatprev">${bonnieSVG(h.id)}</div><b>${h.name}</b>
-      ${own ? (on ? `<div class="note">Wearing ✓</div><button class="btn small ghost" data-off="${sl.key}">${sl.off}</button>`
+      ${own ? (on ? `<div class="note">Wearing ${MeadowArt.pic('tick')}</div><button class="btn small ghost" data-off="${sl.key}">${sl.off}</button>`
           : `<button class="btn small green" data-wear="${h.id}">Wear</button>`)
-        : `<div class="cost">🦴 ${h.cost}</div>${S.bones >= h.cost ? `<button class="btn small" data-buy="hats:${h.id}">Buy</button>` : more(h.cost)}`}</div>`; }).join('')).join('')
+        : `<div class="cost">${MeadowArt.pic('bone')} ${h.cost}</div>${S.bones >= h.cost ? `<button class="btn small" data-buy="hats:${h.id}">Buy</button>` : more(h.cost)}`}</div>`; }).join('')).join('')
     + `<h3 class="tier">Bonnie’s coat</h3>` + COATS.map(c => {
     const own = S.owned.coats.includes(c.id), on = (S.coat || 'chocolate') === c.id;
     return `<div class="card item"><div class="hatprev" style="${coatVars(c)}">${bonnieSVG('')}</div><b>${c.name}</b>
-      ${own ? (on ? '<div class="note">Wearing ✓</div>' : `<button class="btn small green" data-coat="${c.id}">Wear</button>`)
-        : `<div class="cost">🦴 ${c.cost}</div>${S.bones >= c.cost ? `<button class="btn small" data-buy="coats:${c.id}">Buy</button>` : more(c.cost)}`}</div>`; }).join('');
+      ${own ? (on ? '<div class="note">Wearing ' + MeadowArt.pic('tick') + '</div>' : `<button class="btn small green" data-coat="${c.id}">Wear</button>`)
+        : `<div class="cost">${MeadowArt.pic('bone')} ${c.cost}</div>${S.bones >= c.cost ? `<button class="btn small" data-buy="coats:${c.id}">Buy</button>` : more(c.cost)}`}</div>`; }).join('');
   if (shopTab === 'themes') body = THEMES.map(t => {
     const own = S.owned.themes.includes(t.id), on = S.theme === t.id;
     return `<div class="card item"><div class="swatch" style="background:${t.sw}"></div><b>${t.name}</b>
-      ${own ? `<button class="btn small ${on ? 'ghost' : 'green'}" data-usetheme="${t.id}" ${on ? 'disabled' : ''}>${on ? 'Using ✓' : 'Use'}</button>`
-        : `<div class="cost">🦴 ${t.cost}</div>${S.bones >= t.cost ? `<button class="btn small" data-buy="themes:${t.id}">Buy</button>` : more(t.cost)}`}</div>`; }).join('');
+      ${own ? `<button class="btn small ${on ? 'ghost' : 'green'}" data-usetheme="${t.id}" ${on ? 'disabled' : ''}>${on ? 'Using ' + MeadowArt.pic('tick') : 'Use'}</button>`
+        : `<div class="cost">${MeadowArt.pic('bone')} ${t.cost}</div>${S.bones >= t.cost ? `<button class="btn small" data-buy="themes:${t.id}">Buy</button>` : more(t.cost)}`}</div>`; }).join('');
   if (shopTab === 'prizes') {
     const list = S.rewards.slice().sort((a, b) => a.cost - b.cost);
     body = list.length ? list.map((p, i) => `${i === 0 || tierOf(list[i - 1].cost) !== tierOf(p.cost) ? `<h3 class="tier">${tierOf(p.cost)}</h3>` : ''}
-      <div class="card item"><div class="ie">${prizeEmoji(p.title)}</div><b>${esc(p.title)}</b>
+      <div class="card item"><div class="ie">${MeadowArt.pic(prizePic(p.title))}</div><b>${esc(p.title)}</b>
       ${p.desc ? `<div class="note">${esc(p.desc)}</div>` : ''}
-      <div class="cost">🦴 ${p.cost}</div>${S.bones >= p.cost ? `<button class="btn small berry" data-prize="${esc(p.id)}">Swap bones</button>` : more(p.cost)}</div>`).join('')
+      <div class="cost">${MeadowArt.pic('bone')} ${p.cost}</div>${S.bones >= p.cost ? `<button class="btn small berry" data-prize="${esc(p.id)}">Swap bones</button>` : more(p.cost)}</div>`).join('')
       : '<p class="note">No prizes yet. Ask a grown-up to add some!</p>';
   }
   show(`
     <div class="card shop" style="padding:20px">
       <div class="map-head">
-        <button class="icon-btn" id="back">${shopFromClub ? '← Clubhouse' : '← Home'}</button>
-        <h2>🛒 Bonnie's Bone Shop</h2>
-        <div class="chip bones" style="margin-left:auto">🦴 ${S.bones}</div>
+        <button class="icon-btn" id="back">${shopFromClub ? '‹ Clubhouse' : '‹ Home'}</button>
+        <h2>${MeadowArt.pic('basket')} Bonnie's Bone Shop</h2>
+        <div class="chip bones" style="margin-left:auto">${MeadowArt.pic('bone')} ${S.bones}</div>
       </div>
       <div class="shop-hello">
         ${bonnieHTML('', 'shopBonnie')}
@@ -2202,7 +2203,7 @@ function shopScreen(opts = {}) {
       </div>
       <div class="tabs" role="group" aria-label="Shop sections">${Object.entries(tabs).map(([k, v]) => `<button class="tab ${shopTab === k ? 'on' : ''}" data-tab="${k}" aria-pressed="${shopTab === k}">${v}</button>`).join('')}</div>
       ${shopTab === 'prizes' ? `<p class="note">Real prizes are set by your grown-up. When you swap, a grown-up holds a button to say yes!</p>
-        <div class="row-btns prize-edit"><button class="btn small ghost" id="editPrizes">🔒 Grown-ups: change these prizes</button></div>` : ''}
+        <div class="row-btns prize-edit"><button class="btn small ghost" id="editPrizes">${MeadowArt.pic('lock')} Grown-ups: change these prizes</button></div>` : ''}
       <div class="shop-grid">${body}</div>
     </div>`);
   const shopSay = text => { $('#shopSay').textContent = fmt(text); say(text); };
@@ -2240,7 +2241,7 @@ function confirmBuy(tab, id) {
 function confirmPrize(id) {
   const p = S.rewards.find(x => x.id === id); if (!p) return;
   const bg = modal(`${bonnieHTML('', '', undefined)}<h2>Get a grown-up!</h2>
-    <div class="card item can"><div class="ie">${prizeEmoji(p.title)}</div><b>${esc(p.title)}</b><div class="cost">🦴 ${p.cost}</div></div>
+    <div class="card item can"><div class="ie">${MeadowArt.pic(prizePic(p.title))}</div><b>${esc(p.title)}</b><div class="cost">${MeadowArt.pic('bone')} ${p.cost}</div></div>
     <p>Show this to a grown-up. They hold the button to say yes.</p>
     ${holdBtn('Grown-up: hold to say yes')}
     <div class="btns"><button class="btn ghost" data-a="no">Not now</button></div>`);
@@ -2271,7 +2272,7 @@ let parentFromClub = false;
 function parentGate(then = parentScreen, what = 'open settings') {
   if (gateOpen()) { then(); return; }
   const a = randInt(6, 9), b = randInt(11, 12); // too hard for a 6 to 8 year old, quick for a grown-up
-  const bg = modal(`<h2>🔒 Grown-ups only</h2><p>To ${what}, please answer:</p>
+  const bg = modal(`<h2>${MeadowArt.pic('lock')} Grown-ups only</h2><p>To ${what}, please answer:</p>
     <p style="font-size:2rem;font-weight:700">${a} × ${b} = ?</p>
     <input type="number" inputmode="numeric" id="gateAns" aria-label="Answer"><p class="note" id="gateMsg" aria-live="polite"></p>
     <div class="btns"><button class="btn green" data-a="ok">Unlock</button><button class="btn ghost" data-a="cancel">Cancel</button></div>`, act => {
@@ -2296,7 +2297,7 @@ function unlockScreen() {
   const mine = subjectWorlds(GAME.subject), levels = mine.reduce((n, w) => n + w.levels.length, 0);
   show(`
     <div class="card parent unlock">
-      <div class="map-head"><button class="icon-btn" id="back">← Back</button><h2>Unlock the full game</h2></div>
+      <div class="map-head"><button class="icon-btn" id="back">‹ Back</button><h2>Unlock the full game</h2></div>
       <p>The free game has Bonnie's Walk and the first level of every world. The full game opens every level in Meadow Maths and Meadow Words, and keeps them open.</p>
       ${mine.length ? `<p><b>In ${esc(GAME.title)}:</b> ${plural(mine.length, 'world')} and ${plural(levels, 'level')} (${plural(mine.length * FREE_LEVELS, 'level')} free).</p>` : ''}
       <p class="note">One payment. No subscription, no adverts and nothing else to buy.</p>
@@ -2403,13 +2404,13 @@ function weekPanelHTML() {
   const r = weekReport(), [y, m, d] = r.weekFrom.split('-').map(Number);
   const monday = new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const row = (label, f) => `<tr><th>${label}</th>${r.spans.map(sp => `<td>${f(sp)}</td>`).join('')}</tr>`;
-  return `<section class="week-panel"><h3>📅 This week</h3>
+  return `<section class="week-panel"><h3>${MeadowArt.pic('calendar')} This week</h3>
     <p class="note">From ${esc(monday)} to today. Every maths level counted here was opened by ${esc(nameOf())} from the map: walks never open a level.</p>
     <div class="log-wrap"><table class="log week"><thead><tr><th></th>${r.spans.map(sp => `<th>${sp.label}</th>`).join('')}</tr></thead><tbody>
-      ${row('🐾 Walks finished', sp => sp.walks)}
-      ${row('🔢 Maths levels opened', sp => sp.mathsStarts ? `${sp.mathsStarts} <small>(${plural(sp.mathsLevels, 'level')}, ${plural(sp.mathsDays, 'day')})</small>` : '0')}
-      ${row('⭐ New stars: English', sp => sp.stars.english)}
-      ${row('⭐ New stars: Maths', sp => sp.stars.maths)}
+      ${row(MeadowArt.pic('paw') + ' Walks finished', sp => sp.walks)}
+      ${row(MeadowArt.pic('sums') + ' Maths levels opened', sp => sp.mathsStarts ? `${sp.mathsStarts} <small>(${plural(sp.mathsLevels, 'level')}, ${plural(sp.mathsDays, 'day')})</small>` : '0')}
+      ${row(MeadowArt.pic('star') + ' New stars: English', sp => sp.stars.english)}
+      ${row(MeadowArt.pic('star') + ' New stars: Maths', sp => sp.stars.maths)}
     </tbody></table></div>
     <p>Walk streak: <b>${plural(r.streak, 'day')}</b> in a row.</p>
     <h4>Maths opened this week</h4>
@@ -2587,10 +2588,10 @@ function parentScreen() {
         ${S.settings.prizesEdited ? '' : '<p class="prize-start">These are starter prizes. Change them to suit your family.</p>'}
         <p class="note">These show in the Bone Shop. Changes save as you type. Claiming a prize needs a grown-up to hold a button for 3 seconds.</p>
         <div id="prizeList">${S.rewards.map(p => `<div class="prize-row" data-id="${esc(p.id)}">
-          <span class="pe">${prizeEmoji(p.title)}</span>
+          <span class="pe">${MeadowArt.pic(prizePic(p.title))}</span>
           <input type="text" value="${esc(p.title)}" data-f="title" maxlength="60" aria-label="Prize name">
           <input type="number" value="${p.cost}" data-f="cost" min="1" max="9999" inputmode="numeric" aria-label="Cost in bones">
-          <button class="btn small ghost" data-del="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">✕</button>
+          <button class="btn small ghost" data-del="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">${MeadowArt.pic('close')}</button>
           <input type="text" value="${esc(p.desc || '')}" data-f="desc" maxlength="120" class="pdesc" placeholder="Short description (optional)" aria-label="Description"></div>`).join('')}</div>
         <div class="row-btns" style="justify-content:flex-start;margin-top:8px">
           <button class="btn small" id="addPrize">+ Add prize</button>
@@ -2628,7 +2629,7 @@ function parentScreen() {
   // Bonnie only says a name she has a recording of; for any other name she says the same lines without it.
   const nameSay = () => {
     const v = $('#pName').value.trim(), BV = window.BonnieVoice;
-    $('#nameSay').textContent = !v || !BV || !BV.pack ? '' : BV.canSay(v) ? `Bonnie can say this name ✓` : `Bonnie will write this name but not say it. She says "Well done!" where she would say "Well done, ${nameCase(v)}!"`;
+    $('#nameSay').textContent = !v || !BV || !BV.pack ? '' : BV.canSay(v) ? `Bonnie can say this name` : `Bonnie will write this name but not say it. She says "Well done!" where she would say "Well done, ${nameCase(v)}!"`;
   };
   nameSay(); $('#pName').oninput = nameSay;
   if (window.BonnieVoice && !window.BonnieVoice.pack && window.BonnieVoice.loading) window.BonnieVoice.loading.then(() => { if ($('#nameSay')) nameSay(); });
@@ -2636,7 +2637,7 @@ function parentScreen() {
     e.preventDefault();
     const v = $('#pName').value.trim();
     if (!v) { $('#pName').value = S.name || ''; $('#nameOk').textContent = 'A name is needed.'; return; }
-    mutate(s => { s.name = v; }); parentScreen(); $('#nameOk').textContent = 'Saved ✓';
+    mutate(s => { s.name = v; }); parentScreen(); $('#nameOk').innerHTML = SAVED;
   };
   $('#back').onclick = leaveParent;
   if ($('#pFull')) $('#pFull').onclick = unlockScreen;
@@ -2647,15 +2648,15 @@ function parentScreen() {
     a => { if (a === 'yes') { removePlayer(b.dataset.rmplayer); S = load(); parentScreen(); } }));
   const showRank = () => { const r = $('#pRank'); if (r) r.innerHTML = `Rank: <b>${esc(rankOf(S).label)}</b> · ${plural(S.earned, 'bone')} earned in all. Spending bones or lowering the balance never lowers a rank; bones added here count towards it.`; };
   $$('[data-bone]').forEach(b => b.onclick = () => { mutate(s => { s.bones = Math.max(0, s.bones + +b.dataset.bone); }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; showRank(); });
-  $('#boneForm').onsubmit = e => { e.preventDefault(); const v = int($('#boneSet').value, 0, 99999); mutate(s => { s.bones = v; }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; showRank(); $('#boneOk').textContent = 'Saved ✓'; };
+  $('#boneForm').onsubmit = e => { e.preventDefault(); const v = int($('#boneSet').value, 0, 99999); mutate(s => { s.bones = v; }); $('#pBones').textContent = S.bones; $('#boneSet').value = S.bones; showRank(); $('#boneOk').innerHTML = SAVED; };
   // prizes save as you type
-  const prizeOk = () => { $('#prizeOk').textContent = 'Saved ✓'; };
+  const prizeOk = () => { $('#prizeOk').innerHTML = SAVED; };
   $('#prizeList').addEventListener('input', e => {
     const row = e.target.closest('[data-id]'), f = e.target.dataset.f; if (!row || !f) return;
     mutate(s => { const r = s.rewards.find(x => x.id === row.dataset.id); if (!r) return;
       if (f === 'cost') { const v = int(e.target.value, 0, 9999); if (v > 0) r.cost = v; } else r[f] = e.target.value;
       s.settings.prizesEdited = true; });
-    if (f === 'title') $('.pe', row).textContent = prizeEmoji(e.target.value);
+    if (f === 'title') $('.pe', row).innerHTML = MeadowArt.pic(prizePic(e.target.value));
     prizeOk();
   });
   $('#prizeList').addEventListener('change', e => { // tidy a box when the grown-up leaves it
@@ -2815,7 +2816,7 @@ button{font-family:inherit;font-size:100%;color:inherit;cursor:pointer;border:no
 .chip.bones.bump{animation:bump .45s}
 .chip.streak{transition:all .25s}
 .chip.streak.hot{background:linear-gradient(180deg,#FFE7A8,#F2C14E);border-color:#D9A22F}
-/* Bigger streaks (1.2): the 🔥 grows with the streak (transform only, so the slim top bar never changes size) */
+/* Bigger streaks (1.2): the flame grows with the streak (transform only, so the slim top bar never changes size) */
 .chip.streak .flame{display:inline-block;transform-origin:50% 85%;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .chip.streak[data-heat="1"] .flame{transform:scale(1.15)}
 .chip.streak[data-heat="2"] .flame{transform:scale(1.32)}
@@ -2973,7 +2974,7 @@ body[data-theme="pixel"] .walk-sky .h1{background:#63C74D}body[data-theme="pixel
 .mound.dug .heap{height:28%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#3E2A18 0 48%,#7E5430 50%,#A9773F 100%)}
 .mound.dug .find{opacity:1;transform:translate(-50%,0) scale(1)}
 .mound.treasure .find{bottom:58%;font-size:clamp(2.8rem,7vw,3.6rem);filter:drop-shadow(0 0 10px rgba(255,214,90,.95)) drop-shadow(0 0 3px #fff);animation:treasure 1.2s ease-in-out .6s infinite alternate}
-.mound.treasure::after{content:"✨";position:absolute;left:50%;bottom:86%;transform:translateX(-50%);font-size:1.6rem;animation:sniffBob .6s ease-in-out infinite alternate}
+.mound.treasure::after{content:"";width:1.3em;height:1.3em;background:var(--pic-sparkle) center/contain no-repeat;position:absolute;left:50%;bottom:86%;transform:translateX(-50%);font-size:1.6rem;animation:sniffBob .6s ease-in-out infinite alternate}
 .mound.treasure .stake{background:linear-gradient(180deg,#BFE3A8,var(--leaf));border-color:var(--leaf-dark)}
 .mound.junk{opacity:.55}
 .mound.junk .find{filter:grayscale(.2)}
@@ -3045,8 +3046,8 @@ body[data-theme="pixel"] .walk-sky .h1{background:#63C74D}body[data-theme="pixel
 .parent .group{border-top:3px solid var(--line);padding-top:14px}.parent .group h3{font-size:1.3rem}.parent .group+section{border-top:0;padding-top:0}
 .parent summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}
 .parent summary::-webkit-details-marker{display:none}
-.parent summary::after{content:'▸';margin-left:auto;font-size:1.2rem;color:var(--ink-soft)}
-.parent details[open]>summary::after{content:'▾'}
+.parent summary::after{content:'';margin-left:auto;margin-right:6px;width:9px;height:9px;border:solid var(--ink-soft);border-width:0 3px 3px 0;border-radius:2px;transform:rotate(-45deg);transition:transform .15s}
+.parent details[open]>summary::after{transform:rotate(45deg)}
 .parent details.how{margin-top:8px}.parent details.how summary{font-weight:600;font-size:.95rem;justify-content:flex-start}.parent details.how summary::after{margin-left:0}
 .parent input[type=text],.parent input[type=number],.parent select{font-family:inherit;font-size:1rem;padding:8px 10px;min-height:44px;border-radius:10px;border:2px solid var(--card-edge);background:#fff;color:var(--ink)}
 .parent .remind-when label{display:inline-flex;align-items:center;gap:8px;margin:0}
@@ -3103,6 +3104,7 @@ ${TIP_CSS}
 .modal p.note{font-family:var(--font-ui);font-size:1rem}
 .modal p.kind{color:var(--leaf-dark);font-weight:700}
 .modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.modal input:focus{outline:3px solid var(--accent);outline-offset:1px}
 .modal input{font-size:1.5rem;width:140px;text-align:center;padding:8px;border-radius:12px;border:2px solid var(--card-edge);font-family:inherit}
 .stars-big{font-size:3rem;letter-spacing:6px}
 .stars-big span{display:inline-block;animation:starIn .5s both}
@@ -3144,7 +3146,7 @@ ${TIP_CSS}
 /* (2026-12) The top bars of a level and of Bonnie's Walk: the same wooden signs as the maps, the Bone Shop and the journal.
    A back sign is a signpost pointing left with the place it goes to ("‹ Map", "‹ Clubhouse"); the streak and the bones are
    wooden tags at the right-hand end. In a level the whole bar is one row: ‹ Map, the place and level with the dots under
-   it, then the streak and the bones (the page's own top bar, with 🏠 and 🛒, is hidden while a level is played). */
+   it, then the streak and the bones (the page's own top bar, with home and shop, is hidden while a level is played). */
 .icon-btn.wood-tag{gap:4px;min-height:46px;min-width:48px;padding:0 12px 0 20px;border:0;border-radius:0;background:#EDC994;color:#5C3D1E;
   font:700 1.15rem Fredoka,system-ui,sans-serif;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);box-shadow:inset 0 -4px 0 rgba(154,106,58,.55);filter:drop-shadow(0 2px 0 #9A6A3A);flex:none;white-space:nowrap}
 .icon-btn.wood-tag:active{transform:translateY(2px);filter:none}
@@ -3157,6 +3159,8 @@ ${TIP_CSS}
 body.in-level .hud{display:none}
 .game-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:12px;row-gap:4px}
 .game-top #back{grid-column:1;grid-row:1 / span 2}
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .game-top .gt{grid-column:2;grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .game-top .pips,.game-top.boss-on .boss{grid-column:2;grid-row:2;margin-left:0;justify-self:start}
 .game-top .chip.extra{grid-column:3;grid-row:1 / span 2}
@@ -3179,13 +3183,15 @@ body.in-level .hud{display:none}
   .hud .chip{flex:none;padding:5px 10px;min-height:40px}
   .hud .chip.bones{font-size:1.05rem}
   .game-top{column-gap:8px;row-gap:2px;margin-bottom:8px}
-  .game-top .gt{font-size:1rem}
+  .game-top .gt{font-size:1rem;line-height:1.05;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* a long name takes two lines, never "The Array Or…" */
+  .game-top .gt svg,.game-top .gt-lv{display:none}
   .game-top .pips{gap:5px}
   .icon-btn.wood-tag{font-size:1.05rem;padding:0 10px 0 18px}
   .wood-chips{gap:4px}
   .wood-chips .chip{padding:5px 9px;min-height:40px}
   .game-top .pip{width:11px;height:11px}
   .game-top .pip.now{transform:scale(1.2)}
+  @media (max-width:390px){.game-top .gt-the{display:none}.game-top .pips{gap:3px}.game-top .pip{width:9px;height:9px;border-width:2px}}
   .game-top .chip.extra{font-size:.95rem;padding:4px 10px}
   /* Bonnie's card goes under the question, as a slim card: Bonnie and her words, then Ask Bonnie and the hints */
   .game-main{gap:12px}
@@ -3241,7 +3247,7 @@ body.in-level .hud{display:none}
    ========================================================= */
 function startGame(opts = {}) {
   if (window.__VOICE_LINES_ONLY__) { GAME = { greets: [], ...opts }; S = load(); return; } // tools/make-voice.mjs only reads the lines
-  GAME = { title: 'Meadow', icon: '🌼', homeHref: 'index.html', needName: true, greets: ['Hello {N}! Pick a world to explore!'], ...opts };
+  GAME = { title: 'Meadow', icon: 'daisy', homeHref: 'index.html', needName: true, greets: ['Hello {N}! Pick a world to explore!'], ...opts };
   if (opts.saveKey) KEY = opts.saveKey;
   S = load();
   if (GAME.needName && !S.name) { location.replace(GAME.homeHref); return; }
@@ -3263,10 +3269,10 @@ function startGame(opts = {}) {
     <div id="app">
       <header class="hud">
         <a class="icon-btn wood-tag" href="${esc(GAME.homeHref)}" title="Back to the Clubhouse" aria-label="Back to the Clubhouse">${CHEVRON}<span>Clubhouse</span></a>
-        <div class="title" id="homeLink" role="button" tabindex="0"><span aria-hidden="true">${GAME.icon}</span> <span id="appTitle"></span></div>
-        <div class="chip streak" id="streakChip" title="Right answers in a row"><span class="flame" aria-hidden="true">🔥</span> <span id="streakNum">0</span><span class="sr"> right in a row</span></div>
+        <div class="title" id="homeLink" role="button" tabindex="0"><span aria-hidden="true">${MeadowArt.icon(GAME.icon)}</span> <span id="appTitle"></span></div>
+        <div class="chip streak" id="streakChip" title="Right answers in a row"><span class="flame" aria-hidden="true">${MeadowArt.pic('flame')}</span> <span id="streakNum">0</span><span class="sr"> right in a row</span></div>
         <div class="chip bones" id="boneChip" title="Your bones">${boneSVG()} <span id="boneNum">0</span><span class="sr"> bones</span></div>
-        <button class="icon-btn" id="shopBtn" aria-label="Bone Shop"><span aria-hidden="true">🛒</span><span class="lbl"> Bone Shop</span></button>
+        <button class="icon-btn" id="shopBtn" aria-label="Bone Shop"><span aria-hidden="true">${MeadowArt.pic('basket')}</span><span class="lbl"> Bone Shop</span></button>
       </header>
       <main id="screen"></main>
     </div>`);

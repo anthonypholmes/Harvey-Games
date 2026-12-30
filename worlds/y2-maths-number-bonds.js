@@ -455,7 +455,7 @@ const VOICE_LINES = [
 ];
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-number-bonds', name: 'Number Bonds Burrow', tag: 'Adding and taking away', icon: '🐰', color: '#A0673A', tint: '#F5EADF',
+  id: 'y2-maths-number-bonds', name: 'Number Bonds Burrow', tag: 'Adding and taking away', icon: 'bunny', color: '#A0673A', tint: '#F5EADF',
   intro: 'Help Bonnie dig up number facts in the rabbit burrows. A <b>number bond</b> is two numbers that make another, like 7 and 3 make 10. Tap the burrows to fill them up!',
   ids: ['bonds-10', 'bonds-20', 'tens-facts', 'add-ones-tens', 'two-digit', 'three-numbers', 'fact-families'],
   levels: LEVELS,

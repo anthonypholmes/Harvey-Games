@@ -65,7 +65,7 @@ const STORY_TIPS = {
 const CSS = `
 /* ---------- Story nook ---------- */
 .story{font-family:var(--font-read);font-size:clamp(1.35rem,3vw,1.75rem);line-height:1.7;padding:18px 22px;background:#FFFDF8;border-radius:18px;border:2px solid var(--line);position:relative}
-.story::before{content:"📖";position:absolute;top:-18px;left:-10px;font-size:2rem;transform:rotate(-12deg)}
+.story::before{content:"";width:1.2em;height:1.2em;background:var(--pic-book) center/contain no-repeat;position:absolute;top:-18px;left:-10px;font-size:2rem;transform:rotate(-12deg)}
 .story .w{padding:2px 3px;border-radius:6px;transition:background .15s}
 .story .w.hl{background:var(--gold)}
 .story .w.ev{background:#CFE8BE;box-shadow:0 0 0 2px var(--leaf);font-weight:700;text-decoration:underline 3px var(--leaf-dark);text-underline-offset:4px} /* bold and underlined too, so the clue isn't shown by colour alone */
@@ -83,6 +83,7 @@ const CSS = `
   .story::before{top:-14px;left:-6px;font-size:1.6rem}
   .question{font-size:1.25rem;margin:14px 0 8px}
   .opts{gap:8px}
+  .opts>.opt:nth-child(3):last-child{grid-column:1/-1;justify-self:center;min-width:calc(50% - 4px)} /* the third of three sits in the middle */
   .opt{font-size:1.25rem;padding:10px 14px}
 }
 `;
@@ -102,8 +103,8 @@ function playStory(item, ctx) {
   const area = ctx.area;
   area.innerHTML = `
     <div class="story" id="story">${html}</div>
-    <div class="row-btns" style="margin-top:12px"><button class="btn small" id="read">🔊 Read it to me</button></div>
-    <div class="question">❓ ${esc(q)} <button class="btn small ghost" id="hearQ" aria-label="Hear the question">🔊</button></div>
+    <div class="row-btns" style="margin-top:12px"><button class="btn small" id="read">${MeadowArt.pic('sound-light')} Read it to me</button></div>
+    <div class="question"><span>${MeadowArt.pic('question')} ${esc(q)}</span> <button class="btn small ghost" id="hearQ" aria-label="Hear the question">${MeadowArt.pic('sound')}</button></div>
     <div class="opts" id="opts">${opts.map(o => `<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
   const wordEls = $$('#story .w');
   function readAloud(textToSay = spoken, then) {
@@ -324,7 +325,7 @@ const NOOK_CSS = `
 /* ---------- Story Nook, levels 6 to 9 ---------- */
 .story.nk-poem .nk-s{display:block}
 .story.nk-facts{background:#FBFDF7}
-.story.nk-facts::before{content:"🔎"}
+.story.nk-facts::before{background-image:var(--pic-lens)}
 .nk-title{font-family:var(--font-ui);font-weight:700;font-size:1.15em;margin:0 0 4px}
 .nk-h{display:block;font-family:var(--font-ui);font-weight:700;font-size:.8em;color:var(--leaf-dark);margin:10px 0 0;letter-spacing:.01em}
 .nk-s{border-radius:8px;transition:background .15s,opacity .15s}
@@ -336,20 +337,20 @@ const NOOK_CSS = `
 .nk-s.glow{box-shadow:0 0 0 5px rgba(242,193,78,.85)}
 .nk-s.nope{animation:shake .45s;text-decoration:line-through 2px}
 .nk .opt.wrong{text-decoration:line-through 3px}
-.nk .opt.right::before{content:"✓ "}
-.nk .question>span{flex:1 1 0;min-width:0} /* the question wraps beside its icon and its 🔊 button */
+.nk .opt.right::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.25em;background:var(--pic-tick) center/contain no-repeat}
+.nk .question>span{flex:1 1 0;min-width:0} /* the question wraps beside its icon and its Hear button */
 .nk-evtip{margin:-4px 0 10px;padding:6px 10px;border-radius:12px;background:#FFF4D6;border:2px solid #F2D58A;font-family:var(--font-ui);font-weight:700;font-size:.8em;line-height:1.3}
 .story{scroll-margin-top:24px}
 .nk-why{margin-top:14px;padding:12px 16px;border-radius:16px;background:#EAF5E1;border:2px solid var(--leaf);font-family:var(--font-read);font-size:1.15rem;line-height:1.45}
-.nk-why::before{content:"💡 "}
+.nk-why::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.3em;background:var(--pic-bulb) center/contain no-repeat}
 .nk-seq{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
 .nk-place{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border-radius:16px;border:3px dashed #CDBB9C;background:#F7F0E2;font-family:var(--font-read);font-size:1.2rem;font-weight:700;text-align:left;color:inherit}
 .nk-place.filled{border-style:solid;border-color:var(--card-edge);background:#fff}
 .nk-place.active{border-color:var(--gold);background:#FFF6DA}
 .nk-place.locked{border-color:var(--leaf);background:#E8F3DF}
-.nk-place.locked .nk-num::after{content:" ✓"}
+.nk-place.locked .nk-num::after{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-left:.2em;background:var(--pic-tick) center/contain no-repeat}
 .nk-place.bad{animation:shake .45s;border-color:var(--berry);background:#FBE3E6}
-.nk-place.bad .nk-num::after{content:" ✗"}
+.nk-place.bad .nk-num::after{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-left:.2em;background:var(--pic-cross) center/contain no-repeat}
 .nk-place.glow,.nk-card.glow,.nk-hslot.glow{box-shadow:0 0 0 5px rgba(242,193,78,.8)}
 .nk-num{flex:none;min-width:44px;height:36px;padding:0 6px;border-radius:12px;background:var(--gold);display:grid;place-items:center;font-family:var(--font-ui);font-size:1rem;color:var(--ink)}
 .nk-gap{color:var(--ink-soft);font-weight:600}
@@ -360,9 +361,9 @@ const NOOK_CSS = `
 .nk-hslot.filled{border-style:solid;border-color:var(--card-edge);background:#fff}
 .nk-hslot.active{border-color:var(--gold);background:#FFF6DA}
 .nk-hslot.locked{border-color:var(--leaf);background:#E8F3DF}
-.nk-hslot.locked::after{content:" ✓"}
+.nk-hslot.locked::after{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-left:.2em;background:var(--pic-tick) center/contain no-repeat}
 .nk-hslot.bad{animation:shake .45s;border-color:var(--berry);background:#FBE3E6}
-.nk-hslot.bad::after{content:" ✗"}
+.nk-hslot.bad::after{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-left:.2em;background:var(--pic-cross) center/contain no-repeat}
 .nk-hslot .nk-gap{font-weight:600}
 @media (max-width:560px){
   .nk-why{font-size:1.05rem;padding:10px 12px}
@@ -405,8 +406,8 @@ function playNook(item, ctx) {
   const P = passage(item, kind === 'match');
   const q = kind === 'ev' ? item.q : kind === 'match' ? 'Which heading goes with each part?' : (item.q || 'Put these in the order they happened.');
   area.innerHTML = `<div class="nk">${P.html}
-    <div class="row-btns" style="margin-top:12px"><button class="btn small" id="read">🔊 Read it to me</button></div>
-    <div class="question" id="qLine">❓ <span id="qText">${esc(q)}</span> <button class="btn small ghost" id="hearQ" aria-label="Hear the question">🔊</button></div>
+    <div class="row-btns" style="margin-top:12px"><button class="btn small" id="read">${MeadowArt.pic('sound-light')} Read it to me</button></div>
+    <div class="question" id="qLine">${MeadowArt.pic('question')} <span id="qText">${esc(q)}</span> <button class="btn small ghost" id="hearQ" aria-label="Hear the question">${MeadowArt.pic('sound')}</button></div>
     <div id="work"></div><div id="whyBox"></div></div>`;
   const wordEls = $$('#story .w'), sentEls = $$('#story .nk-s');
   let curQ = q, timer = null;
@@ -437,14 +438,14 @@ function playNook(item, ctx) {
     const startEvidence = () => {
       part = 2; curQ = evQOf(item);
       $('#qText').textContent = curQ;
-      $('#qLine').firstChild.textContent = '🔎 ';
+      $('#qLine .pic').outerHTML = MeadowArt.pic('lens');
       $('#story').classList.add('nk-pick');
       sentEls.forEach((el, i) => { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', `Sentence ${i + 1}: ${P.sentences[i]}`);
         el.onclick = () => pickSentence(el, i); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } }; });
       // Bonnie's help carries on into the second part: what she already did for the answer, she does for the evidence
       if (tier() >= 3) narrowEv(); if (tier() >= 4) showEv();
       // the question again at the top of the story, where the sentences are tapped (on a phone the story is above the question)
-      $('#story').insertAdjacentHTML('afterbegin', `<div class="nk-evtip" aria-hidden="true">🔎 ${esc(curQ)} Tap it.</div>`);
+      $('#story').insertAdjacentHTML('afterbegin', `<div class="nk-evtip" aria-hidden="true">${MeadowArt.pic('lens')} ${esc(curQ)} Tap it.</div>`);
       bubble(esc(NOOK_SAY.evNow.replace('{Q}', curQ)));
       if (sentEls[0]) sentEls[0].focus({ preventScroll: true });
       const top = $('#story').getBoundingClientRect().top;
@@ -488,7 +489,7 @@ function playNook(item, ctx) {
     let active = 0;
     if (kind === 'order') $('#work').innerHTML = `<ol class="nk-seq" id="seq" aria-label="The order">${right.map((_, k) => `<li><button class="nk-place" data-k="${k}"></button></li>`).join('')}</ol>`;
     $('#work').insertAdjacentHTML('beforeend', `<div class="nk-bank" id="nkBank" aria-label="${kind === 'order' ? 'What happened' : 'Headings'}"></div>
-      <div class="row-btns check-row" style="margin-top:16px"><button class="btn green" id="checkBtn">✓ Check</button></div>`);
+      <div class="row-btns check-row" style="margin-top:16px"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick-light')} Check</button></div>`);
     const slotEls = () => kind === 'order' ? $$('#seq .nk-place') : $$('#story .nk-hslot');
     const ord = k => ['1st', '2nd', '3rd', '4th', '5th'][k];
     const firstFree = () => slot.findIndex((s, k) => s == null && !lock[k]);
@@ -578,7 +579,7 @@ function lines() {
 const IDS = ["rhyme-time", "who", "where-and-what", "mixed-questions", "longer-stories"];
 Meadow.registerWorld({
   id: 'y2-english-stories', subject: 'english', year: 2,
-  name: "Bonnie's Story Nook", tag: "Stories, rhymes & questions", icon: '📖', color: '#8E7CC3', tint: '#ECE6F6',
+  name: "Bonnie's Story Nook", tag: "Stories, rhymes & questions", icon: 'book', color: '#8E7CC3', tint: '#ECE6F6',
   perLevel: 6, praise: PRAISE, hintNames: HINTS, css: CSS + NOOK_CSS, play: playStory, lines,
   // levels 1 to 5 (their ids never change), then levels 6 to 9, which play with playNook
   levels: [...STORIES.map((L, i) => ({ ...L, id: IDS[i], name: L.title })), ...NOOK.map(L => ({ ...L, name: L.title, play: playNook }))],

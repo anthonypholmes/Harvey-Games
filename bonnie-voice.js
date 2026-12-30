@@ -53,7 +53,7 @@
   if (hasSpeech()) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
   /* ---------- cutting lines into pieces ---------- */
-  V.cleanPiece = s => String(s).replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}️‍]/gu, '')
+  V.cleanPiece = s => String(s).replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{FE0F}‍]/gu, '')
     .replace(/\s+/g, ' ').replace(/^[\s.,;:!?…—–-]+/, '').replace(/(\.\.\.|…|\s)+$/, '')
     .replace(/([.!?])[.!?]+$/, m => m[m.length - 1]).trim();
   V.hasWords = s => /[\p{L}\p{N}]/u.test(s);

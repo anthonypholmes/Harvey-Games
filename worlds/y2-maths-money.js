@@ -274,7 +274,7 @@ const QUESTS = [
 ];
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-money', name: 'Harbour Market', tag: 'Coins, notes and change', icon: '🪙', color: '#2F7FA8', tint: '#E2F0F7',
+  id: 'y2-maths-money', name: 'Harbour Market', tag: 'Coins, notes and change', icon: 'coin', color: '#2F7FA8', tint: '#E2F0F7',
   intro: 'At the market everything has a <b>price</b>. Pence are written <b>p</b>, and pounds have a <b>£</b> in front.',
   ids: ['coins', 'count-coins', 'make-it', 'other-ways', 'pounds', 'shopping', 'change'],
   levels: [L1, L2, L3, L4, L5, L6, L7].map((L, i) => ({ ...L, quest: QUESTS[i] })),

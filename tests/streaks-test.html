@@ -28,6 +28,7 @@ Object.keys(window.__kept).forEach(k => localStorage.removeItem(k));
 localStorage.setItem('meadow-full-game', '1');
 </script>
 <script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script src="../worlds/y2-english-phonics.js"></script>
 <script src="../worlds/y2-maths-kit.js"></script>
@@ -39,10 +40,10 @@ localStorage.setItem('meadow-full-game', '1');
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const B = Meadow.boss, K = Meadow.streak, R = Meadow.RULES, W = 'test-streaks', $ = s => document.querySelector(s);
   Meadow.registerWorld({
-    id: W, subject: 'test', year: 2, name: 'Streak Test Meadow', icon: '🔥', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
+    id: W, subject: 'test', year: 2, name: 'Streak Test Meadow', icon: 'flame', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
     levels: ['a', 'b', 'c', 'd'].map(id => ({ id, name: 'Level ' + id, count: 10, make: () => ({}) })),
   });
-  Meadow.startGame({ subject: 'test', title: 'Streaks Test', icon: '🔥', homeHref: '../index.html', assetBase: '../', needName: false });
+  Meadow.startGame({ subject: 'test', title: 'Streaks Test', icon: 'flame', homeHref: '../index.html', assetBase: '../', needName: false });
   B.intro = false;
   const save = () => Meadow.save.load();
   const closeModals = () => document.querySelectorAll('.modal-bg').forEach(m => m.remove());

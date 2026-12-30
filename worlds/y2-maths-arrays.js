@@ -115,7 +115,7 @@ const QUESTS = [
 ];
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-arrays', name: 'The Array Orchard', tag: 'Groups and times', icon: '🍎', color: '#C0463D', tint: '#F7E1DE',
+  id: 'y2-maths-arrays', name: 'The Array Orchard', tag: 'Groups and times', icon: 'apple', color: '#C0463D', tint: '#F7E1DE',
   intro: 'In the orchard, apples grow in <b>equal groups</b> and <b>rows</b>. Count them in 2s, 5s and 10s.',
   ids: ['bone-groups', 'grid-builder', 'swapping-tree', 'times-tables-harvest', 'word-problems'],
   levels: AO_LEVELS.map((L, i) => ({ ...L, quest: QUESTS[i] })),

@@ -236,7 +236,7 @@ const levels = LEVELS.map(lv => ({
 }));
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-partitioning', name: 'The Partitioning Park', tag: 'Splitting numbers', icon: '🧱', color: '#3B7FC4', tint: '#DCEAF7',
+  id: 'y2-maths-partitioning', name: 'The Partitioning Park', tag: 'Splitting numbers', icon: 'bricks', color: '#3B7FC4', tint: '#DCEAF7',
   intro: '<b>Partitioning</b> means breaking a number into parts. Every digit tells you how many ones, tens, hundreds or thousands there are.',
   ids: ['teen-numbers', 'tens-and-ones', 'missing-parts', 'hundreds', 'tricky-zeros', 'split-another-way', 'thousands', 'partition-to-add'],
   levels, clue, steps,

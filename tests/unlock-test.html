@@ -19,6 +19,7 @@
 <body>
 <script>window.MEADOW_IN_APP = true; // pretend to be the App Store app (the website locks nothing)</script>
 <script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script>
 /* The free taster and the unlock, with a pretend App Store. It uses its own save, and puts the
@@ -30,7 +31,7 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const closeModals = () => $$('.modal-bg').forEach(m => m.remove());
   const play = (q, ctx) => { ctx.area.textContent = 'Pretend question'; };
-  const world = (id, name, ids) => Meadow.registerWorld({ id, subject: 'test', year: 2, name, icon: 'T', play, levels: ids.map(l => ({ id: l, name: l, count: 1, make: () => ({}) })) });
+  const world = (id, name, ids) => Meadow.registerWorld({ id, subject: 'test', year: 2, name, icon: 'star', play, levels: ids.map(l => ({ id: l, name: l, count: 1, make: () => ({}) })) });
   world('test-a', 'Burrow', ['one', 'two', 'three']); world('test-b', 'River', ['one', 'two']);
 
   // the pretend App Store
@@ -47,7 +48,7 @@
 
   localStorage.removeItem(TEST_KEY); localStorage.removeItem(FULL);
   sessionStorage.removeItem('meadow-grownups-open-until');
-  Meadow.startGame({ subject: 'test', title: 'Unlock Test', icon: 'T', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.startGame({ subject: 'test', title: 'Unlock Test', icon: 'star', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
   Meadow.save.mutate(s => { s.sound = false; s.voice = false; });
   await wait(50);
 

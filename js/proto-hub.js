@@ -91,8 +91,13 @@
   body.ph-on .wrap{max-width:none;padding:0;position:static}
   body.ph-on{overflow:hidden}
   body.ph-on #a2hs{position:fixed;z-index:8;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:0 auto}
-  body.ph-asking .ph{display:none}
+  /* "What's your name?" and "Who's playing?": the card stands in the meadow, under the clubhouse; while a name is being typed it moves up, clear of the keyboard */
   body.ph-asking .wrap{padding:16px}
+  body.ph-asking{overflow:auto}
+  body.ph-asking #nameCard,body.ph-asking #playerCard{position:relative;z-index:3;margin-top:min(47vh,470px);margin-top:min(47dvh,470px);background:${C.paper};border:3px solid ${C.woodDk};box-shadow:0 6px 0 rgba(94,59,32,.35);transition:margin-top .3s ease}
+  body.ph-asking #playerCard{margin-top:min(34vh,340px)}
+  body.ph-asking #nameCard:focus-within{margin-top:max(12vh,env(safe-area-inset-top))}
+  @media (prefers-reduced-motion:reduce){body.ph-asking #nameCard{transition:none}}
   .ph{position:fixed;inset:0;z-index:2;overflow:hidden;background:${C.meadow}} /* above the old page and its theme layer */
   .ph-stage{position:absolute;left:50%;top:0;transform:translateX(-50%)}
   .ph-stage>svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible}
@@ -241,10 +246,10 @@
       + eggBtn('phStones', STONE_HIT, 'stones');
   }
   // something that pops, falls, flies or leaps from a spot in the drawing, then tidies itself away
-  function fx(x, y, emoji, kind = '', style = '', ms = 2100) {
+  function fx(x, y, pic, kind = '', style = '', ms = 2100) {
     const stage = document.querySelector('.ph-stage'); if (!stage) return;
     const [l, t] = px(x, y), d = document.createElement('div');
-    d.className = 'ph-fx ' + kind; d.textContent = emoji; d.setAttribute('aria-hidden', 'true');
+    d.className = 'ph-fx ' + kind; d.innerHTML = MeadowArt.pic(pic); d.setAttribute('aria-hidden', 'true');
     d.style.cssText = `left:${l.toFixed(1)}px;top:${t.toFixed(1)}px;${style}`;
     stage.appendChild(d); setTimeout(() => d.remove(), ms);
   }
@@ -257,20 +262,20 @@
     tree(i) {
       const [x, y] = ART.TREES[i], kind = ART.treeKind(i), top = y - (kind === 'pine' ? 50 : 56);
       notes([340, 300, 360], .05, 'triangle', .05, .07);
-      for (let k = 0; k < 3; k++) setTimeout(() => fx(x + jitter(18), top + jitter(10), kind === 'blossom' ? '🌸' : kind === 'pine' ? '🍂' : '🍃', 'fall', `--dx:${jitter(30).toFixed(0)}px`), k * 140);
+      for (let k = 0; k < 3; k++) setTimeout(() => fx(x + jitter(18), top + jitter(10), kind === 'blossom' ? 'blossom' : kind === 'pine' ? 'leaves' : 'leaf', 'fall', `--dx:${jitter(30).toFixed(0)}px`), k * 140);
       if (eggTap('tree' + i) % 3) return;
       const dir = x > ART.W / 2 ? 1 : -1;
-      if (kind === 'pine') { fx(x + 4, top - 10, '🐿️', 'peek'); notes([900, 1200, 900, 1200], .07, 'square', .03, .05); }
-      else if (kind === 'blossom') { fx(x, top - 16, '🦋', 'fly', `--dir:${dir}`); notes([1047, 1319, 1568], .08, 'sine', .07); }
-      // the bird emoji faces left, so it's turned round when it flies off to the right
-      else { fx(x, top - 16, '🐦', 'fly', `--dir:${dir};--face:${-dir}`); notes([2000, 2600, 2200, 2800], .06, 'sine', .06, .06); }
+      if (kind === 'pine') { fx(x + 4, top - 10, 'squirrel', 'peek'); notes([900, 1200, 900, 1200], .07, 'square', .03, .05); }
+      else if (kind === 'blossom') { fx(x, top - 16, 'butterfly', 'fly', `--dir:${dir}`); notes([1047, 1319, 1568], .08, 'sine', .07); }
+      // the bird faces left, so it's turned round when it flies off to the right
+      else { fx(x, top - 16, 'bird', 'fly', `--dir:${dir};--face:${-dir}`); notes([2000, 2600, 2200, 2800], .06, 'sine', .06, .06); }
     },
     // the bush in the fork puffs out flowers, and a bee buzzes off
     bush() {
       const [x, y] = ART.BUSH;
-      ['🌼', '🌸', '🌼'].forEach((e, k) => setTimeout(() => fx(x + (k - 1) * 18, y - 22, e, '', `--dx:${((k - 1) * 14)}px`), k * 90));
+      ['daisy', 'blossom', 'daisy'].forEach((e, k) => setTimeout(() => fx(x + (k - 1) * 18, y - 22, e, '', `--dx:${((k - 1) * 14)}px`), k * 90));
       if (eggTap('bush') % 2) return;
-      fx(x, y - 30, '🐝', 'buzz');
+      fx(x, y - 30, 'bee', 'buzz');
       [0, .12, .24, .36, .48].forEach((d, k) => tone(170 + (k % 2) * 30, .1, 'sawtooth', .035, d));
     },
     // the flag waves and toots; lots of quick taps and it throws stars
@@ -280,7 +285,7 @@
       if (eggTap('flag') < 5) return;
       eggTaps.flag.n = 0;
       const [x, y] = AT.house;
-      ['⭐', '✨', '⭐', '✨', '⭐'].forEach((e, k) => setTimeout(() => fx(x + 20 + (k - 2) * 16, y - 222, e, '', `--dx:${(k - 2) * 12}px`), k * 80));
+      ['star', 'sparkle', 'star', 'sparkle', 'star'].forEach((e, k) => setTimeout(() => fx(x + 20 + (k - 2) * 16, y - 222, e, '', `--dx:${(k - 2) * 12}px`), k * 80));
       notes([523, 659, 784, 1047], .1, 'triangle', .12, .2);
     },
     // the stepping stones are a little xylophone: 10, 20, 30 in order and a fish leaps out of the brook
@@ -288,12 +293,12 @@
       const btn = $('phStones'), b = btn.getBoundingClientRect(), u = (e && e.clientX ? (e.clientX - b.left) / b.width : .5);
       const i = u < 1 / 3 ? 0 : u < 2 / 3 ? 1 : 2, [x, y] = ART.STONES[i];
       tone([523, 659, 784][i], .3, 'triangle', .14);
-      fx(x, y - 8, '🎵', '', `--dx:${jitter(10).toFixed(0)}px`, 1200);
+      fx(x, y - 8, 'note', '', `--dx:${jitter(10).toFixed(0)}px`, 1200);
       const seq = (EGGS.seq || []).concat(i).slice(-3), quick = Date.now() - (EGGS.seqAt || 0) < 2500;
       EGGS.seq = quick ? seq : [i]; EGGS.seqAt = Date.now();
       if (EGGS.seq.join() !== '0,1,2') return;
       EGGS.seq = [];
-      setTimeout(() => { fx(ART.STONES[2][0] + 16, ART.STONES[2][1] + 6, '🐟', 'leap', '', 1300); notes([784, 1047, 1319, 1568], .07, 'sine', .1); }, 250);
+      setTimeout(() => { fx(ART.STONES[2][0] + 16, ART.STONES[2][1] + 6, 'fish', 'leap', '', 1300); notes([784, 1047, 1319, 1568], .07, 'sine', .1); }, 250);
     },
   };
   function draw() {
@@ -302,7 +307,11 @@
     document.body.classList.toggle('ph-asking', asking);
     let root = document.querySelector('.ph');
     if (!root) { root = document.createElement('div'); root.className = 'ph'; document.querySelector('.wrap').appendChild(root); }
-    if (asking) { root.innerHTML = ''; return; }
+    if (asking) { // the meadow behind the card: the same drawing, with no places to go yet
+      layout(); const p = ART.places(), v = `${view.x0.toFixed(1)} ${view.y0.toFixed(1)} ${view.vw.toFixed(1)} ${view.vh.toFixed(1)}`;
+      root.innerHTML = `<div class="ph-stage" aria-hidden="true" style="--k:${view.k.toFixed(3)};width:${view.W.toFixed(1)}px;height:${view.H.toFixed(1)}px;top:${view.top.toFixed(0)}px"><svg viewBox="${v}">${ART.scene(document.body.dataset.theme || 'day')}${p.flag}${p.door}${p.walk}${p.shop}${p.maths}${p.words}${clubName()}${A.bonnie(AT.bonnie[0], AT.bonnie[1], BONNIE_K)}</svg></div>`;
+      return;
+    }
     layout(); busy = false; at = AT.bonnie;
     const games = CONFIG.GAMES, walk = M.walkInfo(), art = ART.places();
     const pg = { maths: progress(games[0]), words: progress(games[1]) };
@@ -477,7 +486,7 @@
     if (busy) return;
     const btn = e.currentTarget, egg = M.ui.tickleEgg();
     wiggle(egg ? 'bonnie-spin' : 'giggle');
-    if (egg) { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .16, i * .12)); ['🦴', '🐾', '⭐', '💖'].forEach((h, i) => setTimeout(() => hearts(btn, h), i * 150)); }
+    if (egg) { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .16, i * .12)); ['bone', 'paw', 'star', 'heart'].forEach((h, i) => setTimeout(() => hearts(btn, h), i * 150)); }
     else { giggle(); hearts(btn); }
     const t = rand(egg ? M.LINES.tickleEgg : M.LINES.tickles).replace('{N}', S.childName);
     $('say').textContent = t; say(t, 1.4);

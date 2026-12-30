@@ -232,7 +232,7 @@ const QUESTS = [
 ];
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-time', name: 'The Clock Tower', tag: 'Telling the time', icon: '🕰️', color: '#7A5A9E', tint: '#EEE7F6',
+  id: 'y2-maths-time', name: 'The Clock Tower', tag: 'Telling the time', icon: 'clock', color: '#7A5A9E', tint: '#EEE7F6',
   intro: 'The <b>long hand</b> shows the minutes and the <b>short hand</b> shows the hour.',
   ids: ['oclock-half', 'quarters', 'five-minutes', 'set-clock', 'minutes-hours', 'how-long', 'later'],
   levels: [L1, L2, L3, L4, L5, L6, L7].map((L, i) => ({ ...L, quest: QUESTS[i] })),

@@ -18,6 +18,7 @@
 </head>
 <body>
 <script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script>
 /* Maths confidence pack checks (Stage 2): warm-ups, the star log, "new stars this week" and New! badges.
@@ -28,10 +29,10 @@
   const made = []; // every make() call, to check what warm-ups ask for
   const level = id => ({ id, name: id, count: 6, seq: ['a', 'b', 'c', 'a', 'b', 'c'], make: o => { made.push({ ...o, level: undefined, world: undefined }); return {}; } });
   const play = (q, ctx) => { ctx.area.textContent = (ctx.warm ? 'Warm-up ' : 'Question ') + (ctx.index + 1); };
-  Meadow.registerWorld({ id: W, subject: 'test', year: 2, name: 'Warm Meadow', icon: '🔥', warmUps: true, play, levels: ['one', 'two', 'three'].map(level) });
-  Meadow.registerWorld({ id: W2, subject: 'test', year: 2, name: 'Plain Meadow', icon: '🌼', play, levels: ['one'].map(level) });
+  Meadow.registerWorld({ id: W, subject: 'test', year: 2, name: 'Warm Meadow', icon: 'flame', warmUps: true, play, levels: ['one', 'two', 'three'].map(level) });
+  Meadow.registerWorld({ id: W2, subject: 'test', year: 2, name: 'Plain Meadow', icon: 'daisy', play, levels: ['one'].map(level) });
   localStorage.removeItem(TEST_KEY);
-  Meadow.startGame({ subject: 'test', title: 'Confidence Test', icon: '🔥', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.startGame({ subject: 'test', title: 'Confidence Test', icon: 'flame', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
   Meadow.streak.opts.pays = false; // streak bones (1.2) have their own page, tests/streaks-test.html
 
   const day = d => () => new Date(2026, 10, d, 10, 0, 0); // 10am on the dth of November 2026 (the 9th and 16th are Mondays)

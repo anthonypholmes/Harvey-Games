@@ -52,6 +52,7 @@
 <body>
 <script src="../bonnie-voice.js"></script>
 <script src="../js/meadow-music.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script>
 /* Background music on the maps: where it plays and stops, the dip under Bonnie, the Music switch and the sound button,
@@ -67,13 +68,13 @@
   const posWas = sessionStorage.getItem('meadow-music-pos'); sessionStorage.removeItem('meadow-music-pos');
 
   Meadow.registerWorld({
-    id: W, subject: 'maths', year: 2, name: 'Music Test Meadow', icon: '🎵', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
+    id: W, subject: 'maths', year: 2, name: 'Music Test Meadow', icon: 'note', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
     levels: ['one', 'two'].map(id => ({ id, name: id, count: 10, make: () => ({}) })),
   });
   localStorage.removeItem(TEST_KEY);
   // Bonnie stays quiet (her lines would play on the pretend player and never finish); the test says when she's talking
   const V = window.BonnieVoice; let talking = false; V.isSpeaking = () => talking;
-  Meadow.startGame({ subject: 'maths', title: 'Music Test', icon: '🎵', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY,
+  Meadow.startGame({ subject: 'maths', title: 'Music Test', icon: 'note', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY,
     greets: ['Hello!'] });
   Meadow.save.mutate(s => { s.voice = false; s.sound = false; });
   const ctx = () => FAKE_AUDIO.contexts[0];
