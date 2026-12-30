@@ -44,6 +44,7 @@
     'y2-english-tricky-words': { head: s => { A.river(s, 'M-470 140 C-300 128 -130 144 -20 150 C120 168 200 178 250 174 S520 150 680 162 S900 176 1090 158', 24); P.trickyTrail(s, 330, 112); }, ground: 'path', trees: 'round', water: [[-1, 100, 200], [1, 100, 200]] },
     'y2-english-sentences': { head: s => P.sentenceMeadow(s, 320, 160), ground: 'path', trees: 'round' },
     'y2-english-stories': { head: s => P.storyNook(s, 320, 228), ground: 'path', trees: 'blossom' },
+    'y2-english-grammar': { head: s => P.grammarGarden(s, 320, 160), ground: 'path', trees: 'round' },
   };
   const look = id => LOOK[id] || { head: () => {}, ground: 'path', trees: 'round' };
   const stonePos = i => [i % 2 ? 410 : 230, TOP + i * ROW];

@@ -8,7 +8,9 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// (CHROME_PATH and CHROME_ARGS let the checks run on another computer, e.g. CHROME_ARGS=--no-sandbox on Linux)
+export const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME_ARGS = (process.env.CHROME_ARGS || '').split(' ').filter(Boolean);
 export const ORDER = ['se', '17', 'max']; // smallest first (JavaScript would put '17' first on its own)
 
 /* iPhone sizes in points, with the safe areas iOS gives an upright app. */
@@ -87,7 +89,7 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function startChrome(DEBUG_PORT, extra = []) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-check-'));
   const proc = spawn(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run', '--no-default-browser-check',
-    `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, ...extra, 'about:blank'], { stdio: 'ignore' });
+    `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, ...CHROME_ARGS, ...extra, 'about:blank'], { stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
     try { const list = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`)).json(); const page = list.find(t => t.type === 'page'); if (page) return { proc, profile, ws: page.webSocketDebuggerUrl }; } catch (e) {}
     await sleep(200);

@@ -2,7 +2,7 @@
 /*
  * Meadow Words content audit (24 November 2026).
  *
- *   node tools/words-audit.mjs            check every level of Story Nook, Sentence Meadow and Phonics Forest
+ *   node tools/words-audit.mjs            check every level of Story Nook, Sentence Meadow, Phonics Forest and Grammar Garden
  *   node tools/words-audit.mjs --write    also write docs/review/WORDS_AUDIT.md (every question, answer,
  *                                         distractor and evidence sentence, for a person to read through)
  *
@@ -31,7 +31,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['bonnie-voice.js', 'js/meadow-core.js', 'worlds/y2-english-phonics.js', 'worlds/y2-english-tricky-words.js', 'worlds/y2-english-sentences.js', 'worlds/y2-english-stories.js'])
+for (const f of ['bonnie-voice.js', 'js/meadow-core.js', 'worlds/y2-english-phonics.js', 'worlds/y2-english-tricky-words.js', 'worlds/y2-english-sentences.js', 'worlds/y2-english-stories.js', 'worlds/y2-english-grammar.js'])
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 const M = ctx.Meadow;
 const world = id => M.world(id);
@@ -47,6 +47,7 @@ const OLD = {
   'y2-english-stories': ['rhyme-time', 'who', 'where-and-what', 'mixed-questions', 'longer-stories'],
   'y2-english-sentences': ['capital-letters', 'full-stop-or-question', 'exclamation', 'word-order', 'super-sentences'],
   'y2-english-phonics': ['a-e', 'i-e-o-e', 'u-e-e-e', 'ai-ay', 'ee-ea-igh-ie'],
+  'y2-english-grammar': ['naming-words', 'doing-words', 'describing-words', 'how-words', 'now-or-then', 'caught-in-the-act'],
 };
 function checkIds(id) {
   const w = world(id), ids = w.levels.map(L => L.id);
@@ -249,7 +250,63 @@ function phonics() {
   md.push(`**Suffix sentences, checked by hand.** Each sentence was read with all three choices. The wrong ones either aren't words (*kindful*, *enjoyly*, *playment*) or say the opposite of the sentence (*Be careless with the eggs, or they will break!*, *This pen is useful. It will not write at all!*, *It didn't hurt at all. It was painful.*), so only one choice makes sense.\n`);
 }
 
-const checks = { stories, sentences, phonics };
+/* ---------- Grammar Garden (1.3) ----------
+   Every word in the bank's sentences is given its class here by hand, separately from the game, and the two must agree:
+   a sentence with a noun, verb, adjective or adverb the game doesn't accept would mark a right answer wrong. */
+const CLASS = {
+  noun: 'frog log bee flower cat mouse children beach teacher window farmer pigs train bridge owl forest baby spoon rabbit carrot doctor hospital spider wall ball dog postman apple birds trees door horse field tower cake ducks pond tree table hole socks seagull chips shell puppy path bath eggs rain roof stars sky snail',
+  verb: 'sat landed chased ran opened fed went hooted dropped nibbled drove climbed kicked barks eats sing gallops builds baked swim hid digs squeaked pulled stole creaked found jumped crept moved sang carried fell twinkled',
+  adjective: 'crunchy tall old deep chocolate tiny stripy hungry wooden shiny muddy',
+  adverb: 'quietly slowly loudly carefully heavily brightly',
+  name: 'mia tom ava leo gran priya ben bonnie', other: 'the a an on in of to at up over under across along past his by',
+};
+const classOf = w => Object.keys(CLASS).find(c => CLASS[c].split(' ').includes(w.toLowerCase()));
+const PAST_CUE = /^(Yesterday|Last (week|night|summer))\b/, NOW_CUE = /^(Right now|Today)\b/;
+const PAST_VERBS = ['painted', 'stopped', 'found'], NOW_VERBS = ['sleeps', 'rides', 'sits'];
+function grammar() {
+  const w = checkIds('y2-english-grammar');
+  if (w.levels.length !== OLD['y2-english-grammar'].length) bad('grammar', 'a level was added: add its id to this audit');
+  md.push(`## Grammar Garden\n`, `Levels: ${w.levels.map((L, i) => `${i + 1}. ${L.name} (\`${L.id}\`)`).join(' · ')}\n`);
+  w.levels.forEach(L => {
+    md.push(`### ${L.name} (\`${L.id}\`) — ${L.items.length} questions\n`);
+    if (!L.tip) bad(`grammar/${L.id}`, 'no tip');
+    if (!uniq(L.items.map(it => it.s))) bad(`grammar/${L.id}`, 'the same question is in the bank twice');
+    L.items.forEach((it, n) => {
+      const where = `grammar/${L.id} #${n + 1}`;
+      if (!/[.!?]$/.test(it.why)) bad(where, 'the reason has no end mark');
+      if (it.kind === 'tap') {
+        const ws = it.s.replace(/[.!?]/g, '').split(' ');
+        ws.forEach(x => { if (!classOf(x)) bad(where, `"${x}" has no hand-checked word class`); });
+        const want = ws.filter(x => classOf(x) === it.cls);
+        if (!uniq(want)) bad(where, 'an answer is in the sentence twice');
+        if (want.join() !== [...it.targets].join()) bad(where, `the ${it.cls} words are ${want.join(', ')}, but the game accepts ${it.targets.join(', ')}`);
+        if (it.cls === 'noun' && (it.targets.length !== 2 || ws.some(x => classOf(x) === 'name'))) bad(where, 'a noun sentence needs exactly two nouns and no names (a name is a noun too)');
+        if (it.cls !== 'noun' && it.targets.length !== 1) bad(where, `needs exactly one ${it.cls}`);
+        md.push(`${n + 1}. *find the ${it.cls}* — ${it.s} → **${it.targets.join(', ')}**\n   - **Bonnie:** ${it.why}`);
+      } else if (it.kind === 'sort') {
+        const ws = it.s.match(/\w+/g), past = ws.some(x => PAST_VERBS.includes(x)), now = ws.some(x => NOW_VERBS.includes(x));
+        if (past === now || it.tense !== (past ? 'past' : 'present')) bad(where, `check the tense: ${it.s}`);
+        md.push(`${n + 1}. *present or past* — ${it.s} → **${it.tense}**\n   - **Bonnie:** ${it.why}`);
+      } else if (it.kind === 'pick') {
+        if (it.s.split('___').length !== 2) bad(where, 'needs one ___');
+        if (it.wrong.length !== 2 || !uniq([it.answer, ...it.wrong])) bad(where, 'needs three different choices');
+        if (it.ask === 'ing') {
+          const past = PAST_CUE.test(it.s), now = NOW_CUE.test(it.s); if (past === now) bad(where, 'needs one clear time clue');
+          const who = (it.s.match(/, (.*?) ___/) || [])[1] || '', many = /^(we|the \w+s)$/.test(who);
+          const want = past ? (many ? 'were' : 'was') : who === 'I' ? 'am' : many ? 'are' : 'is';
+          if (want !== it.answer) bad(where, `${it.s} needs "${want}"`);
+          if (!/___ \w+ing\b/.test(it.s)) bad(where, 'the gap should come before an -ing word');
+        }
+        if (it.ask === 'adverb' && (!/ly$/.test(it.answer) || it.wrong.some(x => /ly$/.test(x)))) bad(where, 'only the right choice should be an -ly adverb');
+        if (it.ask === 'tense' && it.from && !(PAST_CUE.test(it.s) && NOW_CUE.test(it.from))) bad(where, 'should change a Today sentence to a past one');
+        md.push(`${n + 1}. *${it.ask === 'ing' ? 'is, are, was or were' : it.ask}* — ${it.from ? `${it.from} → ` : ''}${it.s.replace('___', `**${it.answer}**`)} · *not:* ${it.wrong.join(', ')}\n   - **Bonnie:** ${it.why}`);
+      } else bad(where, `unknown kind ${it.kind}`);
+    });
+    md.push('');
+  });
+}
+
+const checks = { stories, sentences, phonics, grammar };
 for (const fn of Object.values(checks)) fn();
 
 // every line Bonnie says must be in the list of lines to record (spot-check: the world lists must not throw)

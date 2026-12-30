@@ -49,6 +49,7 @@
     'y2-english-tricky-words': { hit: [300, 408, 260, 222], sign: [452, 532], bonnie: [300, 420], bub: [131, 438, 'below'] },
     'y2-english-sentences': { hit: [126, 640, 238, 220], sign: [236, 766], bonnie: [404, 690], bub: [340, 706, 'below'] },
     'y2-english-stories': { hit: [366, 650, 200, 400], sign: [440, 948], signW: 150, bonnie: [300, 900], bub: [131, 912, 'below'] },
+    'y2-english-grammar': { hit: [126, 1085, 250, 250], sign: [246, 1262], bonnie: [404, 1180], bub: [340, 1196, 'below'] },
   };
   const ROUTES = {
     // wide: a world bigger than the screen every way, whose "whole map" (fit) is just the part with the places in it

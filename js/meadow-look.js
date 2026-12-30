@@ -40,6 +40,7 @@
       'y2-english-tricky-words': ['Shall we read the tricky signposts?', 'Off along the trail!'],
       'y2-english-sentences': ['Shall we fix some sentences in the meadow?', 'Off to the meadow!'],
       'y2-english-stories': ['Shall we read a story in my nook?', 'Story time!'],
+      'y2-english-grammar': ['Shall we grow some words in the garden?', 'Off to the garden!'],
     },
     startAt: place => `Woof! Let's start at ${place}!`, // a place not played yet ("the Partitioning Park")
     allStars: 'You have every star! Pick anywhere you like.',
