@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Art Test</title>
+<style>
+  #report { font-family: system-ui, sans-serif; max-width: 1100px; margin: 20px auto; padding: 0 16px; color: #3E2F27; }
+  #report h1 { font-size: 1.4rem; }
+  #result { font-size: 1.25rem; font-weight: 700; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; }
+  #result.pass { background: #E4F2E7; color: #3F8B5C; }
+  #result.fail { background: #FBE3E3; color: #A93E4F; }
+  #report li.bad { color: #A93E4F; font-weight: 700; }
+  #sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  #sheet div { background: #F4ECDC; border-radius: 10px; padding: 8px 4px 4px; text-align: center; font-size: 12px; }
+  #sheet .pic { display: block; margin: 0 auto 4px; width: 60px; height: 60px; }
+</style>
+</head>
+<body>
+<div id="report"><h1>The game's own pictures (js/meadow-art.js)</h1><div id="result">Checking…</div><ul id="list"></ul><div id="sheet"></div></div>
+<script src="../js/meadow-art.js"></script>
+<script>
+/* Every picture on one page, and two checks on the game's own files (the list in sw.js):
+   no emoji has crept back in, and every picture a file asks for by name has been drawn. */
+(async () => {
+  const A = MeadowArt, out = [], ok = (name, pass, detail) => out.push({ name, pass: !!pass, detail });
+  document.getElementById('sheet').innerHTML = A.names.map(n => `<div>${A.pic(n)}${n}</div>`).join('');
+  const text = async f => (await fetch('../' + f, { cache: 'no-store' })).text();
+  const files = [...new Set([...(await text('sw.js')).matchAll(/'\.\/([\w\-/]+\.(?:js|html))'/g)].map(m => m[1]))];
+  ok('the list of the game\'s files was found in sw.js', files.length > 20, files.length + ' files');
+  // emoji, and the plain signs that some phones show as emoji. Arrows and the maths box □ in comments and sums are ordinary text.
+  const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{231A}-\u{23FF}\u{25B6}\u{25C0}\u{FE0F}\u{20E3}]/gu;
+  const emoji = [], missing = [], drawn = n => A.has(n);
+  for (const f of files) {
+    const src = await text(f);
+    src.split('\n').forEach((line, i) => { const m = line.match(EMOJI); if (m) emoji.push(`${f}:${i + 1} ${[...new Set(m)].join(' ')}`); });
+    const asked = [...src.matchAll(/MeadowArt\.pic\('([\w-]+)'/g), ...src.matchAll(/data-art="([\w-]+)"/g), ...(f.startsWith('worlds/') ? src.matchAll(/\bicon: '([\w-]+)'/g) : [])].map(m => m[1]);
+    if (/phonics/.test(f)) asked.push(...[...src.matchAll(/\b(?:ph|fill|sfx2)\(.*?, '([a-z][a-z-]+)', (?:"|')(?=[^'"]*[ _])/g)].map(m => m[1]));
+    asked.filter(n => !drawn(n) && !(f === 'js/meadow-art.js')).forEach(n => missing.push(`${f}: ${n}`));
+  }
+  ok('no emoji anywhere in the game', !emoji.length, emoji.slice(0, 12).join(' | '));
+  ok('every picture asked for by name is drawn', !missing.length, missing.slice(0, 12).join(' | '));
+  ok('every picture draws something', A.names.every(n => A.body(n).length > 30), A.names.filter(n => A.body(n).length <= 30).join(' '));
+  const bad = out.filter(o => !o.pass);
+  const res = document.getElementById('result'); res.className = bad.length ? 'fail' : 'pass'; res.textContent = bad.length ? `${bad.length} failed` : `All ${out.length} passed, ${A.names.length} pictures`;
+  document.getElementById('list').innerHTML = out.map(o => `<li class="${o.pass ? '' : 'bad'}">${o.pass ? 'OK' : 'FAIL'}: ${o.name} <small>${String(o.detail || '').replace(/</g, '&lt;')}</small></li>`).join('');
+  window.TEST_RESULT = { passed: out.length - bad.length, failed: bad.length, failures: bad.map(b => b.name + ': ' + b.detail) };
+})();
+</script>
+</body>
+</html>

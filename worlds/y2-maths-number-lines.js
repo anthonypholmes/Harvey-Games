@@ -173,7 +173,7 @@ function lineSteps(q, K) {
 }
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-number-lines', name: 'The Stepping Stone River', tag: 'Number lines', icon: '🐸', color: '#2F8FB0', tint: '#DCEEF7',
+  id: 'y2-maths-number-lines', name: 'The Stepping Stone River', tag: 'Number lines', icon: 'frog', color: '#2F8FB0', tint: '#DCEEF7',
   intro: 'A <b>number line</b> puts numbers in order. Drag Bonnie to the right spot, then tap Check.',
   ids: ['full-tick-trails', 'stepping-stones', 'midpoint-explorers', 'tens-boundaries', 'froggy-jumps'],
   levels: NL_LEVELS.map((L, i) => ({ ...L, quest: QUESTS[i] })),

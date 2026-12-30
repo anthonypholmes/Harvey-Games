@@ -18,6 +18,7 @@
 </head>
 <body>
 <script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script>
 /* Plays a pretend 10-question level many times with a pretend clock, and checks the bones.
@@ -25,12 +26,12 @@
 (async () => {
   const TEST_KEY = 'meadow-save-bones-test', W = 'test-bones';
   Meadow.registerWorld({
-    id: W, subject: 'test', year: 2, name: 'Bone Test Meadow', icon: '🦴', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
+    id: W, subject: 'test', year: 2, name: 'Bone Test Meadow', icon: 'bone', play: (q, ctx) => { ctx.area.textContent = 'Pretend question ' + (ctx.index + 1); },
     noBoss: true, // boss levels have their own test (tests/boss-test.html); here the last level is an ordinary one
     levels: ['ten', 'ten-b', 'ten-c', 'ten-d', 'ten-e'].map(id => ({ id, name: id, count: 10, make: () => ({}) })),
   });
   localStorage.removeItem(TEST_KEY);
-  Meadow.startGame({ subject: 'test', title: 'Bones Test', icon: '🦴', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.startGame({ subject: 'test', title: 'Bones Test', icon: 'bone', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
   Meadow.streak.opts.pays = false; // streak bones (1.2) have their own page, tests/streaks-test.html
   Meadow.save.mutate(s => { s.sound = false; s.voice = false; });
 

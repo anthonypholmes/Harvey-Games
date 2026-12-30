@@ -63,21 +63,21 @@ const HILL = [
     look('Shh! Be ___, the baby is asleep.', 'quiet', ['quite'], 'Quiet means not noisy. Quite means a bit, like quite cold.'),
     look('It is ___ cold today.', 'quite', ['quiet'], 'Quite means a bit, or fairly. Quiet means not noisy.')] },
   { id: 'more-than-one', name: 'More Than One', tip: 'To make most words mean more than one, add s. If the word ends in s, x, c h or s h, add e s. You can hear it as an extra beat, like fox, foxes.', items: [
-    more('dog', 'dogs', ['doges', 'dogz'], '🐶'), more('tree', 'trees', ['treess', 'treez'], '🌳'), more('hat', 'hats', ['hates', 'hatz'], '🎩'),
-    more('apple', 'apples', ['applse', 'applez'], '🍎'), more('book', 'books', ['bookes', 'bookz'], '📗'),
-    more('fox', 'foxes', ['foxs', 'foxies'], '🦊'), more('box', 'boxes', ['boxs', 'boxies'], '📦'), more('bus', 'buses', ['buss', 'busies'], '🚌'),
-    more('dress', 'dresses', ['dresss', 'dressies'], '👗'), more('peach', 'peaches', ['peachs', 'peachies'], '🍑'), more('witch', 'witches', ['witchs', 'witchies'], '🧙'),
-    more('brush', 'brushes', ['brushs', 'brushies'], '🖌️')] },
+    more('dog', 'dogs', ['doges', 'dogz'], 'puppy'), more('tree', 'trees', ['treess', 'treez'], 'tree'), more('hat', 'hats', ['hates', 'hatz'], 'hat'),
+    more('apple', 'apples', ['applse', 'applez'], 'apple'), more('book', 'books', ['bookes', 'bookz'], 'books'),
+    more('fox', 'foxes', ['foxs', 'foxies'], 'fox'), more('box', 'boxes', ['boxs', 'boxies'], 'box'), more('bus', 'buses', ['buss', 'busies'], 'bus'),
+    more('dress', 'dresses', ['dresss', 'dressies'], 'dress'), more('peach', 'peaches', ['peachs', 'peachies'], 'peach'), more('witch', 'witches', ['witchs', 'witchies'], 'witch'),
+    more('brush', 'brushes', ['brushs', 'brushies'], 'brush')] },
   { id: 'berries-and-babies', name: 'Berries and Babies', tip: 'If a word ends in y, look at the letter before the y. If it is a, e, i, o or u, just add s. If it is any other letter, change the y to i, then add e s.', items: [
-    more('baby', 'babies', ['babys', 'babyes'], '👶'), more('berry', 'berries', ['berrys', 'berryes'], '🫐'), more('fly', 'flies', ['flys', 'flyes'], '🪰'),
-    more('puppy', 'puppies', ['puppys', 'puppyes'], '🐕'), more('pony', 'ponies', ['ponys', 'ponyes'], '🐴'), more('fairy', 'fairies', ['fairys', 'fairyes'], '🧚'),
-    more('cherry', 'cherries', ['cherrys', 'cherryes'], '🍒'), more('party', 'parties', ['partys', 'partyes'], '🎉'),
-    more('key', 'keys', ['kies', 'keyes'], '🔑'), more('monkey', 'monkeys', ['monkies', 'monkeyes'], '🐒'), more('donkey', 'donkeys', ['donkies', 'donkeyes'], '🫏'),
-    more('toy', 'toys', ['toies', 'toyes'], '🧸')] },
+    more('baby', 'babies', ['babys', 'babyes'], 'baby'), more('berry', 'berries', ['berrys', 'berryes'], 'berries'), more('fly', 'flies', ['flys', 'flyes'], 'fly'),
+    more('puppy', 'puppies', ['puppys', 'puppyes'], 'puppy'), more('pony', 'ponies', ['ponys', 'ponyes'], 'pony'), more('fairy', 'fairies', ['fairys', 'fairyes'], 'fairy'),
+    more('cherry', 'cherries', ['cherrys', 'cherryes'], 'cherry'), more('party', 'parties', ['partys', 'partyes'], 'party'),
+    more('key', 'keys', ['kies', 'keyes'], 'key'), more('monkey', 'monkeys', ['monkies', 'monkeyes'], 'monkey'), more('donkey', 'donkeys', ['donkies', 'donkeyes'], 'donkey'),
+    more('toy', 'toys', ['toies', 'toyes'], 'teddy')] },
   { id: 'word-builders', name: 'Word Builders', tip: 'Two small words can join to make one new word, like snow and man make snowman. And you can add un to the front of a word to make it mean the opposite, like unwell.', items: [
-    join('sun', 'flower', ['table', 'jump'], '🌻', 'a tall yellow flower'), join('foot', 'ball', ['sock', 'green'], '⚽', 'a game you play by kicking'),
-    join('tooth', 'brush', ['comb', 'smile'], '🪥', 'something to clean your teeth with'), join('rain', 'bow', ['wet', 'arrow'], '🌈', 'lots of colours in the sky'),
-    join('butter', 'fly', ['swim', 'jam'], '🦋', 'an insect with pretty wings'), join('play', 'ground', ['carpet', 'laugh'], '🛝', 'a place for swings and slides'),
+    join('sun', 'flower', ['table', 'jump'], 'sunflower', 'a tall yellow flower'), join('foot', 'ball', ['sock', 'green'], 'ball', 'a game you play by kicking'),
+    join('tooth', 'brush', ['comb', 'smile'], 'toothbrush', 'something to clean your teeth with'), join('rain', 'bow', ['wet', 'arrow'], 'rainbow', 'lots of colours in the sky'),
+    join('butter', 'fly', ['swim', 'jam'], 'butterfly', 'an insect with pretty wings'), join('play', 'ground', ['carpet', 'laugh'], 'slide', 'a place for swings and slides'),
     un('happy', 'not happy', ['happily', 'happier']), un('tidy', 'not tidy', ['tidily', 'tidier']), un('kind', 'not kind', ['kindly', 'kindness']),
     un('fair', 'not fair', ['fairly', 'fairer']), un('lucky', 'not lucky', ['luckily', 'luckier']), un('lock', 'the opposite of lock', ['locked', 'locks'])] },
   { id: 'treasure-words', name: 'Treasure Words', tip: 'Some words just have to be learned by heart. In treasure, the middle sound is spelt with an s. Look at each word, and find the one that is spelt just right.', items: [
@@ -147,7 +147,7 @@ const CSS = `
 .eh-choice{font-family:var(--font-read);font-size:1.35rem;font-weight:700;padding:10px 6px;min-height:60px;border-radius:24px;background:linear-gradient(180deg,#FFF,#F3EADA);border:3px solid var(--card-edge);border-bottom-width:6px;color:#3B2A1A;overflow-wrap:anywhere}
 .eh-choice.wrong{opacity:.45;text-decoration:line-through 3px}
 .eh-choice.right{background:linear-gradient(180deg,#D8F0C6,#A9D58C);border-color:var(--leaf-dark)}
-.eh-choice.right::before{content:"✓ "}
+.eh-choice.right::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.25em;background:var(--pic-tick) center/contain no-repeat}
 .eh-choice.glow{box-shadow:0 0 0 5px rgba(242,193,78,.85)}
 .eh-why{margin-top:14px;padding:12px 16px;border-radius:16px;background:#EAF5E1;border:2px solid var(--leaf);font-family:var(--font-read);font-size:1.15rem;line-height:1.45;color:#3B2A1A}
 @media (max-width:560px){
@@ -171,9 +171,9 @@ function play(it, ctx) {
   const prompt = PROMPTS[it.ask], hearText = heard(it), word = it.ask === 'join' ? it.first + it.answer : it.answer;
   const choices = shuffle([it.answer, ...it.wrong]);
   const gap = '<span class="eh-gap" id="ehGap"><span aria-hidden="true">?</span><span class="sr">blank</span></span>';
-  ctx.area.innerHTML = `<p class="eh-prompt">⛰️ ${esc(prompt)}</p>
-    <div class="row-btns"><button class="btn small" id="hear">🔊 Hear it</button></div>
-    <div class="eh-card">${it.pic ? `<div class="eh-pic" aria-hidden="true">${it.ask === 'more' ? it.pic + it.pic : it.pic}</div>` : ''}<div id="ehLine">${esc(it.s).replace(/___(\S*)/, (m, end) => `${it.ask === 'join' ? ' + ' : ''}<span class="eh-keep">${gap}${end}</span>`)}</div>
+  ctx.area.innerHTML = `<p class="eh-prompt">${MeadowArt.pic('mountain')} ${esc(prompt)}</p>
+    <div class="row-btns"><button class="btn small" id="hear">${MeadowArt.pic('sound-light')} Hear it</button></div>
+    <div class="eh-card">${it.pic ? `<div class="eh-pic" aria-hidden="true">${MeadowArt.pic(it.pic).repeat(it.ask === 'more' ? 2 : 1)}</div>` : ''}<div id="ehLine">${esc(it.s).replace(/___(\S*)/, (m, end) => `${it.ask === 'join' ? ' + ' : ''}<span class="eh-keep">${gap}${end}</span>`)}</div>
       ${it.ask === 'join' ? `<span class="eh-means">${esc(it.means)}</span>` : ''}${HILLS}<div id="ehEcho" aria-hidden="true"></div></div>
     <div class="eh-choices ${choices.length === 2 ? 'two' : ''}" id="ehWork">${choices.map(w => `<button class="eh-choice" data-w="${esc(w)}" aria-label="${esc(w)}${it.ask === 'join' ? '' : ', ' + w.replace(/[^A-Za-z]/g, '').split('').join(' ')}">${esc(w)}</button>`).join('')}</div>
     <div id="ehWhy"></div>`;
@@ -186,7 +186,7 @@ function play(it, ctx) {
     buttons().forEach(x => { x.disabled = true; });
     $('#ehGap').textContent = it.answer;
     $('#ehEcho').innerHTML = `<div class="eh-echo ${word.length > 7 ? 'long' : ''}">${`<span>${esc(word)}</span>`.repeat(3)}</div>`;
-    $('#ehWhy').innerHTML = `<div class="eh-why" role="status">💡 ${esc(it.why)}</div>`;
+    $('#ehWhy').innerHTML = `<div class="eh-why" role="status">${MeadowArt.pic('bulb')} ${esc(it.why)}</div>`;
     Meadow.correct($('#ehLine'), { sayFirst: it.why.replace(/[.!?]$/, ''), hold: 3000 });
   }; });
   $('#hear').onclick = () => say(hearText, { rate: .8 });
@@ -218,7 +218,7 @@ function lines() {
 
 Meadow.registerWorld({
   id: 'y2-english-echo', subject: 'english', year: 2,
-  name: 'Echo Hill', tag: 'Spelling twins & word building', icon: '⛰️', color: '#3F7CA8', tint: '#DDEBF5',
+  name: 'Echo Hill', tag: 'Spelling twins & word building', icon: 'mountain', color: '#3F7CA8', tint: '#DDEBF5',
   perLevel: 6, praise: PRAISE, hintNames: HINTS, css: CSS, play, lines,
   levels: HILL,
 });

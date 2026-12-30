@@ -24,36 +24,36 @@ const LONG = { a: 'A', e: 'E', i: 'I', o: 'O', u: 'U' };
 /* The e in a split digraph (a-e, i-e...) has no sound of its own, so Bonnie names it instead. */
 const MAGIC_E = 'magic e', MAGIC_E_TIP = 'Magic e! It makes the vowel say its name!';
 
-const ph = (word, emoji, parts, clue, extra) => ({ word, emoji, parts, clue, extra });
+const ph = (word, pic, parts, clue, extra) => ({ word, pic, parts, clue, extra });
 const PHONICS = [
   { title: 'a-e  (cake, snake)', split: true, pool: ['i', 'o', 'u', 'e', 't', 'b'], tip: "Remember, when 'e' sits at the end, it jumps over a letter and makes the vowel say its name! a-e says 'ay'.", items: [
-    ph('cake', '🎂', ['c', 'a', 'k', 'e'], 'A yummy birthday ___!'), ph('snake', '🐍', ['s', 'n', 'a', 'k', 'e'], 'A long, wiggly ___.'),
-    ph('grape', '🍇', ['g', 'r', 'a', 'p', 'e'], 'A juicy purple ___.'), ph('plane', '✈️', ['p', 'l', 'a', 'n', 'e'], 'Zoom! A ___ in the sky.'),
-    ph('game', '🎮', ['g', 'a', 'm', 'e'], "Let's play a ___!"), ph('wave', '🌊', ['w', 'a', 'v', 'e'], 'A big ___ at the seaside.'),
-    ph('skate', '⛸️', ['s', 'k', 'a', 't', 'e'], 'I can ___ on the ice.')] },
+    ph('cake', 'cake', ['c', 'a', 'k', 'e'], 'A yummy birthday ___!'), ph('snake', 'snake', ['s', 'n', 'a', 'k', 'e'], 'A long, wiggly ___.'),
+    ph('grape', 'grapes', ['g', 'r', 'a', 'p', 'e'], 'A juicy purple ___.'), ph('plane', 'plane', ['p', 'l', 'a', 'n', 'e'], 'Zoom! A ___ in the sky.'),
+    ph('game', 'game', ['g', 'a', 'm', 'e'], "Let's play a ___!"), ph('wave', 'wave', ['w', 'a', 'v', 'e'], 'A big ___ at the seaside.'),
+    ph('skate', 'skate', ['s', 'k', 'a', 't', 'e'], 'I can ___ on the ice.')] },
   { title: 'i-e & o-e  (kite, bone)', split: true, pool: ['a', 'u', 'o', 'i', 'd', 's'], tip: "Magic 'e' at the end makes the vowel say its name! i-e says 'eye' and o-e says 'oh'.", items: [
-    ph('kite', '🪁', ['k', 'i', 't', 'e'], 'Fly a ___ in the wind.'), ph('bike', '🚲', ['b', 'i', 'k', 'e'], 'Ride my ___ to the park.'),
-    ph('five', '5️⃣', ['f', 'i', 'v', 'e'], 'One, two, three, four, ___!'), ph('smile', '😊', ['s', 'm', 'i', 'l', 'e'], 'Show me a big ___!'),
-    ph('bone', '🦴', ['b', 'o', 'n', 'e'], "Bonnie's favourite ___!"), ph('rope', '🪢', ['r', 'o', 'p', 'e'], 'Skip with a ___.'),
-    ph('nose', '👃', ['n', 'o', 's', 'e'], 'Bonnie sniffs with her ___.'), ph('home', '🏠', ['h', 'o', 'm', 'e'], 'Time to go ___.'),
-    ph('globe', '🌍', ['g', 'l', 'o', 'b', 'e'], 'Spin the ___ to see the world.')] },
+    ph('kite', 'kite', ['k', 'i', 't', 'e'], 'Fly a ___ in the wind.'), ph('bike', 'bike', ['b', 'i', 'k', 'e'], 'Ride my ___ to the park.'),
+    ph('five', 'five', ['f', 'i', 'v', 'e'], 'One, two, three, four, ___!'), ph('smile', 'smile', ['s', 'm', 'i', 'l', 'e'], 'Show me a big ___!'),
+    ph('bone', 'bone', ['b', 'o', 'n', 'e'], "Bonnie's favourite ___!"), ph('rope', 'rope', ['r', 'o', 'p', 'e'], 'Skip with a ___.'),
+    ph('nose', 'nose', ['n', 'o', 's', 'e'], 'Bonnie sniffs with her ___.'), ph('home', 'home', ['h', 'o', 'm', 'e'], 'Time to go ___.'),
+    ph('globe', 'globe', ['g', 'l', 'o', 'b', 'e'], 'Spin the ___ to see the world.')] },
   { title: 'u-e & e-e  (cube, these)', split: true, pool: ['a', 'o', 'i', 'ee', 's', 'd'], tip: "When 'e' is at the end, u-e says 'you' and e-e says 'ee'. The 'e' at the end is a quiet helper!", items: [
-    ph('cube', '🧊', ['c', 'u', 'b', 'e'], 'An ice ___ in my drink.'), ph('tube', '🚇', ['t', 'u', 'b', 'e'], 'Ride the London ___!'),
-    ph('cute', '🐶', ['c', 'u', 't', 'e'], 'Bonnie is so ___!'), ph('mute', '🔇', ['m', 'u', 't', 'e'], 'Press ___ to stop the sound.'),
-    ph('these', '👟', ['th', 'e', 's', 'e'], 'I like ___ shoes!'), ph('theme', '🏴‍☠️', ['th', 'e', 'm', 'e'], 'The party ___ is pirates!'),
-    ph('scene', '🎬', ['sc', 'e', 'n', 'e'], 'Cut! On to the next ___!')] },
+    ph('cube', 'ice-cube', ['c', 'u', 'b', 'e'], 'An ice ___ in my drink.'), ph('tube', 'tube', ['t', 'u', 'b', 'e'], 'Ride the London ___!'),
+    ph('cute', 'puppy', ['c', 'u', 't', 'e'], 'Bonnie is so ___!'), ph('mute', 'mute', ['m', 'u', 't', 'e'], 'Press ___ to stop the sound.'),
+    ph('these', 'shoes', ['th', 'e', 's', 'e'], 'I like ___ shoes!'), ph('theme', 'pirate', ['th', 'e', 'm', 'e'], 'The party ___ is pirates!'),
+    ph('scene', 'film', ['sc', 'e', 'n', 'e'], 'Cut! On to the next ___!')] },
   { title: 'ai / ay  (rain, day)', split: false, pool: ['e', 'o', 'b', 'm'], tip: "'ay' likes to sit at the END of a word, like 'day'. 'ai' likes to be in the MIDDLE, like 'rain'!", items: [
-    ph('rain', '🌧️', ['r', 'ai', 'n'], 'Pitter-patter, here comes the ___.', ['ay']), ph('train', '🚂', ['t', 'r', 'ai', 'n'], 'Choo choo! All aboard the ___!', ['ay']),
-    ph('snail', '🐌', ['s', 'n', 'ai', 'l'], 'A slow, slimy ___.', ['ay']), ph('paint', '🎨', ['p', 'ai', 'n', 't'], 'Let us ___ a picture.', ['ay']),
-    ph('tail', '🐕', ['t', 'ai', 'l'], 'Bonnie wags her ___.', ['ay']), ph('day', '☀️', ['d', 'ay'], 'What a sunny ___!', ['ai']),
-    ph('play', '⚽', ['p', 'l', 'ay'], "Let's go out and ___!", ['ai']), ph('tray', '🍽️', ['t', 'r', 'ay'], 'Carry the cups on a ___.', ['ai']),
-    ph('hay', '🌾', ['h', 'ay'], 'The horse eats ___.', ['ai'])] },
+    ph('rain', 'rain', ['r', 'ai', 'n'], 'Pitter-patter, here comes the ___.', ['ay']), ph('train', 'train', ['t', 'r', 'ai', 'n'], 'Choo choo! All aboard the ___!', ['ay']),
+    ph('snail', 'snail', ['s', 'n', 'ai', 'l'], 'A slow, slimy ___.', ['ay']), ph('paint', 'paint', ['p', 'ai', 'n', 't'], 'Let us ___ a picture.', ['ay']),
+    ph('tail', 'tail', ['t', 'ai', 'l'], 'Bonnie wags her ___.', ['ay']), ph('day', 'sun', ['d', 'ay'], 'What a sunny ___!', ['ai']),
+    ph('play', 'ball', ['p', 'l', 'ay'], "Let's go out and ___!", ['ai']), ph('tray', 'tray', ['t', 'r', 'ay'], 'Carry the cups on a ___.', ['ai']),
+    ph('hay', 'hay', ['h', 'ay'], 'The horse eats ___.', ['ai'])] },
   { title: 'ee ea igh ie  (tree, leaf)', split: false, pool: ['a', 'o', 'u', 'y'], tip: "'ee' and 'ea' both say 'ee'. 'igh' and 'ie' both say 'eye'. Think about which one LOOKS right — like a word detective!", items: [
-    ph('tree', '🌳', ['t', 'r', 'ee'], 'Bonnie naps under the ___.', ['ea']), ph('sheep', '🐑', ['sh', 'ee', 'p'], 'Baa! says the ___.', ['ea']),
-    ph('bee', '🐝', ['b', 'ee'], 'Buzz! A busy ___.', ['ea']), ph('leaf', '🍃', ['l', 'ea', 'f'], 'A green ___ falls down.', ['ee']),
-    ph('beach', '🏖️', ['b', 'ea', 'ch'], 'Build a sandcastle on the ___.', ['ee']), ph('tea', '🍵', ['t', 'ea'], 'Gran drinks a cup of ___.', ['ee']),
-    ph('light', '💡', ['l', 'igh', 't'], 'Switch on the ___.', ['ie']), ph('night', '🌙', ['n', 'igh', 't'], 'The moon comes out at ___.', ['ie']),
-    ph('pie', '🥧', ['p', 'ie'], 'A warm apple ___.', ['igh']), ph('tie', '👔', ['t', 'ie'], 'Dad wears a ___.', ['igh'])] },
+    ph('tree', 'tree', ['t', 'r', 'ee'], 'Bonnie naps under the ___.', ['ea']), ph('sheep', 'sheep', ['sh', 'ee', 'p'], 'Baa! says the ___.', ['ea']),
+    ph('bee', 'bee', ['b', 'ee'], 'Buzz! A busy ___.', ['ea']), ph('leaf', 'leaf', ['l', 'ea', 'f'], 'A green ___ falls down.', ['ee']),
+    ph('beach', 'beach', ['b', 'ea', 'ch'], 'Build a sandcastle on the ___.', ['ee']), ph('tea', 'tea', ['t', 'ea'], 'Gran drinks a cup of ___.', ['ee']),
+    ph('light', 'bulb', ['l', 'igh', 't'], 'Switch on the ___.', ['ie']), ph('night', 'moon', ['n', 'igh', 't'], 'The moon comes out at ___.', ['ie']),
+    ph('pie', 'pie', ['p', 'ie'], 'A warm apple ___.', ['igh']), ph('tie', 'tie', ['t', 'ie'], 'Dad wears a ___.', ['igh'])] },
 ];
 
 const CSS = `
@@ -120,12 +120,12 @@ function playPhonics(item, ctx) {
   const area = ctx.area;
   area.innerHTML = `
     <div class="clue">
-      <div class="clue-pic">${item.emoji}</div>
+      <div class="clue-pic">${MeadowArt.pic(item.pic)}</div>
       <div><div class="clue-text">${clue}</div>
-      <div class="row-btns" style="margin-top:10px"><button class="btn small" id="hear">🔊 Hear the word</button></div></div>
+      <div class="row-btns" style="margin-top:10px"><button class="btn small" id="hear">${MeadowArt.pic('sound-light')} Hear the word</button></div></div>
     </div>
     <div class="word-wrap"><div class="word-row" id="row"></div></div>
-    <div class="row-btns"><button class="btn small ghost" id="blend">🗣️ Blend it!</button></div>
+    <div class="row-btns"><button class="btn small ghost" id="blend">${MeadowArt.pic('speak')} Blend it!</button></div>
     <div class="bank" id="bank"></div>
     <p class="mode-tip">Drag or tap the wooden letters. Tap the dots to hear each sound!</p>`;
   $('#hear').onclick = () => say(item.word, { rate: .75 });
@@ -256,11 +256,11 @@ const PATTERNS = {
   suffix: { name: 'Suffixes', teach: 'Ful means full of. Less means without. Ness and ment make naming words, like kindness. Ly tells us how something is done, like quickly. Usually we just add them, but a y after a consonant changes to i, like happiness.', like: [] },
 };
 /* Fill the gap: the word in parts, which part the child chooses (t), the choices (the right one first), the picture and a sentence. */
-const fill = (g, parts, t, opts, emoji, clue) => ({ kind: 'fill', g, parts, t, opts, word: parts.join(''), emoji, clue });
+const fill = (g, parts, t, opts, pic, clue) => ({ kind: 'fill', g, parts, t, opts, word: parts.join(''), pic, clue });
 /* Changing words: root + ending, and the rule (drop the e, double, y to i, or just add). ask: also ask why (the right reason first). note: Bonnie's reason, if not the usual one. */
 const chg = (root, suf, rule, more = {}) => ({ kind: 'change', g: 'change', root, suf, rule, ...more });
 /* Suffix builders: root, sentence with ___, the right suffix and two others, picture. */
-const sfx2 = (root, s, answer, wrong, emoji) => ({ kind: 'suffix', g: 'suffix', root, s, answer, wrong, emoji });
+const sfx2 = (root, s, answer, wrong, pic) => ({ kind: 'suffix', g: 'suffix', root, s, answer, wrong, pic });
 const RULES2 = [['e', 'Drop the e'], ['double', 'Double the last letter'], ['yi', 'Change y to i'], ['add', 'Just add it']];
 /* The spelling rules from English Appendix 1 (Year 2), as code, so every answer in the bank is worked out (and checked by tools/words-audit.mjs). */
 const VOWEL = /[aeiou]/;
@@ -289,36 +289,36 @@ const WHY_RULE = {
 
 const FOREST2 = [
   { id: 'tricky-consonants', title: 'Tricky Consonants  (badge, knee)', items: [
-    fill('dge', ['ba', 'dge'], 1, ['dge', 'ge'], '📛', 'Mia wears a shiny ___ on her coat.'),
-    fill('dge', ['bri', 'dge'], 1, ['dge', 'ge'], '🌉', 'We walked over the ___ to the other side of the river.'),
-    fill('dge', ['he', 'dge'], 1, ['dge', 'ge'], '🌿', 'Bonnie hid behind the ___ in the garden.'),
-    fill('dge', ['hu', 'ge'], 1, ['ge', 'dge'], '🐘', 'An elephant is ___!'),
-    fill('dge', ['pa', 'ge'], 1, ['ge', 'dge'], '📖', 'Turn the ___ of your book.'),
-    fill('softc', ['c', 'ity'], 0, ['c', 's'], '🏙️', 'London is a very big ___.'),
-    fill('softc', ['i', 'c', 'e'], 1, ['c', 's'], '🧊', 'The pond was covered in ___.'),
-    fill('softc', ['fa', 'c', 'e'], 1, ['c', 's'], '😊', 'Bonnie licked my ___!'),
-    fill('kn', ['kn', 'ee'], 0, ['kn', 'n'], '🦵', 'I fell over and hurt my ___.'),
-    fill('kn', ['kn', 'ock'], 0, ['kn', 'n'], '🚪', 'There was a loud ___ at the door.'),
-    fill('kn', ['gn', 'at'], 0, ['gn', 'n'], '🦟', 'A tiny ___ buzzed past my ear.'),
-    fill('wr', ['wr', 'iggle'], 0, ['wr', 'r'], '🪱', 'Watch the worm ___ in the mud.'),
-    fill('wr', ['wr', 'ong'], 0, ['wr', 'r'], '❌', 'Oops! That answer is ___.'),
-    fill('wr', ['wr', 'ist'], 0, ['wr', 'r'], '⌚', 'Grandad wears his watch on his ___.'),
+    fill('dge', ['ba', 'dge'], 1, ['dge', 'ge'], 'badge', 'Mia wears a shiny ___ on her coat.'),
+    fill('dge', ['bri', 'dge'], 1, ['dge', 'ge'], 'bridge', 'We walked over the ___ to the other side of the river.'),
+    fill('dge', ['he', 'dge'], 1, ['dge', 'ge'], 'hedge', 'Bonnie hid behind the ___ in the garden.'),
+    fill('dge', ['hu', 'ge'], 1, ['ge', 'dge'], 'elephant', 'An elephant is ___!'),
+    fill('dge', ['pa', 'ge'], 1, ['ge', 'dge'], 'book', 'Turn the ___ of your book.'),
+    fill('softc', ['c', 'ity'], 0, ['c', 's'], 'city', 'London is a very big ___.'),
+    fill('softc', ['i', 'c', 'e'], 1, ['c', 's'], 'ice-cube', 'The pond was covered in ___.'),
+    fill('softc', ['fa', 'c', 'e'], 1, ['c', 's'], 'smile', 'Bonnie licked my ___!'),
+    fill('kn', ['kn', 'ee'], 0, ['kn', 'n'], 'knee', 'I fell over and hurt my ___.'),
+    fill('kn', ['kn', 'ock'], 0, ['kn', 'n'], 'door', 'There was a loud ___ at the door.'),
+    fill('kn', ['gn', 'at'], 0, ['gn', 'n'], 'gnat', 'A tiny ___ buzzed past my ear.'),
+    fill('wr', ['wr', 'iggle'], 0, ['wr', 'r'], 'worm', 'Watch the worm ___ in the mud.'),
+    fill('wr', ['wr', 'ong'], 0, ['wr', 'r'], 'cross', 'Oops! That answer is ___.'),
+    fill('wr', ['wr', 'ist'], 0, ['wr', 'r'], 'watch', 'Grandad wears his watch on his ___.'),
   ] },
   { id: 'word-endings', title: 'Word Endings  (apple, camel)', items: [
-    fill('ending', ['app', 'le'], 1, ['le', 'el', 'il'], '🍎', 'I had a crunchy ___ for my snack.'),
-    fill('ending', ['bott', 'le'], 1, ['le', 'el', 'al'], '🍼', 'The baby drank milk from a ___.'),
-    fill('ending', ['litt', 'le'], 1, ['le', 'el', 'al'], '🐭', 'A ___ mouse ran under the door.'),
-    fill('ending', ['cam', 'el'], 1, ['el', 'le', 'al'], '🐫', 'A ___ has a hump on its back.'),
-    fill('ending', ['tunn', 'el'], 1, ['el', 'le', 'al'], '🚇', 'The train went into a dark ___.'),
-    fill('ending', ['tow', 'el'], 1, ['el', 'le', 'al'], '🛁', 'Dry your hands on the ___.'),
-    fill('ending', ['anim', 'al'], 1, ['al', 'le', 'el'], '🐾', 'A dog is an ___.'),
-    fill('ending', ['met', 'al'], 1, ['al', 'le', 'el'], '🔩', 'The gate is made of ___.'),
-    fill('ending', ['ped', 'al'], 1, ['al', 'le', 'el'], '🚲', 'Push the ___ to make the bike go.'),
-    fill('ending', ['penc', 'il'], 1, ['il', 'le', 'el'], '✏️', 'Write your name with a ___.'),
-    fill('ending', ['foss', 'il'], 1, ['il', 'le', 'el'], '🐚', 'We found a ___ in the rock.'),
-    fill('tion', ['sta', 'tion'], 1, ['tion', 'shun'], '🚉', 'The train stopped at the ___.'),
-    fill('tion', ['lo', 'tion'], 1, ['tion', 'shun'], '🧴', 'Mum put sun ___ on my arms.'),
-    fill('tion', ['po', 'tion'], 1, ['tion', 'shun'], '🧪', 'The wizard stirred a magic ___.'),
+    fill('ending', ['app', 'le'], 1, ['le', 'el', 'il'], 'apple', 'I had a crunchy ___ for my snack.'),
+    fill('ending', ['bott', 'le'], 1, ['le', 'el', 'al'], 'bottle', 'The baby drank milk from a ___.'),
+    fill('ending', ['litt', 'le'], 1, ['le', 'el', 'al'], 'mouse', 'A ___ mouse ran under the door.'),
+    fill('ending', ['cam', 'el'], 1, ['el', 'le', 'al'], 'camel', 'A ___ has a hump on its back.'),
+    fill('ending', ['tunn', 'el'], 1, ['el', 'le', 'al'], 'tunnel', 'The train went into a dark ___.'),
+    fill('ending', ['tow', 'el'], 1, ['el', 'le', 'al'], 'towel', 'Dry your hands on the ___.'),
+    fill('ending', ['anim', 'al'], 1, ['al', 'le', 'el'], 'paw', 'A dog is an ___.'),
+    fill('ending', ['met', 'al'], 1, ['al', 'le', 'el'], 'bolt', 'The gate is made of ___.'),
+    fill('ending', ['ped', 'al'], 1, ['al', 'le', 'el'], 'bike', 'Push the ___ to make the bike go.'),
+    fill('ending', ['penc', 'il'], 1, ['il', 'le', 'el'], 'pencil', 'Write your name with a ___.'),
+    fill('ending', ['foss', 'il'], 1, ['il', 'le', 'el'], 'fossil', 'We found a ___ in the rock.'),
+    fill('tion', ['sta', 'tion'], 1, ['tion', 'shun'], 'station', 'The train stopped at the ___.'),
+    fill('tion', ['lo', 'tion'], 1, ['tion', 'shun'], 'lotion', 'Mum put sun ___ on my arms.'),
+    fill('tion', ['po', 'tion'], 1, ['tion', 'shun'], 'potion', 'The wizard stirred a magic ___.'),
   ] },
   { id: 'changing-words', title: 'Changing Words  (hop, hopping)', items: [
     chg('hike', 'ing', 'e'), chg('smile', 'ing', 'e'), chg('bake', 'ed', 'e'), chg('nice', 'er', 'e'), chg('shine', 'y', 'e'),
@@ -334,34 +334,34 @@ const FOREST2 = [
     chg('cry', 'ing', 'add', { note: 'We keep the y before ing, or the word would have two i\'s together: crying.', ask: ['So the word doesn\'t have two i\'s together', 'Because cry ends in r'] }),
   ] },
   { id: 'suffix-builders', title: 'Suffix Builders  (kind, kindness)', items: [
-    sfx2('care', 'Be ___ with the eggs, or they will break!', 'ful', ['less', 'ness'], '🥚'),
-    sfx2('use', 'This pen is ___. It will not write at all!', 'less', ['ful', 'ment'], '🖊️'),
-    sfx2('kind', 'Thank you for your ___.', 'ness', ['ful', 'ly'], '💝'),
-    sfx2('sad', 'Bonnie looked at the rain ___.', 'ly', ['ness', 'ful'], '🌧️'),
-    sfx2('enjoy', 'Reading gives me lots of ___.', 'ment', ['ful', 'ly'], '📚'),
-    sfx2('play', 'The kitten is very ___.', 'ful', ['less', 'ment'], '🐱'),
-    sfx2('quick', 'Bonnie ran ___ to the gate.', 'ly', ['ness', 'ful'], '💨'),
-    sfx2('thank', 'I am very ___ for your help.', 'ful', ['less', 'ness'], '🙏'),
-    sfx2('pain', 'Taking the plaster off didn\'t hurt at all. It was ___.', 'less', ['ful', 'ment'], '🩹'),
-    sfx2('happy', 'Her face was full of ___.', 'ness', ['ful', 'ly'], '😄'),
-    sfx2('easy', 'I did the puzzle ___.', 'ly', ['ness', 'ful'], '🧩'),
+    sfx2('care', 'Be ___ with the eggs, or they will break!', 'ful', ['less', 'ness'], 'egg'),
+    sfx2('use', 'This pen is ___. It will not write at all!', 'less', ['ful', 'ment'], 'pen'),
+    sfx2('kind', 'Thank you for your ___.', 'ness', ['ful', 'ly'], 'kindness'),
+    sfx2('sad', 'Bonnie looked at the rain ___.', 'ly', ['ness', 'ful'], 'rain'),
+    sfx2('enjoy', 'Reading gives me lots of ___.', 'ment', ['ful', 'ly'], 'books'),
+    sfx2('play', 'The kitten is very ___.', 'ful', ['less', 'ment'], 'cat'),
+    sfx2('quick', 'Bonnie ran ___ to the gate.', 'ly', ['ness', 'ful'], 'dash'),
+    sfx2('thank', 'I am very ___ for your help.', 'ful', ['less', 'ness'], 'thanks'),
+    sfx2('pain', 'Taking the plaster off didn\'t hurt at all. It was ___.', 'less', ['ful', 'ment'], 'plaster'),
+    sfx2('happy', 'Her face was full of ___.', 'ness', ['ful', 'ly'], 'happy'),
+    sfx2('easy', 'I did the puzzle ___.', 'ly', ['ness', 'ful'], 'puzzle'),
   ] },
   { id: 'same-sound-different-spelling', title: 'Same Sound, Different Spelling  (cry, key)', items: [
-    fill('y', ['cr', 'y'], 1, ['y', 'igh', 'ie'], '😢', 'The baby began to ___.'),
-    fill('y', ['fl', 'y'], 1, ['y', 'igh', 'ie'], '🪰', 'A ___ buzzed round the kitchen.'),
-    fill('y', ['Jul', 'y'], 1, ['y', 'igh', 'ie'], '📅', 'My birthday is in ___.'),
-    fill('ey', ['k', 'ey'], 1, ['ey', 'ee', 'y'], '🔑', 'Open the door with the ___.'),
-    fill('ey', ['donk', 'ey'], 1, ['ey', 'ee', 'y'], '🫏', 'The ___ said hee-haw!'),
-    fill('ey', ['monk', 'ey'], 1, ['ey', 'ee', 'y'], '🐒', 'A ___ swung through the trees.'),
-    fill('al2', ['w', 'a', 'lk'], 1, ['a', 'or'], '🚶', "Let's go for a ___ in the park."),
-    fill('al2', ['b', 'a', 'll'], 1, ['a', 'or'], '⚽', 'Kick the ___ into the goal!'),
-    fill('al2', ['t', 'a', 'lk'], 1, ['a', 'or'], '🦜', 'Some parrots can ___!'),
-    fill('o', ['br', 'o', 'ther'], 1, ['o', 'u'], '👦', 'My little ___ is two years old.'),
-    fill('o', ['M', 'o', 'nday'], 1, ['o', 'u'], '📅', 'School starts again on ___.'),
-    fill('wor', ['w', 'or', 'm'], 1, ['or', 'ur', 'er'], '🪱', 'A ___ wriggled in the mud.'),
-    fill('wor', ['w', 'or', 'k'], 1, ['or', 'ur', 'er'], '🛠️', 'Dad goes to ___ on the bus.'),
-    fill('war', ['w', 'ar', 'm'], 1, ['ar', 'aw'], '🔥', 'The fire kept us ___.'),
-    fill('wa', ['w', 'a', 'tch'], 1, ['a', 'o'], '⌚', 'Grandad has a gold ___.'),
+    fill('y', ['cr', 'y'], 1, ['y', 'igh', 'ie'], 'cry', 'The baby began to ___.'),
+    fill('y', ['fl', 'y'], 1, ['y', 'igh', 'ie'], 'fly', 'A ___ buzzed round the kitchen.'),
+    fill('y', ['Jul', 'y'], 1, ['y', 'igh', 'ie'], 'calendar', 'My birthday is in ___.'),
+    fill('ey', ['k', 'ey'], 1, ['ey', 'ee', 'y'], 'key', 'Open the door with the ___.'),
+    fill('ey', ['donk', 'ey'], 1, ['ey', 'ee', 'y'], 'donkey', 'The ___ said hee-haw!'),
+    fill('ey', ['monk', 'ey'], 1, ['ey', 'ee', 'y'], 'monkey', 'A ___ swung through the trees.'),
+    fill('al2', ['w', 'a', 'lk'], 1, ['a', 'or'], 'walk', "Let's go for a ___ in the park."),
+    fill('al2', ['b', 'a', 'll'], 1, ['a', 'or'], 'ball', 'Kick the ___ into the goal!'),
+    fill('al2', ['t', 'a', 'lk'], 1, ['a', 'or'], 'parrot', 'Some parrots can ___!'),
+    fill('o', ['br', 'o', 'ther'], 1, ['o', 'u'], 'brother', 'My little ___ is two years old.'),
+    fill('o', ['M', 'o', 'nday'], 1, ['o', 'u'], 'calendar', 'School starts again on ___.'),
+    fill('wor', ['w', 'or', 'm'], 1, ['or', 'ur', 'er'], 'worm', 'A ___ wriggled in the mud.'),
+    fill('wor', ['w', 'or', 'k'], 1, ['or', 'ur', 'er'], 'tools', 'Dad goes to ___ on the bus.'),
+    fill('war', ['w', 'ar', 'm'], 1, ['ar', 'aw'], 'campfire', 'The fire kept us ___.'),
+    fill('wa', ['w', 'a', 'tch'], 1, ['a', 'o'], 'watch', 'Grandad has a gold ___.'),
   ] },
 ];
 const SP_SAY = {
@@ -380,13 +380,13 @@ const SP_SAY = {
   narrowRule: 'I\'ve taken away one that doesn\'t fit.',
   show: '{W} Now you put it in!',
   showTap: '{W} Tap the shiny answer!',
-  tipBtn: '📘 Spelling tip',
+  tipBtn: 'Spelling tip',
 };
 const SP_CSS = `
 /* ---------- Phonics Forest, levels 6 to 10 (spelling) ---------- */
 .sp-teach{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:#F1F7E9;border:2px solid #B9D7A2;font-family:var(--font-read);font-size:1.1rem;line-height:1.45}
 .sp-teach b{font-family:var(--font-ui)}
-.sp-teach::before{content:"📘 "}
+.sp-teach::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.35em;background:var(--pic-book) center/contain no-repeat}
 .slot.given{border-style:solid;border-color:#D5BE95;background:#F4ECDC}
 .slot.given .tile{cursor:default;box-shadow:none}
 .sp-row{display:flex;gap:8px;justify-content:center;align-items:flex-end;flex-wrap:wrap;margin:10px 0}
@@ -399,15 +399,15 @@ const SP_CSS = `
 .sp-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
 .sp-choice{font-family:var(--font-read);font-size:1.25rem;font-weight:700;padding:10px 12px;min-height:54px;border-radius:24px;background:linear-gradient(180deg,#FFF,#F3EADA);border:3px solid var(--card-edge);border-bottom-width:6px;color:inherit;cursor:pointer}
 .sp-choice.wrong{opacity:.45;text-decoration:line-through 3px}
-.sp-choice.wrong::before{content:"✗ "}
+.sp-choice.wrong::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.25em;background:var(--pic-cross) center/contain no-repeat}
 .sp-choice.right{background:linear-gradient(180deg,#D8F0C6,#A9D58C);border-color:var(--leaf-dark)}
-.sp-choice.right::before{content:"✓ "}
+.sp-choice.right::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.25em;background:var(--pic-tick) center/contain no-repeat}
 .sp-choice.glow,.tile.glow{box-shadow:0 0 0 5px rgba(242,193,78,.85)}
 .sp-why{margin-top:14px;padding:12px 16px;border-radius:16px;background:#EAF5E1;border:2px solid var(--leaf);font-family:var(--font-read);font-size:1.15rem;line-height:1.45}
-.sp-why::before{content:"💡 "}
+.sp-why::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.3em;background:var(--pic-bulb) center/contain no-repeat}
 .slot{position:relative}
 .gap.filled{min-width:0;padding:0 4px;border-bottom-style:solid}
-.slot.bad::after{content:"✗";position:absolute;top:-10px;right:-8px;font:700 1.1rem var(--font-ui);color:var(--berry)}
+.slot.bad::after{content:"";width:1em;height:1em;background:var(--pic-cross) center/contain no-repeat;position:absolute;top:-10px;right:-8px;font:700 1.1rem var(--font-ui);color:var(--berry)}
 @media (max-width:520px){
   /* phones: the pattern card and the word tighten up, so the choices fit an iPhone SE without scrolling */
   .sp-teach{font-size:.95rem;line-height:1.35;padding:8px 10px;margin-bottom:8px}
@@ -445,7 +445,7 @@ function playSpell(item, ctx) {
   const word = kindWord(item), prompt = kindPrompt(item), hearLine = kindHear(item), tier = () => (Meadow.round() || {}).tier || 0;
   const done = (el, whyText) => { $('#spWhy').innerHTML = `<div class="sp-why" role="status">${esc(whyText)}</div>`; Meadow.correct(el, { sayFirst: whyText.replace(/[.!?]$/, ''), hold: 3000 }); };
   area.innerHTML = `${teachNow ? teachHTML : ''}<div id="spBody"></div>
-    <div class="row-btns" style="margin-top:8px"><button class="btn small" id="hear">🔊 Hear the word</button>${teachNow ? '' : `<button class="btn small ghost" id="tipBtn">${SP_SAY.tipBtn}</button>`}</div><div id="spWhy"></div>`;
+    <div class="row-btns" style="margin-top:8px"><button class="btn small" id="hear">${MeadowArt.pic('sound-light')} Hear the word</button>${teachNow ? '' : `<button class="btn small ghost" id="tipBtn">${MeadowArt.pic('book')} ${SP_SAY.tipBtn}</button>`}</div><div id="spWhy"></div>`;
   const showTeach = () => { if (!$('#spTeach')) area.insertAdjacentHTML('afterbegin', teachHTML); const b = $('#tipBtn'); if (b) b.remove(); };
   if ($('#tipBtn')) $('#tipBtn').onclick = () => { showTeach(); say(P.teach); };
   const body = $('#spBody');
@@ -467,7 +467,7 @@ function playSpell(item, ctx) {
     const choices = shuffle(item.opts.map(g => ({ g }))), removed = new Set();
     let filled = null;
     const right = choices.findIndex(c => c.g === item.opts[0]);
-    body.innerHTML = `<div class="clue"><div class="clue-pic" aria-hidden="true">${item.emoji}</div><div class="clue-text">${esc(item.clue).replace('___', '<span class="gap"><span aria-hidden="true">&nbsp;?&nbsp;</span><span class="sr">blank</span></span>')}</div></div>
+    body.innerHTML = `<div class="clue"><div class="clue-pic" aria-hidden="true">${MeadowArt.pic(item.pic)}</div><div class="clue-text">${esc(item.clue).replace('___', '<span class="gap"><span aria-hidden="true">&nbsp;?&nbsp;</span><span class="sr">blank</span></span>')}</div></div>
       <p class="mode-tip" style="margin:4px 0">${esc(prompt)}</p>
       <div class="word-wrap"><div class="word-row" id="row" style="padding-bottom:8px"></div></div><div class="bank" id="bank"></div>`;
     const slotOf = () => $(`#row .slot[data-i="${item.t}"]`);
@@ -536,7 +536,7 @@ function playSpell(item, ctx) {
   if (k === 'suffix') {
     const yi = ruleFor(item.root, item.answer) === 'yi';
     let part = 1;
-    body.innerHTML = `<div class="clue"><div class="clue-pic" aria-hidden="true">${item.emoji}</div><div class="clue-text">${esc(item.s).replace('___', '<span class="gap" id="spGap"><span aria-hidden="true">&nbsp;?&nbsp;</span><span class="sr">blank</span></span>')}</div></div>
+    body.innerHTML = `<div class="clue"><div class="clue-pic" aria-hidden="true">${MeadowArt.pic(item.pic)}</div><div class="clue-text">${esc(item.s).replace('___', '<span class="gap" id="spGap"><span aria-hidden="true">&nbsp;?&nbsp;</span><span class="sr">blank</span></span>')}</div></div>
       <div class="sp-row" role="group" aria-label="The root word, ${esc(item.root)}, plus an ending">${item.root.split('').map(c => `<span class="sp-l">${c}</span>`).join('')}<span class="sp-plus" aria-hidden="true">+</span><span class="sp-l suf" id="spSuf">?</span></div>
       <p class="mode-tip lead" id="spP">${esc(prompt)}</p>
       <div class="sp-choices" id="spChoices">${shuffle([item.answer, ...item.wrong]).map(x => `<button class="sp-choice" data-v="${x}">${esc(item.root)} + ${esc(x)}</button>`).join('')}</div>`;
@@ -602,7 +602,7 @@ function lines() {
 const IDS = ["a-e", "i-e-o-e", "u-e-e-e", "ai-ay", "ee-ea-igh-ie"];
 Meadow.registerWorld({
   id: 'y2-english-phonics', subject: 'english', year: 2,
-  name: "Phonics Forest", tag: "Split digraphs & sneaky sounds", icon: '🌲', color: '#6BA368', tint: '#E3F1D8',
+  name: "Phonics Forest", tag: "Split digraphs & sneaky sounds", icon: 'pine', color: '#6BA368', tint: '#E3F1D8',
   perLevel: 6, praise: PRAISE, hintNames: HINTS, css: CSS + SP_CSS, play: playPhonics, lines,
   // levels 6 to 10 come after the first five, so the first five keep their places and stars
   // for tools/words-audit.mjs: the spelling patterns, and the words and reasons the game works out

@@ -165,7 +165,7 @@
     const now = make(), code = toCode(now), prev = before();
     const back = document.createElement('div'); back.className = 'mb-back';
     back.innerHTML = `<div class="mb-card" role="dialog" aria-modal="true" aria-label="Back up progress">
-      <div class="mb-head"><h2>💾 Back up progress</h2><button class="mb-btn" data-mb="close" aria-label="Close">✕ Close</button></div>
+      <div class="mb-head"><h2>${MeadowArt.pic('save')} Back up progress</h2><button class="mb-btn" data-mb="close" aria-label="Close">${MeadowArt.pic('close')} Close</button></div>
       <p class="mb-sum">${summary(now.data)}</p>
       <h3>Make a backup</h3>
       <p>Keep a copy of all the progress on this device: every player’s bones, stars, hats, themes and prizes.</p>

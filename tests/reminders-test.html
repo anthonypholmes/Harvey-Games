@@ -19,6 +19,7 @@
 <body>
 <script>window.MEADOW_IN_APP = true; // pretend to be the App Store app</script>
 <script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script>
 /* The weekly reminders, with a pretend iOS notifications plugin. It uses its own save, and puts the
@@ -78,7 +79,7 @@
   check('Not asked yet: iOS is not asked when the app opens', !ios.calls.includes('request') && !ios.calls.includes('schedule'), ios.calls.join());
 
   // 4. a grown-up answers the sum for the first time: iOS asks, and the reminders are scheduled
-  Meadow.startGame({ subject: 'test', title: 'Reminders Test', icon: 'T', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.startGame({ subject: 'test', title: 'Reminders Test', icon: 'star', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
   Meadow.save.mutate(s => { s.sound = false; s.voice = false; });
   await wait(30); reset();
   Meadow.grownUps(); await wait(20);

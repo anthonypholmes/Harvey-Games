@@ -486,7 +486,7 @@
     new MutationObserver(() => {
       if (screenEl.querySelector('.worlds') && !screenEl.querySelector('.pm')) { draw(); return; }
       const back = screenEl.querySelector('#back');
-      if (back && /Worlds/.test(back.textContent) && !back.dataset.pm) { back.dataset.pm = 1; back.textContent = '← Meadow'; back.onclick = () => draw(); }
+      if (back && /Worlds/.test(back.textContent) && !back.dataset.pm) { back.dataset.pm = 1; back.textContent = '‹ Meadow'; back.onclick = () => draw(); }
       if (!screenEl.querySelector('.pm') && on) leave();
     }).observe(screenEl, { childList: true, subtree: false });
     const home = document.getElementById('homeLink'); if (home) home.onclick = () => draw();

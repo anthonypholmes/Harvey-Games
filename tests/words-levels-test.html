@@ -19,6 +19,7 @@
 </head>
 <body>
 <script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script src="../worlds/y2-english-phonics.js"></script>
 <script src="../worlds/y2-english-tricky-words.js"></script>
@@ -55,7 +56,7 @@
   const oldStars = {};
   Object.entries(OLD).forEach(([w, ids]) => ids.forEach((id, i) => { if (i < 4) oldStars[`${w}/${id}`] = 3 - (i % 3); }));
   localStorage.removeItem(TEST_KEY);
-  Meadow.startGame({ subject: 'english', title: 'Words Test', icon: 'T', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.startGame({ subject: 'english', title: 'Words Test', icon: 'star', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
   Meadow.boss.intro = false; // the last level of each world is Captain Croak's showdown: start its questions straight away (tests/boss-test.html checks the card)
   await wait(50); closeModals();
   // the player as they were before this update: stars on the old level ids only, and 40 bones
@@ -187,7 +188,7 @@
     const cards = $$('#nkBank .nk-card').map(c => c.textContent), wrongOrder = [...item.events].reverse();
     for (const x of wrongOrder) { click($$('#nkBank .nk-card').find(c => c.textContent === x)); await wait(5); }
     click($('#checkBtn')); await wait(30);
-    check('stories: a wrong order is marked with ✗ on the wrong places (not by colour alone)', $$('#seq .nk-place.bad').length > 0 && getComputedStyle($('#seq .nk-place.bad .nk-num'), '::after').content.includes('✗'));
+    check('stories: a wrong order is marked with ✗ on the wrong places (not by colour alone)', $$('#seq .nk-place.bad').length > 0 && getComputedStyle($('#seq .nk-place.bad .nk-num'), '::after').content.includes('cross'));
     await wait(950);
     check('stories: ...and those cards go back to choose again', $$('#nkBank .nk-card').length === $$('#seq .nk-place:not(.locked)').length, cards.length);
   }

@@ -106,7 +106,7 @@
     dinner: `<path d="M-15 -10 L15 -10 L0 17 Z" fill="${C.gold}" stroke="${C.goldDk}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-15 -10 L15 -10" stroke="#D9A35A" stroke-width="5" stroke-linecap="round"/><circle cx="-5" cy="-3" r="2.6" fill="${C.apple}"/><circle cx="4" cy="-1" r="2.6" fill="${C.apple}"/><circle cx="0" cy="7" r="2.2" fill="${C.apple}"/>`,
     gift: `<rect x="-14" y="-4" width="28" height="18" rx="2" fill="${C.berry}"/><rect x="-16" y="-10" width="32" height="7" rx="2" fill="#E9707F"/><path d="M-2 -10 v24 h4 v-24 z" fill="${C.gold}"/><path d="M0 -10 c-4 -8 -12 -6 -9 -1 c2 2 6 1 9 1 c3 0 7 1 9 -1 c3 -5 -5 -7 -9 1" fill="none" stroke="${C.gold}" stroke-width="2.6"/>`,
   };
-  // the same order of tests as the engine's prizeEmoji, so a prize a grown-up types gets the same kind of picture
+  // the same order of tests as the engine's prizePic, so a prize a grown-up types gets the same kind of picture
   const prizeKind = t => { t = String(t).toLowerCase();
     return /snack/.test(t) ? 'snack' : /dj|music/.test(t) ? 'music' : /screen|gaming|tablet/.test(t) ? 'screen' : /dessert|pudding/.test(t) ? 'dessert'
       : /bed|stay up|late/.test(t) ? 'bed' : /shop|treat/.test(t) ? 'treat' : /movie|film/.test(t) ? 'film' : /bowling/.test(t) ? 'bowling'

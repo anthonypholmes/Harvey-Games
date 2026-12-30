@@ -107,12 +107,12 @@ function playSentence(raw, ctx) {
   const prompts = SENT_PROMPTS;
   const area = ctx.area;
   area.innerHTML = `
-    <p class="mode-tip lead">🌼 ${prompts[mode]}</p>
-    <div class="row-btns"><button class="btn small" id="hear">🔊 Hear the sentence</button></div>
+    <p class="mode-tip lead">${MeadowArt.pic('daisy')} ${prompts[mode]}</p>
+    <div class="row-btns"><button class="btn small" id="hear">${MeadowArt.pic('sound-light')} Hear the sentence</button></div>
     <div class="s-line" id="line"></div>
     ${mode === 'order' || mode === 'all' ? '<div class="s-bank" id="sbank"></div>' : ''}
     <div class="badges" id="badges">${L.badges.length > 1 || mode !== 'caps' ? L.badges.map(b => `<span class="badge" data-b="${b}" style="background:${b === '.' ? 'var(--leaf)' : b === '?' ? '#5B9BD5' : 'var(--berry)'}">${b}<small>${b === '.' ? 'full stop' : b === '?' ? 'question' : 'exclaim!'}</small></span>`).join('') : ''}</div>
-    <div class="row-btns check-row"><button class="btn green" id="checkBtn">✓ Check my sentence</button></div>`;
+    <div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick')} Check my sentence</button></div>`;
   $('#hear').onclick = () => say(correctText, { rate: .8 });
 
   function draw(snapId = -1) {
@@ -153,7 +153,7 @@ function playSentence(raw, ctx) {
 
   $('#checkBtn').onclick = () => {
     if (Meadow.isBusy()) return;
-    if (st.line.length < words.length) return bubble('Use all the words first! 🐾');
+    if (st.line.length < words.length) return bubble('Use all the words first!');
     if (!st.punct) return bubble('Don\'t forget the punctuation mark at the end!');
     const seq = st.line.map(id => tokens[id].w);
     const orderOK = accepted.some(a => a.join(' ') === seq.join(' '));
@@ -317,7 +317,7 @@ const M2_CSS = `
 .m2-gap.on span{transform:translateY(4px)}
 .m2-gap.glow,.m2-tap.glow,.m2-choice.glow,.m2-letter.glow{box-shadow:0 0 0 5px rgba(242,193,78,.8)}
 .m2-gap.bad{border-color:var(--berry);background:#FBE3E6}
-.m2-gap.bad::before{content:"✗";position:absolute;top:-16px;font-size:.8rem;color:var(--berry)} /* not by colour alone */
+.m2-gap.bad::before{content:"";width:1.1em;height:1.1em;background:var(--pic-cross) center/contain no-repeat;position:absolute;top:-16px;font-size:.8rem;color:var(--berry)} /* not by colour alone */
 .m2-end{margin-left:2px}
 .m2-letters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:14px 0}
 .m2-letter{min-width:52px;height:62px;padding:0 10px;border-radius:14px;font-family:var(--font-read);font-size:2rem;font-weight:700;color:#3B2A1A;background:linear-gradient(180deg,var(--wood-light),var(--wood));border:0;border-bottom:6px solid var(--wood-dark)}
@@ -336,12 +336,12 @@ const M2_CSS = `
 .m2-choice small{font-family:var(--font-ui);font-size:.8rem;font-weight:600;color:var(--ink-soft)}
 .m2-choice.wrong{opacity:.4;text-decoration:line-through 3px}
 .m2-choice.right{background:linear-gradient(180deg,#D8F0C6,#A9D58C);border-color:var(--leaf-dark)}
-.m2-choice.right::before{content:"✓"}
+.m2-choice.right::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:var(--pic-tick) center/contain no-repeat}
 .m2-ideas{display:grid;gap:6px;margin:8px 0 4px;font-family:var(--font-read);font-size:1.25rem}
 .m2-ideas div{padding:6px 12px;border-radius:12px;background:#fff;border:2px solid #E5D6BA}
 .m2-joined .blank{display:inline-block;min-width:86px;border-bottom:4px dashed var(--accent);text-align:center;color:var(--leaf-dark)}
 .m2-why{margin-top:14px;padding:12px 16px;border-radius:16px;background:#EAF5E1;border:2px solid var(--leaf);font-family:var(--font-read);font-size:1.15rem;line-height:1.45}
-.m2-why::before{content:"💡 "}
+.m2-why::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.3em;background:var(--pic-bulb) center/contain no-repeat}
 /* Four Kinds of Sentences: a gap between the sentence and its end mark, and room under the end-mark badges for their names */
 #m2Slot{margin-left:10px;flex:none}
 .m2-choices + .badges{margin-top:14px;padding-bottom:26px}
@@ -367,8 +367,8 @@ function playMeadow2(item, ctx) {
   let hearText = '', solvedLine = '', why = item.why || '';
   // solved: Bonnie shows and says why it works, using this sentence
   const done = (el, whyText) => { $('#m2Why').innerHTML = `<div class="m2-why" role="status">${esc(whyText)}</div>`; Meadow.correct(el, { sayFirst: whyText.replace(/[.!?]$/, ''), hold: 3000 }); };
-  area.innerHTML = `<p class="mode-tip lead">🌼 <span id="m2Prompt">${esc(prompt)}</span></p>
-    <div class="row-btns"><button class="btn small" id="hear">🔊 Hear it</button></div>
+  area.innerHTML = `<p class="mode-tip lead">${MeadowArt.pic('daisy')} <span id="m2Prompt">${esc(prompt)}</span></p>
+    <div class="row-btns"><button class="btn small" id="hear">${MeadowArt.pic('sound-light')} Hear it</button></div>
     <div id="m2Work"></div><div id="m2Why"></div>`;
   const work = $('#m2Work');
   let hints;
@@ -376,7 +376,7 @@ function playMeadow2(item, ctx) {
   if (k === 'comma') {
     const P = commaParse(item.s), on = new Set();
     hearText = item.s; why = `The commas go between the things in the list: ${item.s}`;
-    work.innerHTML = `<div class="m2-line" id="m2Line"></div><div class="row-btns check-row"><button class="btn green" id="checkBtn">✓ Check my commas</button></div>`;
+    work.innerHTML = `<div class="m2-line" id="m2Line"></div><div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick')} Check my commas</button></div>`;
     const draw = () => {
       $('#m2Line').innerHTML = P.words.map((w, i) => `<span class="m2-word">${esc(w)}</span>` + (i < P.words.length - 1
         ? `<button class="m2-gap ${on.has(i) ? 'on' : ''}" data-i="${i}" aria-label="${on.has(i) ? `Comma after ${esc(w)}` : `Space after ${esc(w)}, no comma`}"><span aria-hidden="true">${on.has(i) ? ',' : ''}</span></button>`
@@ -406,7 +406,7 @@ function playMeadow2(item, ctx) {
     const P = contractParse(item.full), gone = P.letters.map(() => false);
     hearText = `${P.words} ... ${P.short}`; why = `We leave out ${P.letters.filter(l => l.out).map(l => l.ch).join(' and ')}, and the apostrophe goes where ${P.letters.filter(l => l.out).length > 1 ? 'they were' : 'it was'}: ${P.short}.`;
     work.innerHTML = `<p class="m2-from"><b>${esc(P.words)}</b> → ?</p><div class="m2-letters" id="m2Letters"></div><div class="m2-short" id="m2Short" aria-live="polite"></div>
-      <div class="row-btns check-row"><button class="btn green" id="checkBtn">✓ Check</button></div>`;
+      <div class="row-btns check-row"><button class="btn green" id="checkBtn">${MeadowArt.pic('tick')} Check</button></div>`;
     const draw = () => {
       $('#m2Letters').innerHTML = P.letters.map((l, i) => l.space ? '<span class="m2-space" aria-hidden="true"></span>'
         : `<button class="m2-letter ${gone[i] ? 'out' : ''}" data-i="${i}" aria-label="${esc(l.ch)}${gone[i] ? ', left out' : ''}" aria-pressed="${gone[i]}">${esc(l.ch)}</button>`).join('');
@@ -540,7 +540,7 @@ function lines() {
   const out = [], add = (...xs) => xs.forEach(x => out.push(fmt(x)));
   const hint = (tier, html) => add(text(`<b>${HINTS[tier]}</b> ${html}`));
   add(...Object.values(SENT_PROMPTS));
-  add(text('Use all the words first! 🐾'), "Don't forget the punctuation mark at the end!", "Hmm, read it out loud. Does it make sense? Try a different order.",
+  add(text('Use all the words first!'), "Don't forget the punctuation mark at the end!", "Hmm, read it out loud. Does it make sense? Try a different order.",
     "Is this sentence asking something? Have another look at the end mark.", "This sentence shows surprise or excitement! Which end mark shows that?",
     "This sentence is telling us something. Which end mark fits?");
   hint(0, 'Listen to how the sentence sounds. Does your voice go up at the end?');
@@ -564,7 +564,7 @@ function lines() {
 const IDS = ["capital-letters", "full-stop-or-question", "exclamation", "word-order", "super-sentences"];
 Meadow.registerWorld({
   id: 'y2-english-sentences', subject: 'english', year: 2,
-  name: "Sentence Meadow", tag: "Capitals & punctuation", icon: '🌼', color: '#E07A3F', tint: '#FBE3D2',
+  name: "Sentence Meadow", tag: "Capitals & punctuation", icon: 'daisy', color: '#E07A3F', tint: '#FBE3D2',
   perLevel: 6, praise: PRAISE, hintNames: HINTS, css: CSS + M2_CSS, play: playSentence, lines,
   // levels 1 to 5 (their ids never change), then levels 6 to 9, which play with playMeadow2
   levels: [...SENTENCES.map((L, i) => ({ ...L, id: IDS[i], name: L.title })), ...MEADOW2.map(L => ({ ...L, name: L.title, play: playMeadow2 }))],

@@ -10,7 +10,7 @@
  * It runs on the real Walk: prototype-walk.html loads bonnies-walk.html unchanged and adds this file, so the
  * questions, the mixes, Bonnie's help, Teach Bonnie, the dig, the bones and the streak are all the engine's own.
  * This file only reads the engine's walk strip (#walkPath: its stones and aria-valuenow, #wdig) to draw the scene,
- * restyles the dig a little (drawn treasures instead of emoji), and shows the engine's own "Walk done!" box as an
+ * restyles the dig a little (its own drawn treasures), and shows the engine's own "Walk done!" box as an
  * illustrated finish whose buttons press the engine's buttons. Nothing is saved by this file.
  *
  * Page options: see prototype-walk.html. walktest=1 runs the checks (they put the pretend save back afterwards).
@@ -101,18 +101,18 @@
     return [mx + 6, my + (my > 175 ? -36 : 34)];
   }
 
-  /* ---------- the drawn treasures (the dig's emoji, drawn: A.FINDS, shared with the journal's chest) ---------- */
+  /* ---------- the drawn treasures (A.FINDS, shared with the journal's chest) ---------- */
   const FINDS = {
-    '🦴': ['bone', A.FINDS['golden-bone']],
-    '🎾': ['ball', A.FINDS['lost-ball']],
-    '🧸': ['teddy', A.FINDS['teddy-bear']],
-    '💎': ['jewel', A.FINDS['shiny-jewel']],
-    '🪙': ['coin', A.FINDS['gold-coin']],
-    '👑': ['crown', A.FINDS['tiny-crown']],
-    '🧦': ['sock', A.FINDS['sock']],
-    '🥾': ['boot', A.FINDS['boot']],
-    '🪱': ['worm', A.FINDS['worm']],
-    '🍂': ['leaves', A.FINDS['leaves']],
+    'bone': ['bone', A.FINDS['golden-bone']],
+    'tennis-ball': ['ball', A.FINDS['lost-ball']],
+    'teddy': ['teddy', A.FINDS['teddy-bear']],
+    'jewel': ['jewel', A.FINDS['shiny-jewel']],
+    'coin': ['coin', A.FINDS['gold-coin']],
+    'crown': ['crown', A.FINDS['tiny-crown']],
+    'sock': ['sock', A.FINDS['sock']],
+    'boot': ['boot', A.FINDS['boot']],
+    'worm': ['worm', A.FINDS['worm']],
+    'leaves': ['leaves', A.FINDS['leaves']],
   };
   const findSVG = (key, cls = '') => FINDS[key] ? `<svg class="pw-find ${cls}" viewBox="0 0 60 60" aria-hidden="true" data-find="${FINDS[key][0]}">${FINDS[key][1]}</svg>` : '';
   // a treasure found on the dig: the tip line gets its drawing (the engine has already written the words)
@@ -318,7 +318,7 @@
     const area = $('#area'), finished = done >= n;
     if (digging && V.digAt == null) V.digAt = done;
     // the drawn treasures, in the dig itself
-    $$('.mound .find').forEach(f => { const t = f.textContent.trim(); if (t && FINDS[t] && !f.querySelector('svg')) { f.dataset.item = FINDS[t][0]; f.innerHTML = findSVG(t); if (f.closest('.mound').classList.contains('treasure')) V.treasure = t; } });
+    $$('.mound .find').forEach(f => { const t = f.dataset.find; if (t && FINDS[t] && !f.querySelector('.pw-find')) { f.dataset.item = FINDS[t][0]; f.innerHTML = findSVG(t); if (f.closest('.mound').classList.contains('treasure')) V.treasure = t; } });
     if (digging && !V.treasure) { const tf = $('.mound.treasure .find'); if (tf && tf.dataset.item) V.treasure = Object.keys(FINDS).find(k => FINDS[k][0] === tf.dataset.item); }
     const chip = $('.chip.extra'); if (chip && !chip.querySelector('svg')) chip.innerHTML = `${pawIcon('#B88A1E')}Extra walk`;
     const head = $('.dig-head'); if (head && !head.querySelector('svg')) head.insertAdjacentHTML('afterbegin', sniffIcon);

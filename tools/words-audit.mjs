@@ -31,7 +31,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['bonnie-voice.js', 'js/meadow-core.js', 'worlds/y2-english-phonics.js', 'worlds/y2-english-tricky-words.js', 'worlds/y2-english-sentences.js', 'worlds/y2-english-stories.js', 'worlds/y2-english-grammar.js', 'worlds/y2-english-echo.js'])
+for (const f of ['bonnie-voice.js', 'js/meadow-art.js', 'js/meadow-core.js', 'worlds/y2-english-phonics.js', 'worlds/y2-english-tricky-words.js', 'worlds/y2-english-sentences.js', 'worlds/y2-english-stories.js', 'worlds/y2-english-grammar.js', 'worlds/y2-english-echo.js'])
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 const M = ctx.Meadow;
 const world = id => M.world(id);

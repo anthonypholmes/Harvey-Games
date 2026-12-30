@@ -154,7 +154,7 @@ const CSS = `
 .gg-from{text-align:center;font-family:var(--font-read);font-size:1.25rem;margin:8px 0 0}
 .gg-word{font:inherit;color:inherit;background:#fff;border:2px solid var(--card-edge);border-bottom-width:4px;border-radius:12px;padding:4px 10px;min-width:44px;min-height:46px}
 .gg-word.right{background:#D8F0C6;border-color:var(--leaf-dark)}
-.gg-word.right::after{content:" ✓"}
+.gg-word.right::after{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-left:.25em;background:var(--pic-tick) center/contain no-repeat}
 .gg-word.wrong{text-decoration:line-through 3px;opacity:.5}
 .gg-word.pale{opacity:.35}
 .gg-gap{display:inline-block;min-width:86px;border-bottom:4px dashed var(--accent);text-align:center;color:#2F5F2E;line-height:1.2}
@@ -168,7 +168,7 @@ const CSS = `
 .gg-choice small{display:block;font-family:var(--font-ui);font-size:1rem;font-weight:600;color:#5E5548}
 .gg-choice.wrong{opacity:.45;text-decoration:line-through 3px}
 .gg-choice.right{background:linear-gradient(180deg,#D8F0C6,#A9D58C);border-color:var(--leaf-dark)}
-.gg-choice.right::before{content:"✓ "}
+.gg-choice.right::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.25em;background:var(--pic-tick) center/contain no-repeat}
 .gg-word.glow,.gg-choice.glow{box-shadow:0 0 0 5px rgba(242,193,78,.85)}
 .gg-why{margin-top:14px;padding:12px 16px;border-radius:16px;background:#EAF5E1;border:2px solid var(--leaf);font-family:var(--font-read);font-size:1.15rem;line-height:1.45;color:#3B2A1A}
 @media (max-width:560px){
@@ -184,15 +184,15 @@ const CSS = `
 
 function play(it, ctx) {
   const k = keyFor(it), prompt = PROMPTS[k], hearText = heard(it), nFlowers = it.kind === 'tap' ? it.targets.length : 1;
-  ctx.area.innerHTML = `<p class="gg-prompt">🌷 ${esc(prompt)}</p>
-    <div class="row-btns"><button class="btn small" id="hear">🔊 Hear it</button></div>
-    ${it.from ? `<p class="gg-from">${esc(it.from)} <span aria-hidden="true">↓</span></p>` : ''}
+  ctx.area.innerHTML = `<p class="gg-prompt">${MeadowArt.pic('tulip')} ${esc(prompt)}</p>
+    <div class="row-btns"><button class="btn small" id="hear">${MeadowArt.pic('sound-light')} Hear it</button></div>
+    ${it.from ? `<p class="gg-from">${esc(it.from)} <span aria-hidden="true">${MeadowArt.pic('arrow-down')}</span></p>` : ''}
     <div id="ggLine"></div>
     <div class="gg-bed" id="ggBed" aria-hidden="true">${Array.from({ length: nFlowers }, (_, i) => `<span>${flower(COLS[(ctx.index + i) % COLS.length])}</span>`).join('')}</div>
     <div id="ggWork"></div><div id="ggWhy"></div>`;
   const line = $('#ggLine');
   const bloom = () => { const f = $$('#ggBed span').find(x => !x.classList.contains('open')); if (f) f.classList.add('open'); };
-  const done = el => { bloom(); $('#ggWhy').innerHTML = `<div class="gg-why" role="status">💡 ${esc(it.why)}</div>`; Meadow.correct(el, { sayFirst: solved(it).replace(/[.!?]$/, ''), hold: 3000 }); };
+  const done = el => { bloom(); $('#ggWhy').innerHTML = `<div class="gg-why" role="status">${MeadowArt.pic('bulb')} ${esc(it.why)}</div>`; Meadow.correct(el, { sayFirst: solved(it).replace(/[.!?]$/, ''), hold: 3000 }); };
   const cross = b => { b.classList.remove('glow'); b.classList.add('wrong'); b.disabled = true; b.setAttribute('aria-label', `${b.dataset.w}, not this one`); };
   const tick = b => { b.classList.remove('glow'); b.classList.add('right'); b.disabled = true; b.setAttribute('aria-label', `${b.dataset.w}, correct`); };
   let buttons, isRight, narrow;
@@ -251,7 +251,7 @@ function lines() {
 
 Meadow.registerWorld({
   id: 'y2-english-grammar', subject: 'english', year: 2,
-  name: 'Grammar Garden', tag: 'Nouns, verbs & tenses', icon: '🌷', color: '#D9596B', tint: '#FBE3E6',
+  name: 'Grammar Garden', tag: 'Nouns, verbs & tenses', icon: 'tulip', color: '#D9596B', tint: '#FBE3E6',
   perLevel: 6, praise: PRAISE, hintNames: HINTS, css: CSS, play, lines,
   levels: GARDEN,
 });

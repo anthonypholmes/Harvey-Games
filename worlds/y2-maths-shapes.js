@@ -256,7 +256,7 @@ const LEVELS = [
 ];
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-shapes', name: 'Shape Castle', tag: 'Flat and solid shapes', icon: '🏰', color: '#2E8C8A', tint: '#DCF0EF',
+  id: 'y2-maths-shapes', name: 'Shape Castle', tag: 'Flat and solid shapes', icon: 'castle', color: '#2E8C8A', tint: '#DCF0EF',
   intro: 'Every wall, tower and roof here is a shape. <b>Flat shapes</b> have sides and corners. <b>Solid shapes</b> have faces, edges and corners.',
   ids: ['flat-shapes', 'sides-and-corners', 'mirror-lines', 'solid-shapes', 'faces-and-edges', 'castle-riddles'],
   levels: LEVELS,

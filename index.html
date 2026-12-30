@@ -26,7 +26,7 @@
 /* "Put it on your Home Screen" banner.
    iPad/iPhone: Safari can't be asked to add it, so we show how (Share, then Add to Home Screen).
    Android/Chrome: the browser offers an install prompt, so the Install button adds it in one tap.
-   Hidden once it's on the Home Screen, inside app browsers (Instagram etc.), or after ✕. */
+   Hidden once it's on the Home Screen, inside app browsers (Instagram etc.), or after its close button. */
 (() => {
   const KEY = 'meadow-a2hs-v1';
   const ua = navigator.userAgent || '';
@@ -317,8 +317,8 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
 
 <div class="wrap">
   <div class="top">
-    <a class="chip shop-link" href="meadow-words.html#shop" data-shop>🛒 Bone Shop</a>
-    <div class="chip" id="boneChip" title="Bones in Bonnie's bone bowl"><span aria-hidden="true">🦴</span> <span id="boneNum">0</span><span class="sr"> bones in Bonnie's bowl</span></div>
+    <a class="chip shop-link" href="meadow-words.html#shop" data-shop><i data-art="basket"></i> Bone Shop</a>
+    <div class="chip" id="boneChip" title="Bones in Bonnie's bone bowl"><span aria-hidden="true"><i data-art="bone"></i></span> <span id="boneNum">0</span><span class="sr"> bones in Bonnie's bowl</span></div>
   </div>
 
   <header class="sign">
@@ -333,13 +333,13 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
     <div class="bonnie" id="bonnie" role="button" aria-label="Bonnie the dog"></div>
     <div>
       <p id="say"></p>
-      <div class="hint">Tap Bonnie to tickle her! 🐾 Bones from every game go in the same bone bowl.</div>
+      <div class="hint">Tap Bonnie to tickle her! <i data-art="paw"></i> Bones from every game go in the same bone bowl.</div>
     </div>
   </section>
 
   <a class="walk-btn" id="walkBtn" href="bonnies-walk.html" hidden>
     <span class="wb-bonnie" id="walkBonnie" aria-hidden="true"></span>
-    <span class="wb-txt"><b>🐾 Bonnie's Walk</b><small id="walkSub">5 quick questions</small></span>
+    <span class="wb-txt"><b><i data-art="paw"></i> Bonnie's Walk</b><small id="walkSub">5 quick questions</small></span>
     <span class="wb-streak" id="walkStreak" hidden></span>
     <span class="wb-go" aria-hidden="true">Let's go!</span>
   </a>
@@ -348,7 +348,7 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
     <img src="apple-touch-icon.png" alt="">
     <div class="txt"><b>Put Meadow Club on your Home Screen</b><span id="a2hsHow"></span></div>
     <button class="install" id="a2hsInstall" hidden>Install</button>
-    <button class="x" id="a2hsClose" aria-label="Not now">✕</button>
+    <button class="x" id="a2hsClose" aria-label="Not now"><i data-art="close"></i></button>
   </aside>
 
   <form class="name-card" id="nameCard" autocomplete="off" hidden>
@@ -369,13 +369,13 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
   </div>
 
   <main class="cabinets" id="cabinets"></main>
-  <a class="shop-btn" id="shopBig" href="meadow-words.html#shop" data-shop>🛒 Bonnie's Bone Shop <small>gear, themes &amp; real prizes</small><span class="shop-bones" aria-hidden="true">🦴 <span id="shopBoneNum">0</span></span></a>
+  <a class="shop-btn" id="shopBig" href="meadow-words.html#shop" data-shop><i data-art="basket"></i> Bonnie's Bone Shop <small>gear, themes &amp; real prizes</small><span class="shop-bones" aria-hidden="true"><i data-art="bone"></i> <span id="shopBoneNum">0</span></span></a>
 
   <div class="foot">
-    <button class="btn" id="soundBtn">🔊 Sound: on</button>
-    <button class="btn" id="changeName">✏️ Change name</button>
-    <button class="btn" id="switchPlayer" hidden>👥 Switch player</button>
-    <a class="btn" id="grownUps" href="grown-ups.html?from=club" title="Settings, prizes and progress (with a sum to check you're a grown-up)">🔒 Grown&#8209;ups</a>
+    <button class="btn" id="soundBtn"><i data-art="sound-light"></i> Sound: on</button>
+    <button class="btn" id="changeName"><i data-art="pencil"></i> Change name</button>
+    <button class="btn" id="switchPlayer" hidden><i data-art="people"></i> Switch player</button>
+    <a class="btn" id="grownUps" href="grown-ups.html?from=club" title="Settings, prizes and progress (with a sum to check you're a grown-up)"><i data-art="lock"></i> Grown&#8209;ups</a>
   </div>
   <p class="note">Spend your bones on gear, themes and real prizes in Bonnie's Bone Shop.</p>
 </div>
@@ -384,6 +384,7 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
 <script src="bonnie-voice.js"></script>
 <script src="js/meadow-music.js"></script>
 <script src="meadow-backup.js"></script>
+<script src="js/meadow-art.js"></script>
 <script src="js/meadow-core.js"></script>
 <!-- Every world, so the cabinets can count stars. Add new world files here too. -->
 <script src="worlds/y2-english-phonics.js"></script>
@@ -412,10 +413,10 @@ const CONFIG = {
   GAMES: [
     { name: 'Meadow Maths',  sub: 'Numbers, sums & times tables', href: 'meadow-maths.html', color: '#6BA368', dark: '#4C7E4A',
       screen: 'linear-gradient(180deg,#BFE3F0,#DFF0C8)', about: 'Count, add, take away and multiply with Bonnie!', progress: 'maths',
-      bits: [['➕', 12, 18], ['✖️', 70, 62], ['🔢', 40, 10], ['🍎', 78, 14]], big: ['3 + 4 = 7', 18, 52] },
+      bits: [['coin', 12, 18], ['castle', 70, 62], ['sums', 40, 10], ['apple', 78, 14]], big: ['3 + 4 = 7', 18, 52] },
     { name: 'Meadow Words',  sub: 'Phonics, spelling & stories', href: 'meadow-words.html', color: '#E07A3F', dark: '#B85C26',
       screen: 'linear-gradient(180deg,#FBE3D2,#F6EBD3)', about: 'Build words, spell tricky words, fix sentences and read stories!',
-      bits: [['📖', 10, 14], ['🌼', 76, 60], ['🪧', 74, 10], ['🐝', 14, 64]], big: ['c a k e', 28, 40], progress: 'english' },
+      bits: [['book', 10, 14], ['daisy', 76, 60], ['signpost', 74, 10], ['bee', 14, 64]], big: ['c a k e', 28, 40], progress: 'english' },
     // Add more games here later, e.g.:
     // { name: 'Meadow Science', sub: 'Coming soon', href: '', soon: true, color: '#8E7CC3', dark: '#6A5A9E', screen: '...', about: '...', bits: [], big: ['?', 45, 40] },
   ],
@@ -448,9 +449,9 @@ const coinUp = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .12, 'squar
 // Bonnie's voice is in bonnie-voice.js: recorded clips when there are some, otherwise the device's British voice.
 Object.assign(BonnieVoice, { base: '', getName: () => S.childName, getAudio: ac, enabled: () => soundOn, getRate: () => .92 });
 function say(text, pitch = 1.1) { BonnieVoice.say(text, { pitch }); }
-function hearts(el, emoji = '💖', n = 4) {
+function hearts(el, name = 'heart', n = 4) {
   const r = el.getBoundingClientRect();
-  for (let i = 0; i < n; i++) { const h = document.createElement('div'); h.className = 'heart'; h.textContent = emoji;
+  for (let i = 0; i < n; i++) { const h = document.createElement('div'); h.className = 'heart'; h.innerHTML = MeadowArt.pic(name);
     h.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; h.style.top = (r.top + r.height * .2) + 'px'; h.style.animationDelay = (i * .12) + 's';
     document.body.appendChild(h); setTimeout(() => h.remove(), 1600); }
 }
@@ -462,9 +463,9 @@ function progressFor(game) {
   if (!game.progress) return '';
   const { earned, possible } = Meadow.starSummary(game.progress);
   if (!possible) return '';
-  if (earned >= possible) return 'All mastered 🏆';
+  if (earned >= possible) return 'All mastered ' + MeadowArt.pic('trophy');
   const week = Meadow.starsThisWeek(game.progress);
-  return week ? `⭐ ${week} new ${week === 1 ? 'star' : 'stars'} this week` : 'Ready when you are! 🐾';
+  return week ? `${MeadowArt.pic('star')} ${week} new ${week === 1 ? 'star' : 'stars'} this week` : 'Ready when you are! ' + MeadowArt.pic('paw');
 }
 function render() {
   S = loadShared();
@@ -488,7 +489,7 @@ function render() {
   document.getElementById('walkBonnie').innerHTML = bonnieSVG();
   document.getElementById('walkSub').textContent = walk.walkedToday ? 'Another walk?' : '5 quick questions';
   const ws = document.getElementById('walkStreak');
-  ws.hidden = walk.streak < 2; ws.textContent = `${'🐾'.repeat(Math.min(walk.streak, 3))} ${walk.streak} days in a row!`;
+  ws.hidden = walk.streak < 2; ws.innerHTML = `${MeadowArt.pic('paw').repeat(Math.min(walk.streak, 3))} ${walk.streak} days in a row!`;
   document.querySelectorAll('[data-shop]').forEach(a => { a.hidden = asking; });
   document.getElementById('changeName').hidden = asking || !S.hasName;
   document.getElementById('nameCancel').hidden = !S.hasName && !otherPlayers().length; // a new player can go back to the others
@@ -496,20 +497,20 @@ function render() {
   document.getElementById('boneNum').textContent = S.bones;
   document.getElementById('shopBoneNum').textContent = S.bones; // phones show the bones on the Bone Shop button instead of at the top
   document.getElementById('bonnie').innerHTML = bonnieSVG();
-  document.getElementById('soundBtn').textContent = soundOn ? '🔊 Sound: on' : '🔇 Sound: off';
+  document.getElementById('soundBtn').innerHTML = soundOn ? MeadowArt.pic('sound') + ' Sound: on' : MeadowArt.pic('mute') + ' Sound: off';
   document.getElementById('cabinets').innerHTML = CONFIG.GAMES.map(g => {
     const prog = progressFor(g);
     const inner = `
       <div class="marquee" style="background:${g.dark}">${esc(g.name)}<small>${esc(g.sub)}</small></div>
       <div class="screen" style="background:${g.screen}" aria-hidden="true">
-        ${g.bits.map(([e, x, y], i) => `<span class="bit" style="left:${x}%;top:${y}%;animation-delay:${-i * .6}s">${e}</span>`).join('')}
+        ${g.bits.map(([e, x, y], i) => `<span class="bit" style="left:${x}%;top:${y}%;animation-delay:${-i * .6}s">${MeadowArt.pic(e)}</span>`).join('')}
         <span class="big" style="left:${g.big[1]}%;top:${g.big[2]}%">${esc(g.big[0])}</span>
       </div>
       <div class="about">${esc(g.about)}</div>
       ${prog ? `<div class="stats">${prog}</div>` : ''}
-      <div class="play" style="background:${g.dark};box-shadow:0 6px 0 rgba(0,0,0,.3);box-shadow:0 6px 0 color-mix(in srgb,${g.dark} 62%,#000)">${g.soon ? 'Coming soon' : '▶ PLAY'}</div>`;
+      <div class="play" style="background:${g.dark};box-shadow:0 6px 0 rgba(0,0,0,.3);box-shadow:0 6px 0 color-mix(in srgb,${g.dark} 62%,#000)">${g.soon ? 'Coming soon' : MeadowArt.pic('play') + ' PLAY'}</div>`;
     return g.soon || !g.href ? `<div class="cab soon">${inner}</div>`
-                             : `<a class="cab" href="${esc(g.href)}" data-name="${esc(g.name)}" aria-label="${esc(`Play ${g.name}: ${g.sub}.${prog ? ' ' + String(prog).replace(/<[^>]+>/g, '').replace(/[⭐🐾]/gu, '').trim() + '.' : ''}`)}">${inner}</a>`;
+                             : `<a class="cab" href="${esc(g.href)}" data-name="${esc(g.name)}" aria-label="${esc(`Play ${g.name}: ${g.sub}.${prog ? ' ' + String(prog).replace(/<[^>]+>/g, '').trim() + '.' : ''}`)}">${inner}</a>`;
   }).join('');
   document.querySelectorAll('a.cab').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goTo(a.getAttribute('href'), `Let's play ${a.dataset.name}!`); }));
 }
@@ -626,7 +627,7 @@ document.addEventListener('pointerdown', e => {
 document.getElementById('bonnie').addEventListener('click', e => {
   const b = e.currentTarget, egg = Meadow.ui.tickleEgg(); // lots of quick tickles: the Easter egg
   const cls = egg ? 'bonnie-spin' : 'giggle'; b.classList.remove('giggle', 'bonnie-spin'); void b.offsetWidth; b.classList.add(cls);
-  if (egg) { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .16, i * .12)); ['🦴', '🐾', '⭐', '💖'].forEach((h, i) => setTimeout(() => hearts(b, h), i * 150)); }
+  if (egg) { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .16, i * .12)); ['bone', 'paw', 'star', 'heart'].forEach((h, i) => setTimeout(() => hearts(b, h), i * 150)); }
   else { giggle(); hearts(b); }
   const t = rand(egg ? Meadow.LINES.tickleEgg : Meadow.LINES.tickles).replace('{N}', S.childName); document.getElementById('say').textContent = t; say(t, 1.4);
 });

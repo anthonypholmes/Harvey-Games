@@ -24,6 +24,7 @@
 <body>
 <script src="../bonnie-voice.js"></script>
 <script src="../meadow-backup.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script>
 /* A small practice world, only to try the core engine. It is not a real game. */
@@ -51,7 +52,7 @@
     .map(([a, b]) => ({ text: `Which is bigger: ${a} or ${b}?`, answer: Math.max(a, b), wrong: [Math.min(a, b)], tip: 'The bigger number comes later when you count.' }));
   Meadow.registerWorld({
     id: 'test-practice-patch', subject: 'test', year: 2, name: 'Practice Patch', tag: 'Only for testing the engine',
-    icon: '🧪', color: '#8E7CC3', tint: '#ECE6F6', play: playChoice,
+    icon: 'potion', color: '#8E7CC3', tint: '#ECE6F6', play: playChoice,
     levels: [
       { id: 'bigger', name: 'Bigger Number', blurb: 'A fixed list (like Meadow Words)', eg: '7 or 3?', items: bigger },
       { id: 'add-one', name: 'One More', blurb: 'Made by code (like Meadow Maths); gets easier after two hard ones', eg: '6 + 1', count: 5,
@@ -59,12 +60,12 @@
     ],
   });
   Meadow.registerWorld({
-    id: 'test-year-3-hill', subject: 'test', year: 3, name: 'Year 3 Hill', tag: 'A pretend Year 3 world', icon: '⛰️', color: '#2F8FB0', tint: '#DCEEF7', play: playChoice,
+    id: 'test-year-3-hill', subject: 'test', year: 3, name: 'Year 3 Hill', tag: 'A pretend Year 3 world', icon: 'mountain', color: '#2F8FB0', tint: '#DCEEF7', play: playChoice,
     levels: [{ id: 'double', name: 'Doubles', blurb: 'Double a number', eg: '2 × 6', count: 3,
       items: [4, 6, 7, 8, 9, 12].map(n => ({ text: `Double ${n}?`, answer: n * 2, wrong: [n * 2 + 2, n + 2] })) }],
   });
 
-  Meadow.startGame({ subject: 'test', title: 'Core Test', icon: '🧪', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: 'meadow-save-test',
+  Meadow.startGame({ subject: 'test', title: 'Core Test', icon: 'potion', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: 'meadow-save-test',
     greets: ['Hello {N}! This is the test meadow. Try a level!'] });
 
   // test tools: what the one-off copy would bring across from this device's real saves (read only)
@@ -76,7 +77,7 @@
     <p><b>${esc(m.name || '(no name yet)')}</b> · ${m.bones} bones · hat: ${esc(m.hat || 'none')} · theme: ${esc(m.theme)} ·
       hats owned: ${m.owned.hats.length} · themes owned: ${m.owned.themes.length} · prizes: ${m.rewards.length} · claimed: ${m.redeemed.length}</p>
     <p>${stars.length} levels with stars:</p>
-    <pre>${stars.length ? stars.map(([k, v]) => '⭐'.repeat(v).padEnd(3, '☆') + '  ' + esc(k)).join('\n') : '(none yet)'}</pre>
+    <pre>${stars.length ? stars.map(([k, v]) => 'star'.repeat(v).padEnd(3, 'star-off') + '  ' + esc(k)).join('\n') : '(none yet)'}</pre>
     <div class="row-btns" style="justify-content:flex-start">
       <button class="btn small berry" id="restartTest">Start the test again from my real saves</button>
     </div>

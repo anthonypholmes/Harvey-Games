@@ -103,7 +103,7 @@ const QUESTS = [
 ];
 
 Meadow.registerWorld(M.world({
-  id: 'y2-maths-sharing', name: 'The Sharing Pond', tag: 'Sharing and fractions', icon: '🦆', color: '#3F8B5C', tint: '#E4F2E7',
+  id: 'y2-maths-sharing', name: 'The Sharing Pond', tag: 'Sharing and fractions', icon: 'duck', color: '#3F8B5C', tint: '#E4F2E7',
   intro: '<b>Sharing</b> means everyone gets the same. Drop bones into bowls until it is fair.',
   ids: ['equal-sharing', 'grouping', 'half-a-pond', 'quarter-splitting', 'inverse-check'],
   levels: SP_LEVELS.map((L, i) => ({ ...L, quest: QUESTS[i] })),

@@ -983,7 +983,7 @@ function renderGame() {
   S.ctx.area.innerHTML = `<div class="mm" id="mm">
     <div class="play">
       <div class="mcard stage">
-        ${S.ctx.walk ? '' : `<div class="lvl-name">${S.ctx.warm ? `<span class="warm-chip">🔥 Warm-up ${S.ctx.index + 1} of ${S.ctx.count}</span> ${esc(S.ctx.level.name)}` : `${q.teach ? '<span class="warm-chip teach-chip">🎓 Teach Bonnie</span> ' : ''}${esc(S.ctx.level.name)} · Question ${S.ctx.index + 1} of ${S.ctx.count}`}</div>`}
+        ${S.ctx.walk ? '' : `<div class="lvl-name">${S.ctx.warm ? `<span class="warm-chip">${MeadowArt.pic('flame')} Warm-up ${S.ctx.index + 1} of ${S.ctx.count}</span> ${esc(S.ctx.level.name)}` : `${q.teach ? '<span class="warm-chip teach-chip">' + MeadowArt.pic('cap') + ' Teach Bonnie</span> ' : ''}${esc(S.ctx.level.name)} · Question ${S.ctx.index + 1} of ${S.ctx.count}`}</div>`}
         ${quest ? `<div class="quest${repeatQuest(q) ? ' again' : ''}">${PAW}<span>${esc(quest)}</span></div>` : ''}
         <div class="prompt-row">
           <div class="prompt">${q.prompt}</div>
@@ -1262,7 +1262,7 @@ function toPad() { S.tstage = 1; S.values[0] = ''; S.active = 0; renderControls(
 const testerReady = () => S.tested.length >= 2 || S.tested.some(i => !S.q.tests[i].ok);
 function testerHTML(q) {
   return `<div class="tests">${q.tests.map((t, i) => `<button class="tbtn${S.tested.includes(i) ? (t.ok ? ' done ok' : ' done bad') : ''}" type="button" data-test="${i}" data-t="test-${i}">${esc(t.label)}</button>`).join('')}</div>
-    <div class="tlog" id="tlog" aria-live="polite">${S.tested.length ? S.tested.map(i => `<div class="tl ${q.tests[i].ok ? 'ok' : 'bad'}">${q.tests[i].ok ? '✓' : '✗'} ${esc(q.tests[i].show)}</div>`).join('') : '<div class="tl none">Tap a number to test the conjecture.</div>'}</div>`;
+    <div class="tlog" id="tlog" aria-live="polite">${S.tested.length ? S.tested.map(i => `<div class="tl ${q.tests[i].ok ? 'ok' : 'bad'}">${MeadowArt.pic(q.tests[i].ok ? 'tick' : 'cross')} ${esc(q.tests[i].show)}</div>`).join('') : '<div class="tl none">Tap a number to test the conjecture.</div>'}</div>`;
 }
 function runTest(i) {
   if (!live()) return;
@@ -1287,7 +1287,7 @@ function workHTML(q) {
     const txt = fixing ? esc(st.text(BOXMARK)).replace(BOXMARK, '<button class="box" type="button" data-box="0" data-t="box-0" aria-label="The fixed number"></button>') : esc(st.text(st.shown ?? st.right));
     const cls = `wstep${fixing ? ' bad' : ''}${S.wtried.has(i) ? ' ok' : ''}`;
     return fixing ? `<div class="${cls}" data-t="wstep-${i}"><i>Step ${i + 1}</i><span>${txt}</span></div>`
-      : `<button class="${cls}" type="button" data-wstep="${i}" data-t="wstep-${i}" ${S.wstage === 1 || S.wtried.has(i) ? 'disabled' : ''}><i>Step ${i + 1}</i><span>${txt}</span>${S.wtried.has(i) ? '<b class="tick">✓</b>' : ''}</button>`;
+      : `<button class="${cls}" type="button" data-wstep="${i}" data-t="wstep-${i}" ${S.wstage === 1 || S.wtried.has(i) ? 'disabled' : ''}><i>Step ${i + 1}</i><span>${txt}</span>${S.wtried.has(i) ? '<b class="tick">' + MeadowArt.pic('tick') + '</b>' : ''}</button>`;
   }).join('');
 }
 function redrawWork() { const el = inMM('#work'); if (el) el.innerHTML = workHTML(S.q); paintBoxes(); refreshSpots(); }

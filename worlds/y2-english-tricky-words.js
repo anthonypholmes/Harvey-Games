@@ -87,10 +87,10 @@ function playTricky(item, ctx) {
   area.innerHTML = `
     <div class="trail" id="trail">
       ${Array.from({ length: ctx.count }, (_, i) => `<div class="step ${i < ctx.index ? 'done' : ''}">${i === ctx.index ? `<div class="pup">${bonnieSVG()}</div>` : ''}</div>`).join('')}
-      <div class="goal">🏁</div>
+      <div class="goal">${MeadowArt.pic('finish')}</div>
     </div>
     <div class="tricky-sentence" id="sent">${esc(sentence).replace('___', '<span class="gap" id="gap">&nbsp;<span class="sr">blank</span></span>')}</div>
-    <div class="row-btns"><button class="btn small" id="hear">🔊 Hear the sentence</button></div>
+    <div class="row-btns"><button class="btn small" id="hear">${MeadowArt.pic('sound-light')} Hear the sentence</button></div>
     <div class="signs" id="signs">${opts.map(o => `<button class="sign" data-o="${esc(o)}"><div class="board">${esc(o)}</div></button>`).join('')}</div>
     <p class="mode-tip">Tap the signpost with the correct spelling to clear Bonnie's path!</p>`;
   const full = sentence.replace('___', item.word);
@@ -138,7 +138,7 @@ function lines() {
 const IDS = ["trail-starters", "where-there", "would-could-should", "water-money", "big-tricky-words"];
 Meadow.registerWorld({
   id: 'y2-english-tricky-words', subject: 'english', year: 2,
-  name: "Tricky Word Trail", tag: "Common exception words", icon: '🪧', color: '#D9A86C', tint: '#F6E7CF',
+  name: "Tricky Word Trail", tag: "Common exception words", icon: 'signpost', color: '#D9A86C', tint: '#F6E7CF',
   perLevel: 6, praise: PRAISE, hintNames: HINTS, css: CSS, play: playTricky, lines,
   levels: TRICKY.map((L, i) => ({ ...L, id: IDS[i], name: L.title })),
 });

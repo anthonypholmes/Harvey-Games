@@ -18,6 +18,7 @@
 </head>
 <body>
 <script src="../bonnie-voice.js"></script>
+<script src="../js/meadow-art.js"></script>
 <script src="../js/meadow-core.js"></script>
 <script>
 /* Bonnie's first-time help: the ring on Ask Bonnie, the Bone Shop and the grown-ups' card, once each.
@@ -30,11 +31,11 @@
   const closeModals = () => $$('.modal-bg').forEach(m => m.remove());
   const said = []; window.BonnieVoice.say = t => { said.push(t); return null; }; window.BonnieVoice.whenQuiet = fn => fn();
   const play = (q, ctx) => { ctx.area.innerHTML = '<p>Pretend question</p>'; };
-  Meadow.registerWorld({ id: 'tips-a', subject: 'tipstest', year: 2, name: 'Burrow', icon: 'T', play, levels: ['one', 'two'].map(l => ({ id: l, name: l, count: 3, make: () => ({}) })) });
+  Meadow.registerWorld({ id: 'tips-a', subject: 'tipstest', year: 2, name: 'Burrow', icon: 'star', play, levels: ['one', 'two'].map(l => ({ id: l, name: l, count: 3, make: () => ({}) })) });
 
   localStorage.removeItem(TEST_KEY); localStorage.removeItem(T.GROWNUPS_KEY);
   sessionStorage.removeItem('meadow-grownups-open-until');
-  Meadow.startGame({ subject: 'tipstest', title: 'Tips Test', icon: 'T', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
+  Meadow.startGame({ subject: 'tipstest', title: 'Tips Test', icon: 'star', homeHref: '../index.html', assetBase: '../', needName: false, saveKey: TEST_KEY });
   Meadow.save.mutate(s => { s.name = 'Sam'; s.sound = false; s.bones = 0; });
   await wait(600);
 
