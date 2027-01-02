@@ -220,6 +220,37 @@ function riverStones(s, x, y) { // where the trail crosses the river
   // reeds
   [[x - 96, y - 18], [x - 86, y - 14], [x + 120, y - 20], [x + 128, y - 14]].forEach(([rx, ry]) => s.add(ry, `<path d="M${rx} ${ry} q-2 -18 1 -28" stroke="${C.leafDk}" stroke-width="2.4" fill="none" stroke-linecap="round"/><rect x="${rx - 2}" y="${ry - 34}" width="4.5" height="11" rx="2.2" fill="${C.trunk}"/>`));
 }
+/* The Stepping Stone River's own place (2 January 2027): the river tumbles over a rocky ledge into a wide pool, five big
+   numbered stones cross it from bank to bank, and a big frog sits waiting on a lily pad. It used to be four small stones
+   on a plain bend of the river, which all but vanished when the whole map was showing. x,y = the middle of the pool; the
+   river arrives at the top of the fall (x + 140, y - 85) and leaves at the left (x - 120, y + 24). */
+function riverCrossing(s, x, y) {
+  const at = (a, b) => `${x + a} ${y + b}`, foam = (a, b, rx, ry, o = 1) => `<ellipse cx="${x + a}" cy="${y + b}" rx="${rx}" ry="${ry}" fill="#fff" opacity="${o}"/>`;
+  const pool = `M${at(-136, 8)} C${at(-140, -44)} ${at(-70, -72)} ${at(0, -70)} C${at(70, -72)} ${at(150, -52)} ${at(168, -14)} C${at(180, 30)} ${at(110, 72)} ${at(20, 74)} C${at(-60, 78)} ${at(-132, 58)} ${at(-136, 8)} Z`;
+  s.g(`<path d="${pool}" fill="${C.meadowDk}" stroke="${C.meadowDk}" stroke-width="22" stroke-linejoin="round" opacity=".5"/><path d="${pool}" fill="${C.sand}" stroke="${C.sandDk}" stroke-width="12" stroke-linejoin="round"/>
+    <path d="${pool}" fill="${C.water}" stroke="${C.waterDk}" stroke-width="5" stroke-linejoin="round"/><path d="M${at(-96, 14)} C${at(-92, -30)} ${at(-40, -48)} ${at(10, -46)} C${at(70, -48)} ${at(122, -32)} ${at(128, -4)} C${at(130, 28)} ${at(76, 50)} ${at(10, 50)} C${at(-50, 52)} ${at(-96, 44)} ${at(-96, 14)} Z" fill="#57B2D6"/>
+    <path d="M${at(-112, -10)} q14 -6 28 0 M${at(-60, -44)} q12 -5 24 0 M${at(60, 48)} q14 -6 28 0 M${at(104, 22)} q12 -5 24 0 M${at(-34, 62)} q12 -5 24 0 M${at(-58, 20)} q10 -4 20 0" stroke="${C.waterLt}" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+  // the ledge and the waterfall (cream stone, so it shows up against the grass)
+  s.add(y - 20, `<path d="M${at(74, -6)} Q${at(66, -50)} ${at(88, -66)} Q${at(92, -98)} ${at(116, -96)} L${at(166, -96)} Q${at(188, -98)} ${at(190, -68)} Q${at(212, -48)} ${at(204, -6)} Q${at(140, 10)} ${at(74, -6)} Z" fill="${C.stone}" stroke="${C.stoneDk}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M${at(88, -66)} Q${at(92, -98)} ${at(116, -96)} L${at(120, -72)} Q${at(104, -62)} ${at(88, -66)} Z M${at(166, -96)} Q${at(188, -98)} ${at(190, -68)} Q${at(176, -62)} ${at(164, -72)} Z" fill="${C.stoneLt}"/>
+    <path d="M${at(80, -36)} q16 -6 28 2 M${at(174, -38)} q14 -6 28 2 M${at(92, -18)} q8 -4 14 0 M${at(180, -18)} q10 -4 16 0" stroke="${C.stoneDk}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M${at(118, -104)} H${x + 164} V${y - 92} Q${at(172, -50)} ${at(174, -2)} Q${at(142, 12)} ${at(108, -2)} Q${at(112, -50)} ${at(118, -92)} Z" fill="${C.water}" stroke="${C.waterDk}" stroke-width="2"/>
+    <path d="M${at(128, -96)} Q${at(122, -50)} ${at(120, -6)} M${at(141, -98)} V${y - 2} M${at(154, -96)} Q${at(160, -50)} ${at(162, -6)}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="26 9 14 7" opacity=".9"/>
+    ${foam(112, -2, 13, 7)}${foam(130, 3, 15, 8)}${foam(150, 3, 15, 8)}${foam(170, -2, 13, 7)}${foam(96, 8, 9, 4, .8)}${foam(141, 14, 16, 4, .8)}${foam(184, 8, 8, 4, .8)}`);
+  bush(s, x + 196, y + 2, 1); bush(s, x + 84, y - 72, .7);
+  // the stones, bank to bank, getting a little bigger as they come nearer
+  [[-34, -56, 10], [6, -30, 20], [-26, 0, 30], [18, 28, 40], [-14, 60, 50]].forEach(([a, b, n], i) => { const k = 1 + i * .07, sx = x + a, sy = y + b, rx = 25 * k, ry = 12.5 * k;
+    s.add(sy + 6, `<ellipse cx="${sx}" cy="${sy + 8 * k}" rx="${rx + 6}" ry="${ry + 2}" fill="none" stroke="${C.waterLt}" stroke-width="2.5" opacity=".9"/><ellipse cx="${sx}" cy="${sy + 6 * k}" rx="${rx}" ry="${ry}" fill="${C.stoneDk}"/><ellipse cx="${sx}" cy="${sy}" rx="${rx}" ry="${ry}" fill="#FFF6E2" stroke="${C.stoneDk}" stroke-width="1.5"/><text x="${sx}" y="${sy + 6 * k}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${(17 * k).toFixed(1)}" fill="${C.ink}">${n}</text>`); });
+  // lily pads, and the frog who lives here
+  const pad = (a, b, k, fl) => s.add(y + b - 6, `<g transform="translate(${at(a, b)}) scale(${k})"><ellipse cy="2" rx="20" ry="9" fill="${C.leafDk}"/><path d="M0 0 L19 -4 A20 9 0 1 0 19 4 Z" fill="#5FAF55"/>${fl ? [-40, 0, 40, -75, 75].map(d => `<ellipse cy="-7" rx="3.6" ry="8" fill="#F7B6CC" stroke="#E58FAE" stroke-width=".8" transform="rotate(${d} 0 -2)"/>`).join('') + `<circle cy="-5" r="3" fill="${C.gold}"/>` : ''}</g>`);
+  pad(-104, 34, .8, true); pad(66, -44, .7, false); pad(112, 44, .85, true); pad(-88, -34, .7, false);
+  s.add(y + 24, `<g transform="translate(${at(74, 20)})"><ellipse cy="5" rx="38" ry="14" fill="${C.leafDk}"/><path d="M0 2 L36 -5 A38 14 0 1 0 36 9 Z" fill="#5FAF55"/>
+    <g stroke="#2F5B2A" stroke-width="1.8" stroke-linejoin="round"><ellipse cx="-20" cy="-4" rx="10" ry="8" fill="#6DBB4F"/><ellipse cx="20" cy="-4" rx="10" ry="8" fill="#6DBB4F"/><path d="M-20 -14 Q-22 -38 0 -38 Q22 -38 20 -14 Q18 4 0 4 Q-18 4 -20 -14 Z" fill="#7CCB5A"/><circle cx="-11" cy="-38" r="8.5" fill="#7CCB5A"/><circle cx="11" cy="-38" r="8.5" fill="#7CCB5A"/></g>
+    <ellipse cy="-9" rx="12" ry="10" fill="#E4F4C4"/><circle cx="-11" cy="-39" r="5" fill="#fff"/><circle cx="11" cy="-39" r="5" fill="#fff"/><circle cx="-10" cy="-38.5" r="2.7" fill="${C.ink}"/><circle cx="12" cy="-38.5" r="2.7" fill="${C.ink}"/><path d="M-10 -24 Q0 -15 10 -24" stroke="#2F5B2A" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="-15" cy="-25" r="2.6" fill="#F39AB5"/><circle cx="15" cy="-25" r="2.6" fill="#F39AB5"/></g>`);
+  // reeds and a few rocks round the edge
+  [[-134, -22], [-122, -32], [-144, -10], [150, 50], [162, 42]].forEach(([a, b], i) => s.add(y + b, `<path d="M${at(a, b)} q-2 -24 1 -38" stroke="${C.leafDk}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${at(a, b)} q8 -14 12 -24" stroke="${C.leaf}" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="${x + a - 3}" y="${y + b - 46 - i % 2 * 5}" width="6.5" height="16" rx="3.2" fill="${C.trunk}"/>`));
+  rock(s, x + 64, y + 84, 1); rock(s, x - 74, y + 78, .8); rock(s, x - 62, y - 62, .8);
+}
 function orchard(s, x, y) {
   s.g(`<rect x="${x - 104}" y="${y - 70}" width="208" height="150" rx="40" fill="${C.meadowLt}" opacity=".8"/>`);
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) tree(s, x - 62 + i * 62, y - 14 + j * 62, .78, 'apple', 30 + i * 3 + j);
@@ -372,12 +403,16 @@ function mathsRoute() {
     <path d="M60 1450 q14 -5 28 0 M200 1520 q14 -5 28 0 M110 1640 q12 -5 24 0 M300 1700 q12 -5 24 0 M70 1820 q14 -5 28 0 M120 1990 q12 -5 24 0" stroke="${C.waterLt}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
   // the river: from the hills on the right, under the stepping stones, into the pond (whose water covers its end)
   // (24 November 2026: a slip in this path stopped it by the burrow; now it runs the whole way, as it was meant to)
-  river(s, 'M1720 680 C1500 690 1440 700 1300 780 S1000 826 790 846 S560 900 470 990 S400 1090 446 1170', 34);
+  // (2 January 2027: it now comes in along the top of a ledge, falls into the pool, and runs on from there)
+  river(s, 'M1720 680 C1500 690 1440 690 1300 740 S1060 750 930 755', 34, 'butt');
+  river(s, 'M690 860 C620 872 540 920 470 990 S400 1090 446 1170', 34);
   // the trail, from the Clubhouse at the top to the beach, passing each place in turn
-  path(s, 'M780 -20 C780 120 640 180 610 300 S690 420 720 480 S920 560 930 640 S780 760 790 846 S960 960 960 1060 S760 1180 690 1260 S790 1420 790 1520 S920 1680 920 1780 S800 1920 800 2010', 30);
+  // (in two parts: the stepping stones carry it over the river)
+  path(s, 'M780 -20 C780 120 640 180 610 300 S690 420 720 480 S890 560 890 640 S762 700 756 766', 30);
+  path(s, 'M776 922 C790 980 960 970 960 1060 S760 1180 690 1260 S790 1420 790 1520 S920 1680 920 1780 S800 1920 800 2010', 30);
   park(s, ...P.park);
   burrow(s, ...P.burrow);
-  riverStones(s, ...P.stones);
+  riverCrossing(s, ...P.stones);
   orchard(s, ...P.orchard);
   pond(s, ...P.pond);
   market(s, ...P.market, false);
@@ -405,7 +440,7 @@ function mathsRoute() {
   s.g(`<g>${[0, 1, 2, 3].map(i => `<rect x="1310" y="${1040 + i * 16}" width="130" height="9" rx="4.5" fill="${C.earth}" opacity=".8"/>`).join('')}</g>`);
   s.add(1098, `${shadow(1470, 1098, 16, 3)}<rect x="1468" y="1040" width="4" height="58" fill="${C.woodDk}"/><rect x="1448" y="1056" width="44" height="4" fill="${C.woodDk}"/><circle cx="1470" cy="1032" r="10" fill="${C.sand}"/><path d="M1456 1026 h28 l-4 -10 h-20 z" fill="${C.berry}"/><path d="M1456 1060 h28 l-4 24 h-20 z" fill="#2F7FA8"/>`);
   scatter(s, 5, 280, [-50, -100, 1610, 1990], [
-    [400, 290, 280, 220], [960, 520, 240, 160], [640, 780, 300, 120], [970, 980, 250, 220], [350, 1130, 240, 150], [270, 1220, 170, 200], [840, 1290, 270, 240], [-10, 1350, 470, 700], [440, 1460, 320, 200], [970, 1540, 230, 300], [1300, 1030, 150, 80]]);
+    [400, 290, 280, 220], [960, 520, 240, 160], [630, 720, 420, 230], [970, 980, 250, 220], [350, 1130, 240, 150], [270, 1220, 170, 200], [840, 1290, 270, 240], [-10, 1350, 470, 700], [440, 1460, 320, 200], [970, 1540, 230, 300], [1300, 1030, 150, 80]]);
   butterfly(s, 640, 360, '#F7D24A'); butterfly(s, 960, 760, '#F07CA8'); butterfly(s, 380, 1060, '#B58BE0'); butterfly(s, 1250, 1500, '#F7D24A');
   return s;
 }
@@ -637,5 +672,5 @@ window.ProtoArt = { C, FINDS, gear, surround, mathsRoute, F, ROUTE_H, MATHS_W, M
   // the drawing kit, shared with the Clubhouse meadow (js/proto-hub-art.js)
   Scene, rng, tree, bush, tuft, flowers, rock, fence, path, cloud, butterfly, meadowFloor, scatter, river, signpost, letterBadge,
   // each place on its own, for the top of its level map (js/proto-level.js)
-  places: { park, burrow, riverStones, orchard, pond, market, castle, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook, grammarGarden, echoHill } };
+  places: { park, burrow, riverStones, riverCrossing, orchard, pond, market, castle, clockTower, cove, forest, trickyTrail, sentenceMeadow, storyNook, grammarGarden, echoHill } };
 })();

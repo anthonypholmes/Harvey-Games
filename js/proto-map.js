@@ -36,7 +36,7 @@
     // 24 November 2026: the wider, roomier Maths world (js/proto-map-art.js, MATHS_AT), written straight in its own units
     'y2-maths-partitioning': { fin: true, hit: [416, 278, 228, 317], sign: [540, 505], bonnie: [692, 521], bub: [650, 459, 'above'] },
     'y2-maths-number-bonds': { fin: true, hit: [966, 527, 234, 177], sign: [1092, 610], bonnie: [1080, 705], bub: [980, 706, 'below'] },
-    'y2-maths-number-lines': { fin: true, hit: [586, 761, 394, 113], sign: [682, 770], bonnie: [812, 871], bub: [760, 876, 'below'] },
+    'y2-maths-number-lines': { fin: true, hit: [500, 706, 546, 252], sign: [596, 708], bonnie: [846, 962], bub: [790, 968, 'below'] },
     'y2-maths-arrays': { fin: true, hit: [982, 994, 228, 259], sign: [1090, 1179], bonnie: [950, 1063], bub: [780, 998, 'above'] },
     'y2-maths-sharing': { fin: true, hit: [360, 1136, 228, 170], sign: [470, 1237], bonnie: [712, 1222], bub: [647, 1226, 'below'] },
     'y2-maths-shapes': { fin: true, hit: [850, 1288, 232, 236], sign: [966, 1436], bonnie: [796, 1424], bub: [640, 1436, 'below'] }, // 1.3
@@ -123,23 +123,25 @@
   .pm-bar{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
     padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));pointer-events:none}
   .pm-bar>*{pointer-events:auto}
-  .pm-tag{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:48px;min-height:46px;padding:0 10px 0 20px;border:0;font:700 19px Fredoka,system-ui,sans-serif;color:${C.woodInk};text-decoration:none;cursor:pointer;
-    background:${C.woodLt};clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);box-shadow:inset 0 -4px 0 rgba(154,106,58,.55);filter:drop-shadow(0 2px 0 ${C.woodDk})}
+  .pm-tag{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:48px;min-height:46px;padding:0 12px;border:0;font:700 19px Fredoka,system-ui,sans-serif;color:${C.woodInk};text-decoration:none;cursor:pointer;
+    background:${C.woodLt};border-radius:10px;box-shadow:inset 0 -4px 0 rgba(154,106,58,.55);filter:drop-shadow(0 2px 0 ${C.woodDk})}
+  /* only a sign that goes back points left; the rank, the bones and the cog are plain tags (2 January 2027) */
+  .pm-tag.goes-back{padding:0 10px 0 20px;border-radius:0;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%)}
   .pm-tag svg{width:26px;height:26px;flex:none}
   /* Bonnie's first-time help on a tag (the Bone Shop): the signpost shape would cut off the game's ring, so the tag itself glows gold */
   .pm-tag.tip-ring{outline:none;background:#FBE1A0;box-shadow:inset 0 0 0 4px #F2B53A,inset 0 -4px 0 rgba(154,106,58,.55);animation:pmTip 1.4s ease-in-out infinite}
   @keyframes pmTip{50%{background:${C.woodLt}}}
   .pm-tag:focus-visible{outline:3px solid ${C.goldDk};outline-offset:2px}
   .pm-tags{display:flex;gap:6px;flex:none}
-  .pm-tag.pm-rank{padding:0 6px 0 16px}.pm-tag.pm-rank svg{width:36px;height:36px}
+  .pm-tag.pm-rank{padding:0 8px}.pm-tag.pm-rank svg{width:36px;height:36px}
   /* (2026-12 nav bars) every back sign names where it goes ("‹ Clubhouse", "‹ Maths"); the rank's name shows beside its
      badge where there's room; Grown-ups is a cog at the right-hand end (a padlock only ever means "locked") */
   .pm-tag .rk{display:none;padding-right:6px}
   .pm-home .hs{display:none}
-  .pm-tag.pm-gu{padding:0 8px 0 18px}.pm-tag.pm-gu svg{width:24px;height:24px}
+  .pm-tag.pm-gu{padding:0 11px}.pm-tag.pm-gu svg{width:24px;height:24px}
   @media (min-width:600px){.pm-tag .rk{display:inline}}
   @media (max-width:560px){.pm-title .mw{display:none}.pm-bar>.pm-title{white-space:nowrap!important}}
-  @media (max-width:430px){.pm-home span,.pm-home .ch{display:none}.pm-home .hs{display:block}.pm-home{padding:0 8px 0 18px}}
+  @media (max-width:430px){.pm-home span,.pm-home .ch{display:none}.pm-home .hs{display:block}.pm-tag.pm-home{padding:0 8px 0 18px}}
   /* the bar's signs keep their size and stay on the screen; the title in the middle is the part that gives way (it can
      wrap onto two lines). (24 November 2026: in the Bone Shop opened from the Clubhouse, "Clubhouse" plus a big bone
      count were wider than the screen, so the count ran off the right edge.) */
@@ -345,7 +347,7 @@
     ui.show(`<div class="pm" style="--k:${Math.min(1.25, view.k).toFixed(3)}">
       <div class="pm-bar">
         <div class="pm-tags">
-          <a class="pm-tag pm-home" href="${home}" aria-label="Back to the Clubhouse"><svg class="ch" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="hs" viewBox="-14 -14 28 28" aria-hidden="true"><path d="M-12 0 L0 -11 L12 0" fill="${C.berry}" stroke="#A93E4F" stroke-width="2" stroke-linejoin="round"/><rect x="-9" y="-1" width="18" height="13" rx="1.5" fill="${C.wood}" stroke="${C.woodDk}" stroke-width="1.6"/><rect x="-2.5" y="4" width="5" height="8" fill="${C.woodDk}"/></svg><span>Clubhouse</span></a>
+          <a class="pm-tag goes-back pm-home" href="${home}" aria-label="Back to the Clubhouse"><svg class="ch" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="hs" viewBox="-14 -14 28 28" aria-hidden="true"><path d="M-12 0 L0 -11 L12 0" fill="${C.berry}" stroke="#A93E4F" stroke-width="2" stroke-linejoin="round"/><rect x="-9" y="-1" width="18" height="13" rx="1.5" fill="${C.wood}" stroke="${C.woodDk}" stroke-width="1.6"/><rect x="-2.5" y="4" width="5" height="8" fill="${C.woodDk}"/></svg><span>Clubhouse</span></a>
         </div>
         <h1 class="pm-title">${R.title.replace(/^Meadow /, '<span class="mw">Meadow </span>')}</h1>
         <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="pmRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}<span class="rk">${ui.esc(M.ranks.of().label)}</span></button>` : ''}

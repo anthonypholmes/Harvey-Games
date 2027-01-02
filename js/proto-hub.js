@@ -105,9 +105,8 @@
   /* the top buttons: wooden tags that say what they do */
   .ph-bar{position:absolute;z-index:7;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 8px 0;pointer-events:none}
   .ph-bar>div{display:flex;gap:6px;pointer-events:auto;position:relative}
-  .ph-tag{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:0 10px 0 18px;border:0;font:700 16px Fredoka,system-ui,sans-serif;color:${C.woodInk};cursor:pointer;white-space:nowrap;
-    background:${C.woodLt};clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);box-shadow:inset 0 -4px 0 rgba(154,106,58,.55);filter:drop-shadow(0 2px 0 ${C.woodDk})}
-  .ph-bar>div:last-child .ph-tag{padding:0 18px 0 10px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)}
+  .ph-tag{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:0 12px;border:0;font:700 16px Fredoka,system-ui,sans-serif;color:${C.woodInk};cursor:pointer;white-space:nowrap;
+    background:${C.woodLt};border-radius:10px;box-shadow:inset 0 -4px 0 rgba(154,106,58,.55);filter:drop-shadow(0 2px 0 ${C.woodDk})}
   .ph-tag svg{width:22px;height:22px;flex:none}
   .ph-tag svg.caret{width:11px;height:8px}
   .ph-tag .nm{max-width:clamp(44px,calc(100vw - 316px),170px);overflow:hidden;text-overflow:ellipsis}
