@@ -241,7 +241,7 @@ The **last level of every world**, in Maths and in Words, is a showdown with **C
 - **Boss bones:** **10 bones** the first time each world's Captain Croak is beaten (in any play), then **2 bones** for each later win in a normal play, and none in extra practice (which already pays its 3). A whole 8-question level pays 8 answer bones and up to 9 star bones, so even a first win doesn't swamp it. Boss bones count towards ranks like any other bones.
 - **Saved** in each player's save (`bosses`: the day of the first win and how many wins), never taken away and not touched by resetting stars. Backups carry it.
 - **His voice:** Captain Croak's lines (`BOSS.says` in `js/meadow-core.js`) are recorded in his own voice into `audio/captain/` (`npm run voice:check` lists any still to record). A line without a recording stays on screen in his speech bubble and he says nothing in the app, so the showdown never waits for a recording. Bonnie's journal lines for the Croak page are in `js/meadow-look.js`.
-- **Music** stays off, as on every question screen. Reduce Motion keeps Captain Croak still.
+- **Music:** showdowns have their own track, "Captain Croak's Chase", the only music on a question screen. It's softer than the maps' music, dips whenever Bonnie or Captain Croak speaks, starts from the top each time and fades out as he's beaten. The grown-ups' Music switch turns it off. Reduce Motion keeps Captain Croak still.
 - The tests are in `tests/boss-test.html`. Test pages that play levels quickly can skip the challenge card with `Meadow.boss.intro = false`.
 
 ## Little extras

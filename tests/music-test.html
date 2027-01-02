@@ -56,7 +56,7 @@
 <script src="../js/meadow-core.js"></script>
 <script>
 /* Background music on the maps: where it plays and stops, the dip under Bonnie, the Music switch and the sound button,
-   iOS's sound setting for the silent switch (a pretend plugin), and the three real files. Its own save; nothing else changes. */
+   iOS's sound setting for the silent switch (a pretend plugin), Captain Croak's showdown, and the four real files. Its own save; nothing else changes. */
 (async () => {
   const TEST_KEY = 'meadow-save-music-test', W = 'y2-maths-music-test';
   const results = [], check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail: String(detail) });
@@ -144,6 +144,38 @@
   const T2 = M.TRACKS['maths-map'], expect = T2.loopStart + ((10 + 200 - T2.loopStart) % (T2.loopEnd - T2.loopStart));
   check('After going round the loop, the position is inside the loop', Math.abs(M.position() - expect) < 0.01, `${M.position()} (expected ${expect})`);
 
+  // 7b. a showdown with Captain Croak: the one question screen with music, and its own track
+  const B = M.TRACKS.showdown, near = (x, y) => x != null && Math.abs(x - y) < 0.01, mapAt = M.position(), map = live()[0];
+  Meadow.boss.intro = false;
+  Meadow.startLevel(W, 'two');
+  await until(() => live().length === 1 && live()[0] !== map);
+  const boss = live()[0], bg = gainOf(boss);
+  check('A showdown plays its own track', M.playing && M.now === 'boss' && !!boss && boss.loopStart === B.loopStart && boss.loopEnd === B.loopEnd, M.log.slice(-4).join(' | '));
+  check('…from the top, once the map’s track has faded out', near(map.stopped, 230 + 1.05) && near(boss.started.when, 231) && boss.started.offset === 0, JSON.stringify(boss.started));
+  check('…softer than the maps, because a child is thinking', bg.target === M.LEVEL.boss && M.LEVEL.boss < M.LEVEL.normal, bg.target);
+  check('…with iOS on "playback", so the voices are heard with the silent switch on', modes[modes.length - 1] === 'playback', modes.join());
+  talking = true; await wait(200);
+  check('It dips while Bonnie or Captain Croak talks', bg.target === M.LEVEL.bossUnderVoice && M.LEVEL.bossUnderVoice < M.LEVEL.underBonnie, bg.target);
+  talking = false; await wait(700);
+  check('…and comes back to the showdown level, not the maps’', bg.target === M.LEVEL.boss, bg.target);
+  Meadow.save.mutate(s => { s.music = false; }); M.refresh(); await wait(20);
+  check('The Music switch turns it off', !M.playing && live().length === 0);
+  ctx().t = 240; Meadow.save.mutate(s => { s.music = true; }); M.refresh(); await until(() => live().length === 1);
+  check('…and on again', M.playing && M.now === 'boss');
+  ctx().t = 250; M.sleep(); M.refresh(); await until(() => live().length === 1);
+  check('Locked and opened again mid-showdown, it carries on from where it was', live()[0] && live()[0].started.offset > 9, live()[0] && live()[0].started.offset);
+  for (let i = 0; i < 10; i++) { Meadow.correct(null, { auto: false }); Meadow.next(); }
+  await wait(20);
+  check('Beating him fades it out for the fanfare', !M.playing && M.now === 'level' && /You beat Captain Croak/.test(document.body.textContent), M.now);
+  document.querySelectorAll('.modal-bg').forEach(m => m.remove());
+  ctx().t = 300; Meadow.startLevel(W, 'two'); await until(() => live().length === 1);
+  check('The next showdown starts from the top', live()[0] && live()[0].started.offset === 0, live()[0] && live()[0].started.offset);
+  const boss2 = live()[0];
+  Meadow.worldMap(W); await until(() => live().length === 1 && live()[0] !== boss2);
+  check('Leaving it brings the map’s track back where it was', live()[0] && live()[0].loopStart === T2.loopStart && Math.abs(live()[0].started.offset - mapAt) < 0.1, live()[0] && `${live()[0].started.offset} (expected ${mapAt})`);
+  Meadow.startLevel(W, 'two'); Meadow.worldMap(W); await wait(1500);
+  check('Leaving before the track has loaded never plays it over the map', live().length === 1 && live()[0].loopStart === T2.loopStart, M.log.slice(-4).join(' | '));
+
   // 8. the Bone Shop is quiet; so is the full-game screen
   Meadow.shop();
   await wait(50);
@@ -188,7 +220,7 @@
   check('A link to another page fades it out', !M.playing);
   a.remove(); window.removeEventListener('click', stay);
 
-  // 13. the three files themselves
+  // 13. the four files themselves
   for (const [id, t] of Object.entries(M.TRACKS)) {
     try {
       const data = await (await fetch('../' + t.file)).arrayBuffer(), bytes = data.byteLength; // (decoding empties data)
@@ -222,7 +254,7 @@
 
   const failed = results.filter(r => !r.ok);
   document.body.insertAdjacentHTML('beforeend', `<div id="report"><h1>Background music</h1>
-    <p>Where the music plays and stops, the dip under Bonnie, the switches, iOS's sound setting and the three files.</p>
+    <p>Where the music plays and stops, the dip under Bonnie, the switches, iOS's sound setting, Captain Croak's showdown and the four files.</p>
     <div id="result" class="${failed.length ? 'fail' : 'pass'}">${failed.length ? `${failed.length} failed` : `All ${results.length} passed`}</div>
     <ol>${results.map(r => `<li class="${r.ok ? '' : 'bad'}">${r.ok ? '✓' : '✗'} ${r.name}${r.ok || !r.detail ? '' : ' — ' + r.detail.replace(/</g, '&lt;')}</li>`).join('')}</ol></div>`);
   window.TEST_RESULT = { passed: results.length - failed.length, failed: failed.length, failures: failed };

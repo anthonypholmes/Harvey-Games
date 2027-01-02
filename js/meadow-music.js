@@ -1,20 +1,25 @@
 /* Background music: the Clubhouse, the Maths and Words maps and their level maps (added 4 December 2026).
  *
  * The rules (docs/UPDATE_PLAN.md, 1.2 "Background music"):
- * - It plays on the Clubhouse meadow, the two maps and the stepping-stone level maps. Everywhere else is quiet: every level,
- *   Bonnie's Walk, the grown-ups area, the Bone Shop, the journal and the full-game screen.
- * - Bonnie comes first: the music dips well under her whenever she talks and comes back after.
+ * - It plays on the Clubhouse meadow, the two maps and the stepping-stone level maps. Everywhere else is quiet: every ordinary
+ *   level, Bonnie's Walk, the grown-ups area, the Bone Shop, the journal and the full-game screen.
+ * - The one exception is a showdown with Captain Croak (the 'boss' screen, 2 January 2027): it has its own track, a little
+ *   softer than the maps' because a child is thinking. It starts from the top each time, once the map's track has faded
+ *   out (two tunes never overlap), and fades out as he's beaten, so the fanfare has the moment to itself.
+ * - Bonnie comes first: the music dips well under her whenever she talks and comes back after. Captain Croak speaks
+ *   through the same player (bonnie-voice.js), so it dips under him too.
  * - A gentle fade in when it starts, a fade out when a level starts or a page is left. Between a map and its level maps the
  *   track carries on. Coming back to a page picks the track up where it left off, so the same opening isn't heard every time.
  * - It loops without a gap: each file's loop ends with a crossfade into its loop start (made by tools/make-music-loops.py),
  *   so the player just loops from loopStart to loopEnd.
  * - It follows the iPhone's silent switch: in the App Store app the music screens put iOS's sound setting on "ambient"
  *   (follows the switch, lets a parent's own music keep playing) and every other screen puts it back on "playback" (Bonnie is
- *   always heard). That's the MeadowAudio plugin in ios/App/App/AppDelegate.swift.
+ *   always heard). That's the MeadowAudio plugin in ios/App/App/AppDelegate.swift. A showdown is a question
+ *   screen, so it's on "playback": iOS has one setting for the whole app, so there the music is heard with the switch on too.
  * - The grown-ups' Music switch (s.music) and the Clubhouse's own sound button (s.clubSound) both turn it off.
  *
  * Each page sets it up once:  MeadowMusic.setup({ track: 'clubhouse', getAudio: ac, enabled: () => … })
- * and says which screen is showing:  MeadowMusic.screen('club' | 'map' | 'levels' | 'level' | 'shop' | 'journal' | …)
+ * and says which screen is showing:  MeadowMusic.screen('club' | 'map' | 'levels' | 'level' | 'boss' | 'shop' | 'journal' | …)
  * The engine (js/meadow-core.js) does the second for the game pages; index.html and the journal do it for the Clubhouse.
  */
 (function () {
@@ -24,10 +29,12 @@
     clubhouse: { file: 'audio/music/clubhouse.m4a', loopStart: 7.84, loopEnd: 75.64161 },
     'maths-map': { file: 'audio/music/maths-map.m4a', loopStart: 4.74, loopEnd: 74.74644 },
     'words-map': { file: 'audio/music/words-map.m4a', loopStart: 14.73, loopEnd: 103.407732 },
+    showdown: { file: 'audio/music/showdown.m4a', loopStart: 39.42, loopEnd: 104.053129 },
   };
-  const PLAYS_ON = ['club', 'map', 'levels'];     // the screens with music
-  const QUESTIONS = ['level', 'walk', 'grownups'];  // the screens where Bonnie must be heard even with the silent switch on
-  const LEVEL = { normal: 0.2, underBonnie: 0.07 }; // the files are all -18 LUFS; Bonnie's clips are about -25 LUFS
+  const BOSS = 'showdown';                                // the track for the 'boss' screen, on any page with music
+  const PLAYS_ON = ['club', 'map', 'levels', 'boss'];     // the screens with music
+  const QUESTIONS = ['level', 'boss', 'walk', 'grownups'];  // the screens where Bonnie must be heard even with the silent switch on
+  const LEVEL = { normal: 0.2, underBonnie: 0.07, boss: 0.15, bossUnderVoice: 0.06 }; // the files are all -18 LUFS; Bonnie's clips are about -25 LUFS
   const FADE_IN = 1.5, FADE_OUT = 1, DUCK_DOWN = 0.25, DUCK_UP = 0.9; // seconds
   const POS_KEY = 'meadow-music-pos'; // sessionStorage: { track, pos, at } so the next page with the same track carries on
 
@@ -39,10 +46,12 @@
     mode: null,         // the iOS sound setting last asked for: 'ambient' or 'playback'
     log: [],            // what happened, for the test page
   };
-  let buffer = null, loading = null, src = null, gain = null, startedAt = 0, offset = 0, ducked = false, duckTimer = null, waitingForTap = false;
+  const buffers = {}, loading = {}, offsets = {}; // for each track: the decoded file, its loading, and where it got to
+  let src = null, srcTrack = null, gain = null, startedAt = 0, fadedAt = 0, lastTrack = null, ducked = false, duckTimer = null, waitingForTap = false;
 
   const note = what => { M.log.push(what); if (M.log.length > 50) M.log.shift(); };
   const ctx = () => { try { return M.getAudio(); } catch (e) { return null; } };
+  const trackNow = () => (M.track && M.now === 'boss' ? BOSS : M.track); // the track for the screen showing
   const wanted = () => !!M.track && PLAYS_ON.includes(M.now) && !document.hidden && musicOn();
   const musicOn = () => { try { return !!M.enabled(); } catch (e) { return false; } };
 
@@ -65,29 +74,30 @@
 
   /* ---------- the file ---------- */
   function load() {
-    if (buffer || loading || !M.track) return loading;
+    const id = trackNow();
+    if (!id || buffers[id] || loading[id]) return loading[id];
     const a = ctx(); if (!a) return null;
-    const t = TRACKS[M.track];
-    loading = fetch(M.base + t.file)
+    const t = TRACKS[id];
+    loading[id] = fetch(M.base + t.file)
       // inside the app, Capacitor serves files with status 0 (see clipBuffer in bonnie-voice.js)
       .then(r => { if (!r.ok && r.status !== 0) throw new Error('music ' + r.status); return r.arrayBuffer(); })
       .then(data => { if (!data.byteLength) throw new Error('music empty'); return new Promise((ok, no) => a.decodeAudioData(data, ok, no)); })
-      .then(b => { buffer = b; note('loaded ' + M.track); update(); return b; })
-      .catch(e => { note('load failed: ' + (e && e.message)); loading = null; });
-    return loading;
+      .then(b => { delete loading[id]; buffers[id] = b; note('loaded ' + id); update(); return b; })
+      .catch(e => { note('load failed: ' + (e && e.message)); delete loading[id]; });
+    return loading[id];
   }
 
   /* ---------- playing ---------- */
   function where() { // seconds into the file now
-    if (!buffer) return 0;
-    const a = ctx(); let p = offset + (src && a ? a.currentTime - startedAt : 0);
-    const { ls, le } = loop(), len = le - ls;
+    const id = srcTrack || trackNow(); if (!buffers[id]) return offsets[id] || 0;
+    const a = ctx(); let p = (offsets[id] || 0) + (src && a ? Math.max(0, a.currentTime - startedAt) : 0);
+    const { ls, le } = loop(id), len = le - ls;
     if (p >= le) p = ls + ((p - ls) % len);
     return p;
   }
   function remember() {
-    if (!M.track || !buffer) return;
-    try { sessionStorage.setItem(POS_KEY, JSON.stringify({ track: M.track, pos: where(), at: Date.now() })); } catch (e) {}
+    if (!srcTrack || srcTrack === BOSS) return; // a showdown always starts from the top
+    try { sessionStorage.setItem(POS_KEY, JSON.stringify({ track: srcTrack, pos: where(), at: Date.now() })); } catch (e) {}
   }
   function remembered() {
     try {
@@ -97,26 +107,29 @@
     } catch (e) {}
     return 0;
   }
-  function loop() { const t = TRACKS[M.track], le = Math.min(t.loopEnd, buffer.duration); return { ls: Math.min(t.loopStart, le - 1), le }; }
-  function level() { return ducked ? LEVEL.underBonnie : LEVEL.normal; }
+  function loop(id) { const t = TRACKS[id], le = Math.min(t.loopEnd, buffers[id].duration); return { ls: Math.min(t.loopStart, le - 1), le }; }
+  function level() { return srcTrack === BOSS ? (ducked ? LEVEL.bossUnderVoice : LEVEL.boss) : ducked ? LEVEL.underBonnie : LEVEL.normal; }
   function start() {
-    const a = ctx(); if (!a || !buffer || src) return;
+    const a = ctx(), id = trackNow(); if (!a || !buffers[id] || src) return;
     if (a.state !== 'running') { waitForTap(); return; }
-    gain = a.createGain(); gain.gain.setValueAtTime(0, a.currentTime);
-    gain.gain.linearRampToValueAtTime(level(), a.currentTime + FADE_IN);
+    const at = id === lastTrack ? a.currentTime : Math.max(a.currentTime, fadedAt); // a different tune waits for the last one to fade
+    srcTrack = lastTrack = id;
+    gain = a.createGain(); gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level(), at + FADE_IN);
     gain.connect(a.destination);
-    src = a.createBufferSource(); src.buffer = buffer; src.loop = true;
-    const { ls, le } = loop(); src.loopStart = ls; src.loopEnd = le;
+    src = a.createBufferSource(); src.buffer = buffers[id]; src.loop = true;
+    const { ls, le } = loop(id); src.loopStart = ls; src.loopEnd = le;
     src.connect(gain);
-    offset = Math.min(offset || remembered(), le - 0.05); startedAt = a.currentTime;
-    src.start(0, offset);
-    M.playing = true; note('play ' + M.track + ' from ' + offset.toFixed(1));
+    offsets[id] = Math.min(offsets[id] || (id === BOSS ? 0 : remembered()), le - 0.05); startedAt = at;
+    src.start(at, offsets[id]);
+    M.playing = true; note('play ' + id + ' from ' + offsets[id].toFixed(1));
   }
   function stop(fade = FADE_OUT) {
     if (!src) return;
     const a = ctx(), s = src, g = gain;
-    offset = where(); src = null; gain = null; M.playing = false; remember(); note('stop ' + M.track);
+    offsets[srcTrack] = where(); src = null; remember(); note('stop ' + srcTrack); srcTrack = null; gain = null; M.playing = false;
     if (!a) return;
+    fadedAt = a.currentTime + fade;
     try {
       g.gain.cancelScheduledValues(a.currentTime); g.gain.setValueAtTime(g.gain.value, a.currentTime);
       g.gain.linearRampToValueAtTime(0, a.currentTime + fade);
@@ -132,17 +145,20 @@
   }
   function update() {
     setMode();
-    if (wanted()) { if (!buffer) load(); else start(); }
+    const id = trackNow();
+    if (src && srcTrack !== id) stop();
+    if (wanted()) { if (!buffers[id]) load(); else start(); }
     else stop();
+    if (M.now !== 'boss') delete buffers[BOSS]; // about 40 MB once decoded: only kept during a showdown
   }
 
   /* ---------- under Bonnie ---------- */
   function watchBonnie() {
     setInterval(() => {
       const V = window.BonnieVoice, talking = !!(V && V.isSpeaking && V.isSpeaking());
-      if (talking) { clearTimeout(duckTimer); duckTimer = null; if (!ducked) { ducked = true; ramp(LEVEL.underBonnie, DUCK_DOWN); } }
+      if (talking) { clearTimeout(duckTimer); duckTimer = null; if (!ducked) { ducked = true; ramp(level(), DUCK_DOWN); } }
       // a short wait before coming back up, so the gaps between the pieces of one line don't make it pump
-      else if (ducked && !duckTimer) duckTimer = setTimeout(() => { duckTimer = null; ducked = false; ramp(LEVEL.normal, DUCK_UP); }, 450);
+      else if (ducked && !duckTimer) duckTimer = setTimeout(() => { duckTimer = null; ducked = false; ramp(level(), DUCK_UP); }, 450);
     }, 80);
   }
   function ramp(to, secs) {
@@ -157,14 +173,14 @@
     if (M.track) watchBonnie();
     if (opts.screen) M.screen(opts.screen); else update();
   };
-  M.screen = name => { if (M.now === name) return; M.now = name; note('screen ' + name); update(); };
+  M.screen = name => { if (M.now === name) return; M.now = name; if (name === 'boss') offsets[BOSS] = 0; note('screen ' + name); update(); };
   M.refresh = () => update();     // a setting changed
   M.leave = () => stop();         // a page change is coming: fade now
   M.sleep = () => stop(0.05);     // locked or put away (AppDelegate calls this too)
   M.position = where;
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) M.sleep(); else update(); });
-  window.addEventListener('pagehide', () => { if (src) { offset = where(); remember(); } });
+  window.addEventListener('pagehide', () => { if (src) remember(); });
   window.addEventListener('pageshow', e => { if (e.persisted) update(); });
   // a link to another page: start the fade now (the page usually changes before it ends, which is fine)
   document.addEventListener('click', e => {
