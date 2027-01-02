@@ -1570,7 +1570,7 @@ function startLevel(worldId, levelId, via = 'map') {
   if (li < 0) return homeScreen();
   if (paidLevel(w, li)) { worldScreen(w.id); if (via === 'next') paidModal(w); return; } // "Next level" after the free one
   const L = w.levels[li];
-  music().screen('level'); // quiet while a child answers questions
+  music().screen(isBoss(w, li) ? 'boss' : 'level'); // quiet while a child answers questions, except in a showdown with Captain Croak
   recordStart(keyOf(w, L), via);
   const count = L.count || (L.seq && L.seq.length) || w.perLevel || (L.items ? 6 : 8);
   const key = keyOf(w, L);
@@ -1781,6 +1781,7 @@ function endCards() {
 function finishLevel() {
   if (!G || G.done) return;
   G.done = true; G.busy = true; hush();
+  if (G.boss) music().screen('level'); // the showdown's music fades out, so the fanfare has the moment to itself
   if (visitors()) visitors().meet();
   const { w, L, li, key } = G;
   const stars = RULES.starsFor({ mistakes: G.mistakes, helps: G.helps });
@@ -2557,7 +2558,7 @@ function parentScreen() {
       <section><h3>Sound and voice</h3>
         <label class="tick"><input type="checkbox" id="pSfx" ${S.sound ? 'checked' : ''}><span>Sound effects</span></label>
         <label class="tick"><input type="checkbox" id="pVoice" ${S.voice ? 'checked' : ''}><span>Bonnie talks</span></label>
-        <label class="tick"><input type="checkbox" id="pMusic" ${S.music ? 'checked' : ''}><span>Music on the Clubhouse and the maps</span></label>
+        <label class="tick"><input type="checkbox" id="pMusic" ${S.music ? 'checked' : ''}><span>Music on the Clubhouse, the maps and Captain Croak’s showdowns</span></label>
         ${anyReadAloud ? `<label class="tick"><input type="checkbox" id="pRead" ${S.readAloud ? 'checked' : ''}><span>Read every maths question aloud</span></label>` : ''}
         ${inApp() ? `<div class="row-btns" style="justify-content:flex-start"><button class="btn small ghost" id="testVoice" type="button">Test voice</button></div>`
           : `<label>Reading speed <input type="range" id="pRate" min="0.6" max="1.2" step="0.05" value="${S.voiceRate}"> <span id="rateVal">${S.voiceRate}</span>

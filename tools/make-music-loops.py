@@ -1,29 +1,32 @@
 #!/usr/bin/env python3
 """Turn the ElevenLabs music tracks into the game's looping files (audio/music/*.m4a).
 
-    python3 tools/make-music-loops.py "Meadow Clubhouse.mp3" "Meadow Maths.mp3" "Meadow Words.mp3"
+    python3 tools/make-music-loops.py showdown="Captain Croaks Chase.mp3"
+    python3 tools/make-music-loops.py clubhouse="Meadow Clubhouse.mp3" maths-map="Meadow Maths.mp3" words-map="Meadow Words.mp3"
 
-Needs ffmpeg and numpy. For each track it:
+Name only the tracks to make; the others are left alone. Needs ffmpeg and numpy. For each track it:
   1. cuts the loop (LOOPS below): from loop_start to loop_end, a whole number of bars,
   2. crossfades the last bar before loop_end into the bar before loop_start, so the music runs straight on at the join,
   3. keeps one more second after loop_end (what follows loop_start), because AAC encoders pad the end of a file and
      the player must never reach that padding,
   4. sets every track to the same loudness (-18 LUFS), and
-  5. saves AAC at 128 kbps (about 1.2 to 1.5 MB each).
+  5. saves AAC at 128 kbps (about 1.2 to 1.7 MB each).
 Then it prints the loop points for TRACKS in js/meadow-music.js.
 
 The loop points were found on 4 December 2026 by comparing the sound (chroma and mel spectrum) of every possible join,
 and keeping the best match whose length is a whole number of bars: Clubhouse 26 bars at 92 BPM, Maths 28 bars at
-96 BPM, Words 34 bars at 92 BPM. Beat tracking across the joins showed no stumble. A new track needs new loop points.
+96 BPM, Words 34 bars at 92 BPM. Beat tracking across the joins showed no stumble. The showdown's was found the same way on 2 January 2027:
+28 bars at 104 BPM, a closer match than the others. A new track needs new loop points.
 """
 import json, subprocess, sys
 import numpy as np
 
 SR = 44100
-LOOPS = {  # name: (which file on the command line, loop start, loop end, one bar in seconds)
-    'clubhouse': (0, 7.84, 75.66, 60 / 92 * 4),
-    'maths-map': (1, 4.74, 74.74, 60 / 96 * 4),
-    'words-map': (2, 14.73, 103.43, 60 / 92 * 4),  # "Sunny Story Path", the brighter take (6 December 2026)
+LOOPS = {  # name: (loop start, loop end, one bar in seconds)
+    'clubhouse': (7.84, 75.66, 60 / 92 * 4),
+    'maths-map': (4.74, 74.74, 60 / 96 * 4),
+    'words-map': (14.73, 103.43, 60 / 92 * 4),  # "Sunny Story Path", the brighter take (6 December 2026)
+    'showdown': (39.42, 104.03, 60 / 104 * 4),  # "Captain Croak's Chase", the boss levels (2 January 2027)
 }
 LUFS = -18
 
@@ -43,11 +46,13 @@ def loudness(path_or_raw, raw=False):
 
 
 def main(files):
-    if len(files) != 3:
+    todo = dict(f.split('=', 1) for f in files if '=' in f)
+    if not todo or len(todo) != len(files) or set(todo) - set(LOOPS):
         sys.exit(__doc__)
     points = {}
-    for name, (i, start, end, bar) in LOOPS.items():
-        y = load(files[i]); mono = y.mean(1)
+    for name, path in todo.items():
+        start, end, bar = LOOPS[name]
+        y = load(path); mono = y.mean(1)
         S, E = int(start * SR), int(end * SR)
         # nudge the end by up to 25 ms so the waveform before it lines up with the waveform before the start
         w = int(0.08 * SR); ref = mono[S - w:S]
