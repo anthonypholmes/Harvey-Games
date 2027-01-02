@@ -13,7 +13,7 @@
  */
 (function () {
   if (!window.ProtoArt || !window.Meadow || !window.MeadowArt) return;
-  const C = window.ProtoArt.C, ui = Meadow.ui, STAGE = '.ph-stage, .pm-stage, .pl-head, .pl-stage', KEEP = 12;
+  const C = window.ProtoArt.C, ui = Meadow.ui, STAGE = '.ph-stage, .pm-stage, .pl-land', KEEP = 12;
   const pickOf = a => a[Math.floor(Math.random() * a.length)], jit = n => (Math.random() - .5) * n;
   // the Clubhouse page has its own sound button and its own tone()
   const note = (f, d = .1, type = 'sine', vol = .07, delay = 0) => { try { if (document.body.classList.contains('ph-on') && typeof window.tone === 'function') window.tone(f, d, type, vol, delay); else ui.tone(f, d, type, vol, 0, delay); } catch (e) {} };

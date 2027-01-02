@@ -34,7 +34,7 @@
   const LOOK = {
     'y2-maths-partitioning': { head: s => P.park(s, 320, 150), ground: 'path', trees: 'round' },
     'y2-maths-number-bonds': { head: s => P.burrow(s, 320, 140), ground: 'path', trees: 'round' },
-    'y2-maths-number-lines': { head: s => { A.river(s, 'M-470 196 C-300 204 -130 170 -20 178 C140 150 260 196 380 170 S560 150 680 176 S900 196 1090 184', 34); P.riverStones(s, 320, 170); }, ground: 'river', trees: 'round', water: [[-1, 120, 230], [1, 120, 230]] },
+    'y2-maths-number-lines': { head: s => { A.river(s, 'M1090 52 C900 70 700 34 600 44 S500 48 426 49', 28, 'butt'); const c = new A.Scene(W, HEAD_H); P.riverCrossing(c, 0, 0); s.add(130, `<g transform="translate(310 118) scale(.82)">${c.render()}</g>`); }, ground: 'river', trees: 'round', water: [[1, -20, 90]] },
     'y2-maths-arrays': { head: s => P.orchard(s, 320, 112), ground: 'path', trees: 'apple' },
     'y2-maths-sharing': { head: s => P.pond(s, 320, 132), ground: 'river', trees: 'round' },
     'y2-maths-shapes': { head: s => P.castle(s, 320, 176), ground: 'path', trees: 'round' },
@@ -77,51 +77,50 @@
     // a light scatter (the trees carry the edges; the 2018 iPad budget is under 6,000 SVG elements per level map)
     A.scatter(s, seed + 1, Math.round((y1 - y0) / 30), [-BLEED, y0, 0, y1]); A.scatter(s, seed + 2, Math.round((y1 - y0) / 30), [W, y0, W + BLEED, y1]);
   }
-  function headScene(id, wide) {
-    const s = new A.Scene(W, HEAD_H), L = look(id);
-    s.bleed = BLEED;
-    A.meadowFloor(s, 31);
-    if (L.ground !== 'sea') A.path(s, `M320 ${HEAD_H - 40} C320 ${HEAD_H - 20} 300 ${HEAD_H} 300 ${HEAD_H + 20}`, 30);
-    L.head(s);
-    [[40, 120], [600, 110], [80, 250], [570, 250]].forEach(([x, y], i) => { if (L.trees) A.tree(s, x, y, .9, L.trees === 'apple' ? 'apple' : L.trees, 300 + i); });
-    if (wide && L.ground !== 'sea') sideWoods(s, L, 30, HEAD_H + 30, id.length * 41, L.water);
-    return s.render();
+  /* (2 January 2027) One drawing from the top of the place to below its last stone. It used to be two, the place and the
+     trail, with the world's words on a strip of plain green between them. Now the words hang from the name sign over the
+     scenery. Y0 is where the stones' own drawing starts in it: below the place, and the words (however tall they are). */
+  function trailD(n, H, Y0, top) {
+    const at = i => { const [x, y] = stonePos(i); return [x, y + Y0]; }, [xa, ya] = at(0);
+    let d = `M320 ${top} C320 ${top + 40} 300 ${Y0 - 50} 300 ${Y0 - 20} C300 ${Y0 + TOP / 2} ${xa} ${Y0 + TOP / 2} ${xa} ${ya}`;
+    for (let i = 1; i < n; i++) { const [x0, y0] = at(i - 1), [x1, y1] = at(i); d += ` C${x0} ${y0 + ROW / 2} ${x1} ${y1 - ROW / 2} ${x1} ${y1}`; }
+    const [xl, yl] = at(n - 1), B = Y0 + H + 30; return d + ` C${xl} ${yl + 60} 320 ${yl + 80} 320 ${yl + 140}` + (B > yl + 140 ? ` L320 ${B}` : '');
   }
-  function trailD(n, H = stageH(n)) {
-    let d = `M300 -20 C300 ${TOP / 2} ${stonePos(0)[0]} ${TOP / 2} ${stonePos(0)[0]} ${TOP}`;
-    for (let i = 1; i < n; i++) { const [x0, y0] = stonePos(i - 1), [x1, y1] = stonePos(i); d += ` C${x0} ${y0 + ROW / 2} ${x1} ${y1 - ROW / 2} ${x1} ${y1}`; }
-    const [xl, yl] = stonePos(n - 1); return d + ` C${xl} ${yl + 60} 320 ${yl + 80} 320 ${yl + 140}` + (H + 30 > yl + 140 ? ` L320 ${H + 30}` : '');
-  }
-  function stageScene(id, n, H, wide) {
-    const s = new A.Scene(W, H), L = look(id), r = A.rng(id.length * 97);
+  function landScene(id, n, H, Y0, wide) {
+    const T = Y0 + H, s = new A.Scene(W, T), L = look(id), r = A.rng(id.length * 97);
     s.bleed = BLEED;
     if (L.ground === 'sea') {
-      s.g(`<rect x="${-BLEED}" width="${W + 2 * BLEED}" height="${H}" fill="#4E9FC9"/>`);
-      for (let i = 0; i < 18 + Math.round(H / 60); i++) s.g(`<path d="M${(-BLEED + r() * (W + 2 * BLEED)).toFixed(0)} ${(r() * H).toFixed(0)} q14 -6 28 0" stroke="#BFE3F5" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`);
-      [[36, 0.2], [610, 0.45], [30, 0.75], [612, 0.95], [-220, .1], [-300, .55], [-160, .85], [860, .3], [940, .7], [800, .92]].forEach(([x, f]) => { const y = H * f; s.g(`<ellipse cx="${x}" cy="${y}" rx="50" ry="24" fill="${C.sandDk}"/><ellipse cx="${x}" cy="${y - 3}" rx="45" ry="21" fill="${C.sand}"/>`); });
+      L.head(s); // its beach and sea run on to the bottom of the drawing
+      for (let i = 0; i < 18 + Math.round(H / 60); i++) s.g(`<path d="M${(-BLEED + r() * (W + 2 * BLEED)).toFixed(0)} ${(HEAD_H + r() * (T - HEAD_H)).toFixed(0)} q14 -6 28 0" stroke="#BFE3F5" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`);
+      [[36, 0.2], [610, 0.45], [30, 0.75], [612, 0.95], [-220, .1], [-300, .55], [-160, .85], [860, .3], [940, .7], [800, .92]].forEach(([x, f]) => { const y = Y0 + H * f; s.g(`<ellipse cx="${x}" cy="${y}" rx="50" ry="24" fill="${C.sandDk}"/><ellipse cx="${x}" cy="${y - 3}" rx="45" ry="21" fill="${C.sand}"/>`); });
       // the boat route from rock to rock, so the order is clear without a path
-      s.g(`<path d="${trailD(n, H)}" fill="none" stroke="#E6F5FC" stroke-width="5" stroke-dasharray="1 15" stroke-linecap="round" opacity=".95"/>`);
-    } else {
-      A.meadowFloor(s, id.length * 13);
-      if (L.ground === 'river') A.river(s, trailD(n, H), 46); else A.path(s, trailD(n, H), 30);
-      // border trees down both sides (seen whole on an iPad, their edges on a phone)
-      for (let y = 40; y < H; y += 130) {
-        [[r() * 70 + 20, 0], [W - r() * 70 - 20, 1]].forEach(([x], j) => {
-          const kind = L.trees === 'apple' ? 'apple' : L.trees === 'blossom' ? (j ? 'blossom' : 'round') : L.trees === 'pine' ? (r() > .4 ? 'pine' : 'round') : (r() > .7 ? 'pine' : 'round');
-          A.tree(s, x, y + r() * 40, .8 + r() * .3, kind, Math.floor(r() * 1e5));
-          if (L.trees === 'pine' && kind === 'pine') s.add(y + 41, `<g>${A.letterBadge(x, y + r() * 4 - 4, ['a', 'e', 'i', 'o', 'u', 'sh', 'th'][Math.floor(r() * 7)])}</g>`);
-        });
-      }
-      if (wide) sideWoods(s, L, 20, H + 40, id.length * 53); // only where the screen is wider than the drawing (a landscape iPad)
-      A.scatter(s, id.length * 7, Math.round(H / 14), [0, 0, W, H], Array.from({ length: n }, (_, i) => { const [x, y] = stonePos(i); return [x - 70, y - 40, 140, 80]; }));
+      s.g(`<path d="${trailD(n, H, Y0, HEAD_H)}" fill="none" stroke="#E6F5FC" stroke-width="5" stroke-dasharray="1 15" stroke-linecap="round" opacity=".95"/>`);
+      return s.render();
     }
+    A.meadowFloor(s, id.length * 13, 0, 26 + Math.round(T / 60));
+    if (L.ground === 'river') A.river(s, trailD(n, H, Y0, 150), 46); else A.path(s, trailD(n, H, Y0, HEAD_H - 40), 30);
+    L.head(s);
+    [[40, 120], [600, 110], [80, 250], [570, 250]].forEach(([x, y], i) => { if (L.trees) A.tree(s, x, y, .9, L.trees === 'apple' ? 'apple' : L.trees, 300 + i); });
+    // border trees down both sides (seen whole on an iPad, their edges on a phone)
+    for (let y = Y0 + 40 - 130 * Math.floor((Y0 - HEAD_H) / 130); y < T; y += 130) {
+      [[r() * 70 + 20, 0], [W - r() * 70 - 20, 1]].forEach(([x], j) => {
+        const kind = L.trees === 'apple' ? 'apple' : L.trees === 'blossom' ? (j ? 'blossom' : 'round') : L.trees === 'pine' ? (r() > .4 ? 'pine' : 'round') : (r() > .7 ? 'pine' : 'round');
+        const ty = y + r() * 40; A.tree(s, x, ty, .8 + r() * .3, kind, Math.floor(r() * 1e5));
+        if (L.trees === 'pine' && kind === 'pine') s.add(ty + 1, `<g>${A.letterBadge(x, ty - 24, ['a', 'e', 'i', 'o', 'u', 'sh', 'th'][Math.floor(r() * 7)])}</g>`);
+      });
+    }
+    if (wide) sideWoods(s, L, 30, T + 40, id.length * 41, L.water); // only where the screen is wider than the drawing (a landscape iPad)
+    A.scatter(s, id.length * 7, Math.round((T - HEAD_H) / 14), [0, HEAD_H, W, T], Array.from({ length: n }, (_, i) => { const [x, y] = stonePos(i); return [x - 70, Y0 + y - 40, 140, 80]; }));
     return s.render();
   }
-  // scenery stays quieter than the trail: a soft wash over the sides of the drawing, when they are the screen's edges
-  // (on a wide screen the woods beyond the drawing are the edge, and a wash there would show as a stripe)
-  function edgeWash(id, H) {
-    const edge = look(id).ground === 'sea' ? '#4E9FC9' : C.meadow;
-    return `<defs><linearGradient id="plEdge${id.length}" x1="0" x2="1"><stop offset="0" stop-color="${edge}" stop-opacity=".45"/><stop offset=".26" stop-color="${edge}" stop-opacity="0"/><stop offset=".74" stop-color="${edge}" stop-opacity="0"/><stop offset="1" stop-color="${edge}" stop-opacity=".45"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#plEdge${id.length})" pointer-events="none"/>`;
+  // scenery stays quieter than the trail: a soft wash over the sides of the drawing, when they are the screen's edges,
+  // coming in gently below the place (on a wide screen the woods beyond the drawing are the edge, and a wash there would
+  // show as a stripe)
+  function edgeWash(id, T, Y0) {
+    const edge = look(id).ground === 'sea' ? '#4E9FC9' : C.meadow, k = id.length;
+    return `<defs><linearGradient id="plEdge${k}" x1="0" x2="1"><stop offset="0" stop-color="${edge}" stop-opacity=".45"/><stop offset=".26" stop-color="${edge}" stop-opacity="0"/><stop offset=".74" stop-color="${edge}" stop-opacity="0"/><stop offset="1" stop-color="${edge}" stop-opacity=".45"/></linearGradient>
+      <linearGradient id="plIn${k}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${HEAD_H - 20}" y2="${Y0 + 120}"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="plMask${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${T}"><rect width="${W}" height="${T}" fill="url(#plIn${k})"/></mask></defs>
+      <rect width="${W}" height="${T}" fill="url(#plEdge${k})" mask="url(#plMask${k})" pointer-events="none"/>`;
   }
   // the trail behind you: paw prints (dots in water) between levels already played
   function trodden(rows, ground) {
@@ -193,18 +192,24 @@
   .pl-on #app,html.in-app body.pl-on #app{max-width:none;padding:0;min-height:0}
   html body.pl-on{background:${C.meadow}!important} /* (beats a theme's own page colour, e.g. the 8-Bit sky) */
   .pl{position:relative;margin:0 auto}
-  .pl-head{position:relative;overflow:hidden}
-  .pl-head>svg,.pl-stage>svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+  /* the drawing (.pl-land) runs behind everything; the place, the words and the stones sit over it and let taps through to it */
+  .pl-land{position:absolute;left:0;top:0;width:100%;overflow:hidden}
+  .pl-head{position:relative;overflow:hidden;pointer-events:none}
+  .pl-land>svg,.pl-stage>svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
   .pl-name{position:absolute;z-index:4;left:50%;bottom:10px;transform:translateX(-50%);display:grid;justify-items:center;gap:5px;width:max-content;max-width:min(94%,400px);
     padding:9px 20px 10px;border-radius:14px;background:${C.woodLt};border:3px solid ${C.woodDk};box-shadow:0 5px 0 ${C.woodDk},0 8px 18px rgba(60,40,20,.28);color:${C.woodInk};text-align:center}
   .pl-name h2{margin:0;font:700 max(26px,calc(26px * var(--k,1)))/1.08 Fredoka,system-ui,sans-serif}
   .pl-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 3px 6px;border-radius:999px;background:${C.paper};font:700 16px/1.15 Fredoka,system-ui,sans-serif;color:${C.ink}}
   .pl-chip svg{width:20px;height:20px;flex:none}
-  .pl-intro{position:relative;z-index:2;margin:12px auto 4px;width:min(92%,520px);padding:12px 16px;border-radius:14px;background:${C.paper};border:2px solid #E2D3B4;box-shadow:0 3px 0 #D9C7A6;
-    font:400 17px/1.45 Andika,system-ui,sans-serif;color:${C.ink}}
+  /* what the world is about: a paper notice hung on two ropes from the name sign */
+  .pl-intro{position:relative;z-index:2;margin:10px auto 6px;box-sizing:border-box;width:fit-content;max-width:min(88%,460px);padding:11px 18px 13px;border-radius:12px;background:${C.paper};border:3px solid ${C.wood};box-shadow:0 4px 0 ${C.woodDk},0 8px 16px rgba(60,40,20,.2);
+    font:400 17px/1.4 Andika,system-ui,sans-serif;color:${C.ink};text-align:center;text-wrap:balance}
+  .pl-intro::before,.pl-intro::after{content:'';position:absolute;bottom:100%;width:5px;height:24px;background:repeating-linear-gradient(160deg,${C.wood} 0 3px,${C.woodDk} 3px 5px)}
+  .pl-intro::before{left:calc(50% - 72px)}.pl-intro::after{right:calc(50% - 72px)}
+  .pl-intro b{color:#A34A12}
   .pl-intro b{font-weight:700}
-  .pl-stage{position:relative;overflow:hidden}
-  .pl-hit{position:absolute;z-index:3;border:0;margin:0;padding:0;background:transparent;border-radius:24px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .pl-stage{position:relative;overflow:hidden;pointer-events:none}
+  .pl-hit{pointer-events:auto;position:absolute;z-index:3;border:0;margin:0;padding:0;background:transparent;border-radius:24px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .pl-hit:focus-visible{outline:4px solid ${C.goldDk};outline-offset:-6px}
   .pl-tag{position:absolute;z-index:4;pointer-events:none;transform:translateY(-50%);display:grid;justify-items:start;gap:3px;width:max-content;max-width:calc(178px * var(--k,1));
     padding:6px 12px 8px;border-radius:10px;background:${C.woodLt};border:2px solid ${C.woodDk};box-shadow:0 4px 0 ${C.woodDk};color:${C.woodInk};transition:transform .12s}
@@ -218,7 +223,7 @@
   .pl-next{position:absolute;top:-13px;left:10px;display:inline-flex;align-items:center;gap:3px;padding:2px 10px 3px 7px;border-radius:999px;background:${C.gold};border:2px solid ${C.goldDk};
     font:700 16px/1.1 Fredoka,system-ui,sans-serif;color:${C.woodInk};white-space:nowrap}
   .pl-tag.r .pl-next{left:auto;right:10px}
-  .pl-next svg{width:12px;height:12px}
+  .pl-next svg{width:15px;height:15px}
   .pl-tag.pressed{transform:translateY(calc(-50% + 3px));box-shadow:0 1px 0 ${C.woodDk}}
   .pl-tag.lit{border-color:${C.goldDk};box-shadow:0 4px 0 ${C.goldDk},0 0 0 4px rgba(242,193,78,.55)}
   .pl-tag.bad{animation:plShake .45s}
@@ -254,16 +259,16 @@
     // the stage: the stones, then room below the last one (and the home bar); made taller below if the screen is
     let H = Math.ceil(stageH(n) + (40 + safeBottom()) / view.k);
     // the woods either side are drawn only when the screen shows past the drawing's edges (keeps phones and an upright iPad quick)
-    const wide = view.x0 < -1, sk = w.id + (wide ? ':wide' : '');
-    if (!scenes[sk]) scenes[sk] = { head: headScene(w.id, wide), stage: {} };
-    const stageArt = h => scenes[sk].stage[h] || (scenes[sk].stage[h] = stageScene(w.id, n, h, wide));
+    const wide = view.x0 < -1;
+    // (drawn once for each height it's needed at: the words above the stones wrap differently on each screen)
+    const landArt = Y0 => { const k = [w.id, wide, Y0, H].join(':'), T = Y0 + H; return (scenes[k] || (scenes[k] = landScene(w.id, n, H, Y0, wide))) + (wide ? '' : edgeWash(w.id, T, Y0)) + A.tint(theme, W + 2 * BLEED, T, -BLEED); };
     cur = current(w, rows);
     const vb = h => `${view.x0} 0 ${view.w} ${h}`, earned = rows.reduce((t, r) => t + r.stars, 0), max = n * 3;
     const chip = r => r.st === 'paid' ? `${icons.lock(true)}Full game` : r.st === 'locked' ? `${icons.lock(false)}Locked` : r.played ? [1, 2, 3].map(j => icons.star(r.stars >= j)).join('') : `${icons.flag}New!`;
     const tags = rows.map(r => {
       const [x, y] = stonePos(r.i), left = r.i % 2 === 0, [l, t] = px(left ? x + 66 : x - 66, y);
       const pos = left ? `left:${l.toFixed(1)}px` : `right:${(view.W - l).toFixed(1)}px`;
-      const nx = r.i === cur ? `<span class="pl-next"><svg viewBox="-6 -6 12 12" aria-hidden="true"><path d="M-3 -4.5 L4 0 L-3 4.5 Z" fill="${C.woodInk}"/></svg>Next</span>` : '';
+      const nx = r.i === cur ? `<span class="pl-next"><svg viewBox="-10 -12 20 20" aria-hidden="true">${A.paw(0, 0, 1, C.woodInk, 1)}</svg>Next</span>` : '';
       return `<div class="pl-tag ${left ? '' : 'r'} ${r.st}${r.i === cur ? ' next' : ''}" id="plTag${r.i}" style="${pos};top:${t.toFixed(1)}px" aria-hidden="true">${nx}<small>Level ${r.i + 1}${M.boss && M.boss.is(w.id, r.i) ? ' · Showdown' : ''}</small><b>${ui.esc(r.L.name)}</b><span class="pl-chip">${chip(r)}</span></div>`;
     }).join('');
     const hits = rows.map(r => {
@@ -284,30 +289,33 @@
     const el = document.createElement('div');
     el.className = 'pl'; el.style.width = view.W + 'px'; el.style.setProperty('--k', Math.min(1.25, view.k).toFixed(3));
     el.innerHTML = `
+      <div class="pl-land"></div>
       <div class="pm-bar">
         <div class="pm-tags">
-          <button class="pm-tag" id="plBack" aria-label="Back to the ${SUBJECT === 'english' ? 'Words' : 'Maths'} map"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${SUBJECT === 'english' ? 'Words' : 'Maths'}</span></button>
+          <button class="pm-tag goes-back" id="plBack" aria-label="Back to the ${SUBJECT === 'english' ? 'Words' : 'Maths'} map"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${SUBJECT === 'english' ? 'Words' : 'Maths'}</span></button>
         </div>
         <div class="pm-tags">${M.ranks ? `<button class="pm-tag pm-rank" id="plRank" aria-label="${ui.esc(M.ranks.label())}. See your rank">${M.ranks.badge(M.ranks.of().i)}<span class="rk">${ui.esc(M.ranks.of().label)}</span></button>` : ''}
           <button class="pm-tag" id="plBones" aria-label="${bones} bones. Open the Bone Shop"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span>${bones}</span></button>
           <button class="pm-tag pm-gu" id="plGrown" aria-label="Grown-ups">${A.gear()}</button></div>
       </div>
       <div class="pl-head" style="height:${(HEAD_H * view.k).toFixed(0)}px">
-        <svg viewBox="${vb(HEAD_H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${scenes[sk].head}${A.tint(theme, W + 2 * BLEED, HEAD_H, -BLEED)}</svg>
         <div class="pl-name"><h2>${ui.esc(w.name)}</h2><span class="pl-chip">${icons.star(true)}${earned} / ${max}</span></div>
       </div>
       ${intro}${M.race ? M.race.buttonHTML(w) : ''}
       <div class="pl-stage" style="height:${(H * view.k).toFixed(0)}px">
-        <svg viewBox="${vb(H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g class="pl-art">${stageArt(H)}${view.x0 >= -1 ? edgeWash(w.id, H) : ''}${A.tint(theme, W + 2 * BLEED, H, -BLEED)}</g>${trodden(rows, look(w.id).ground)}${halos}${croak}${stones}
+        <svg viewBox="${vb(H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${trodden(rows, look(w.id).ground)}${halos}${croak}${stones}
           ${cur >= 0 ? `<g id="plBonnie" style="transform:translate(${bonnieX(from)}px,${stonePos(from)[1] + 18}px)"><g>${A.bonnie(0, 0, .5)}</g></g>` : ''}</svg>
         <h3 class="sr">Levels. Tap a stone to play.</h3>
         ${tags}${hits}
       </div>`;
     const old = ui.$('#screen .pl'); if (old) old.remove();
     ui.$('#screen').appendChild(el);
-    { // a short world on a tall screen: the stage reaches the bottom of the screen
-      const st = el.querySelector('.pl-stage'), top = st.getBoundingClientRect().top + scrollY, need = Math.ceil((innerHeight - top) / view.k);
-      if (need > H) { H = need; st.style.height = (H * view.k).toFixed(0) + 'px'; const svg = st.querySelector('svg'); svg.setAttribute('viewBox', vb(H)); st.querySelector('.pl-art').innerHTML = stageArt(H) + (view.x0 >= -1 ? edgeWash(w.id, H) : '') + A.tint(theme, W + 2 * BLEED, H, -BLEED); }
+    { // a short world on a tall screen: the stage reaches the bottom of the screen. Then the drawing behind it all, to fit.
+      const st = el.querySelector('.pl-stage'), box = st.getBoundingClientRect(), need = Math.ceil((innerHeight - box.top - scrollY) / view.k);
+      if (need > H) { H = need; st.style.height = (H * view.k).toFixed(0) + 'px'; st.querySelector('svg').setAttribute('viewBox', vb(H)); }
+      const Y0 = Math.round((box.top - el.getBoundingClientRect().top) / view.k), land = el.querySelector('.pl-land');
+      land.style.height = ((Y0 + H) * view.k).toFixed(0) + 'px';
+      land.innerHTML = `<svg viewBox="${vb(Y0 + H)}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${landArt(Y0)}</svg>`;
     }
     // keep every tag on the screen
     ui.$$('.pl-tag').forEach(t => { const r = t.getBoundingClientRect(); if (r.right > view.W - 6) t.style.maxWidth = Math.max(120, r.width - (r.right - view.W + 6)) + 'px'; if (r.left < 6) t.style.maxWidth = Math.max(120, r.width - (6 - r.left)) + 'px'; });

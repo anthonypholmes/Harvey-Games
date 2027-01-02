@@ -139,3 +139,10 @@ The Meadow Maths world list as the illustrated route. **New files only**; no gam
   It never moves, can't be tapped, and has no words in it, so it can't show an answer. A new world needs a line in its `PLACE` list.
 - **Tappable scenery**: `js/meadow-taps.js` answers taps on the Clubhouse, maps, level maps and name screen. Never on a question screen.
   It works out what was tapped from the drawing kit's own colours, so new scenery drawn with the kit works by itself.
+
+## Fixes from testing 1.3 (2 January 2027)
+
+- **Level maps are one drawing.** The place, the world's words and the stones used to sit on two drawings with a strip of plain green between them. `landScene` in `js/proto-level.js` now draws the whole screen, and the words are a paper notice hung on ropes from the name sign.
+- **The Stepping Stone River is a real place on the map** (`riverCrossing` in `js/proto-map-art.js`): a waterfall, a wide pool, five big numbered stones and a big frog. The question backdrop still uses the small `riverStones`.
+- **Only a sign that goes back points left.** `.pm-tag` and the Clubhouse's `.ph-tag` are plain wooden tags; add `goes-back` to a `.pm-tag` for the pointed shape. Keep arrows for moving to another screen or along the shop's rail.
+- **The Bone Shop rail settles on a section sign or a card that isn't right beside one** (`by-sign`), so "Hats and helmets" is never left cut in half.

@@ -269,9 +269,11 @@
   .ps-track{position:relative;height:8px;margin:0 auto 2px;width:min(60%,320px);border-radius:4px;background:rgba(154,106,58,.22)}
   .ps-track i{position:absolute;top:0;bottom:0;border-radius:4px;background:${C.woodDk}}
   .ps-rail{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows,1),auto);grid-auto-columns:auto;gap:10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
-    scroll-snap-type:x proximity;scroll-padding:0 56px;padding:10px 14px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    scroll-snap-type:x mandatory;scroll-padding:0 56px;padding:10px 14px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .ps-rail::-webkit-scrollbar{display:none}
-  .ps-card{scroll-snap-align:start;position:relative;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:start;gap:4px;margin:0;padding:8px 6px 9px;border:2px solid #D9C7A6;border-radius:14px;
+  /* the rail settles on a section sign or a card, never on the card beside a sign: that would leave the sign cut in half */
+  .ps-card.by-sign{scroll-snap-align:none}
+  .ps-card{position:relative;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:start;gap:4px;margin:0;padding:8px 6px 9px;border:2px solid #D9C7A6;border-radius:14px;
     background:${C.paper};box-shadow:0 3px 0 #D9C7A6;cursor:pointer;color:${C.ink};text-align:center;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
   .ps-card.k-active{border:3px solid ${ON};box-shadow:0 3px 0 ${ON_DK}}
   .ps-card.k-owned{border:3px solid ${OWN};background:#F8F3FF;box-shadow:0 3px 0 ${OWN_DK}}
@@ -300,6 +302,7 @@
   .ps-card .ps-meter{width:84%;height:6px;margin-top:2px}
   .ps-card.prize .ps-th{width:calc(var(--th) * .72);height:calc(var(--th) * .72)}
   .ps-card.prize{border-color:#E2D3B4;box-shadow:0 2px 0 #E2D3B4}
+  .ps-head,.ps-card:not(.by-sign){scroll-snap-align:start}
   .ps-head{grid-row:1/-1;align-self:stretch;width:max-content;min-width:82px;max-width:124px;box-sizing:border-box;display:grid;place-items:center;padding:8px 6px;border-radius:12px;background:${C.woodLt};border:2px solid ${C.woodDk};box-shadow:0 3px 0 ${C.woodDk};
     font:700 16px/1.2 Fredoka,system-ui,sans-serif;color:${C.woodInk};text-align:center}
   .ps-card.ps-edit{background:#EAE3D6;border-color:#A89F8E;box-shadow:0 3px 0 #A89F8E}
@@ -400,7 +403,7 @@
         <span class="ps-try" id="psTry" hidden aria-hidden="true">Trying on</span>
       </div>
       <div class="pm-bar">
-        <div class="pm-tags"><button class="pm-tag" id="psBack" aria-label="Back to the ${back}${viaClub ? '' : ' map'}"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${back}</span></button></div>
+        <div class="pm-tags"><button class="pm-tag goes-back" id="psBack" aria-label="Back to the ${back}${viaClub ? '' : ' map'}"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7 -8 L-5 0 L7 8" fill="none" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${back}</span></button></div>
         <h1 class="pm-title">Bone Shop</h1>
         <div class="pm-tag" id="psBones" role="img" aria-label="You have ${S.bones} ${S.bones === 1 ? 'bone' : 'bones'}"><svg viewBox="-22 -14 44 28" aria-hidden="true">${A.bone(0, 0, 1)}</svg><span aria-hidden="true">${S.bones}</span></div>
       </div>
@@ -479,13 +482,16 @@
     const box = r.getBoundingClientRect(), first = [...r.children].find(c => { const b = c.getBoundingClientRect(); return b.left >= box.left + 40 && c.dataset.id; }) || r.querySelector('[data-id]');
     if (first) { const g = groups(tab).find(g => g.list.some(x => x.id === first.dataset.id)); const w = ui.$('#psWhere'); if (g && w && w.textContent !== g.head) w.textContent = g.head; }
   }
+  // where the rail can settle: each section sign, and each card that isn't right beside one (56 is kept clear for the arrow)
+  const settles = r => { const x = r.getBoundingClientRect().left - r.scrollLeft + 56, max = r.scrollWidth - r.clientWidth;
+    return [...new Set(ui.$$('.ps-head, .ps-card:not(.by-sign)', r).map(c => Math.round(Math.max(0, Math.min(max, c.getBoundingClientRect().left - x)))))].sort((a, b) => a - b); };
   // the chosen card, fully in view and clear of the arrows
   function inView(card) {
     const r = ui.$('#psRail'), a = card.getBoundingClientRect(), b = r.getBoundingClientRect(), pad = 62;
     let d = a.left < b.left + pad ? a.left - b.left - pad : a.right > b.right - pad ? a.right - b.right + pad : 0;
     if (!d) return;
-    // land on a snap point (a card's start 56 in from the edge), going at least as far as needed, so the snap can't pull it back
-    const snaps = [...new Set(ui.$$('.ps-card', r).map(c => Math.round(c.getBoundingClientRect().left - b.left - 56)))];
+    // land where the rail settles, going at least as far as needed, so the snap can't pull it back
+    const snaps = settles(r).map(s => s - r.scrollLeft);
     const fwd = snaps.filter(s => s >= d).sort((x, y) => x - y)[0], back = snaps.filter(s => s <= d).sort((x, y) => y - x)[0];
     if (d > 0 && fwd !== undefined && a.left - fwd >= b.left + 56) d = fwd; else if (d < 0 && back !== undefined) d = back;
     r.scrollBy({ left: d, behavior: reduce() || Q.get('shoptest') ? 'auto' : 'smooth' });
@@ -494,7 +500,7 @@
   function peek() {
     const r = ui.$('#psRail'); if (peeked || !r || reduce() || Q.get('shoptest') || Q.get('try') || r.scrollWidth <= r.clientWidth + 8 || r.scrollLeft > 0) return;
     peeked = true;
-    setTimeout(() => { if (!on) return; r.scrollTo({ left: 70, behavior: 'smooth' }); setTimeout(() => { if (on && Math.abs(r.scrollLeft - 70) < 10) r.scrollTo({ left: 0, behavior: 'smooth' }); }, 650); }, 900);
+    setTimeout(() => { if (!on) return; r.style.scrollSnapType = 'none'; setTimeout(() => { r.style.scrollSnapType = ''; }, 1500); r.scrollTo({ left: 70, behavior: 'smooth' }); setTimeout(() => { if (on && Math.abs(r.scrollLeft - 70) < 10) r.scrollTo({ left: 0, behavior: 'smooth' }); }, 650); }, 900);
   }
 
   function pick(it, card) {
@@ -536,6 +542,7 @@
     /* Two rows of cards (a tall iPad): every card and section sign gets its own column and row. Left to automatic
        placement, Safari put cards on top of the section signs (24 November 2026). */
     const rows = +rail.style.getPropertyValue('--rows') || 1;
+    { let n = rows; [...rail.children].forEach(c => { if (c.classList.contains('ps-head')) n = 0; else if (n++ < rows) c.classList.add('by-sign'); }); }
     if (rows > 1) { let col = 1, row = 0;
       [...rail.children].forEach(c => {
         if (c.classList.contains('ps-head')) { if (row) { col++; row = 0; } c.style.gridColumn = String(col); c.style.gridRow = '1 / ' + (rows + 1); col++; return; }
@@ -550,7 +557,8 @@
       const fit = Math.floor((rail.clientWidth - 112 + (pitch - cw)) / pitch); // 56 each side is kept clear for the arrows
       return Math.max(1, fit - 1) * pitch;
     };
-    const go = d => { peeked = true; rail.scrollBy({ left: d * step(), behavior: reduce() || Q.get('shoptest') ? 'auto' : 'smooth' }); if (ui.tone) ui.tone(520, .05, 'sine', .05); };
+    const go = d => { peeked = true; const x = rail.scrollLeft, want = x + d * step(), on = settles(rail).filter(s => (s - x) * d > 4);
+      rail.scrollTo({ left: on.length ? on.reduce((a, s) => Math.abs(s - want) < Math.abs(a - want) ? s : a) : want, behavior: reduce() || Q.get('shoptest') ? 'auto' : 'smooth' }); if (ui.tone) ui.tone(520, .05, 'sine', .05); };
     ui.$('#psL').onclick = () => go(-1); ui.$('#psR').onclick = () => go(1);
     const bon = ui.$('#psBon');
     bon.onclick = () => { const t = ui.tickle(bon); setSay(t); ui.say(t, { pitch: 1.4 }); };
@@ -676,6 +684,9 @@
       const half = ui.$$('.ps-card[data-id]').find(c => r(c).left < r(rail).right && r(c).right > r(R).left);
       if (half) { half.click(); await wait(80); const a = r(half), ar = r(R);
         ok('a card half hidden at the edge comes fully into view when tapped, clear of the arrows', a.right <= ar.left + 2 && a.left >= r(rail).left, half.dataset.id); }
+      // let go anywhere near the start and the first section sign is whole again, not cut off (2 January 2027)
+      { const cut = []; for (const x of [0, 20, 60, 92]) { rail.scrollLeft = x; await wait(60); const h = r(ui.$('.ps-head')), a = r(rail); if (h.left < a.left - 1 && h.right > a.left + 24 && rail.scrollLeft < 100) cut.push(`${x} settles at ${Math.round(rail.scrollLeft)}`); }
+        ok('the rail never settles with the first section sign cut off', !cut.length, cut.join(', ')); }
       rail.scrollLeft = rail.scrollWidth; rail.dispatchEvent(new Event('scroll')); await wait(80);
       const where = ui.$('#psWhere').textContent, lastHead = groups('gear').slice(-1)[0].head;
       ok('the line above the rail names the section you\'re in as you go', where === lastHead, where);
