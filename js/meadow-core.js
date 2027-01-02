@@ -208,6 +208,14 @@ const LINES = {
   toyOff: ['Tidy-up time!', 'All put away!'],
   race: { hello: 'Can you beat your own best time?', go: 'Ready, steady, go!', first: 'Brilliant! Now you have a time to beat.', // Beat your time (1.3)
     best: 'Wow, {N}! That is your fastest ever!', same: 'The same as your best! So close!', done: 'Great running! Your best time is still there to beat.' },
+  // Bonnie's Big Quiz (1.3, js/meadow-quiz.js). "next" is said whether the answer was right or not, so it must never say which
+  quiz: { hello: "It's time for my Big Quiz! Ten questions, and no rush at all.",
+    next: ['Answer in! Here comes the next one.', 'Thank you! On we go.', 'Stamped! Next question.', 'Popped in my bag! Ready for another?'],
+    skip: "That's okay! We'll look at that one together later.", half: 'Half way there! Have a wiggle if you like.', last: 'Here comes the very last one!',
+    end: { all: 'Ten out of ten, {N}! You knew every single one!', most: 'Wow, {N}! You knew so many of those!', some: 'Well done, {N}! You finished my whole quiz!',
+      few: "You kept going right to the end, {N}. I'm so proud of you!" },
+    look: "Let's look at the tricky ones together. You can ask me for help now!", looked: 'We worked them all out together! Great teamwork, {N}!',
+    stop: "Stop the quiz? That's okay, we can do a new one another day." },
   theme: ["Ooh, it's beautiful! Thank you, {N}!", 'Wow, my room looks amazing!', 'I love it in here, {N}!'],
   grownUp: 'Go and get a grown-up! They hold the button to say yes.',
   prize: 'Hooray, {N}! Go and tell your grown-up what you unlocked!',
@@ -286,6 +294,7 @@ function shiftDay(day, n) { const [y, m, d] = day.split('-').map(Number); return
 const WALK_DAYS_KEPT = 90, BONE_DAYS_KEPT = 21, PENDING_VISITORS = 10;
 const STARTS_DAYS_KEPT = 90, STARTS_MAX = 2000; // level starts, for the grown-ups "this week" panel
 const START_VIAS = ['map', 'again', 'next'];     // how a level was started: its stone on the map, or Play again / Next level
+const QUIZZES_MAX = 100; // finished Big Quizzes kept for the grown-ups page, both games together
 const STAR_LOG_MAX = 500; // plenty for a year of new stars; the oldest go first
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -316,6 +325,7 @@ function blankSave() {
     times: {}, // Beat your time (1.3): { runId: { best (seconds), day, runs, last } } (js/meadow-race.js)
     boneDays: {}, // bones earned each day (1.3), for the family leaderboard; the last BONE_DAYS_KEPT days
     visitors: { n: 0, last: null, cards: {}, show: [] }, // the daily visitor (1.3): see js/meadow-visitors.js
+    quizzes: [], // Bonnie's Big Quiz (1.3): [{ day, subject, qs: [[world/level, 1 or 0], …] }], newest last (js/meadow-quiz.js)
     bosses: {}, // Boss levels (1.2): { worldId: { day, wins } } for each Captain Croak beaten (see BOSS)
   };
 }
@@ -376,6 +386,8 @@ function normalise(raw) {
       .map(([k, c]) => [k, { n: int(c.n, 1, 99999), day: dayOk(c.day) ? c.day : null }]));
     s.visitors = { n: Math.max(int(v.n, 0, 99999), Object.values(cards).reduce((a, c) => a + c.n, 0)), last: dayOk(v.last) ? v.last : null, cards,
       show: (Array.isArray(v.show) ? v.show : []).filter(k => typeof k === 'string' && cards[k]).slice(-PENDING_VISITORS) }; }
+  s.quizzes = (Array.isArray(s.quizzes) ? s.quizzes : []).filter(q => isObj(q) && dayOk(q.day) && typeof q.subject === 'string' && Array.isArray(q.qs))
+    .map(q => ({ day: q.day, subject: q.subject, qs: q.qs.filter(x => Array.isArray(x) && typeof x[0] === 'string').slice(0, 20).map(x => [x[0], x[1] ? 1 : 0]) })).filter(q => q.qs.length).slice(-QUIZZES_MAX);
   const st = isObj(s.settings) ? s.settings : {};
   s.settings = { ...st, unlockAll: isObj(st.unlockAll) ? st.unlockAll : {},
     years: Array.isArray(st.years) && st.years.length ? [...new Set(st.years.map(Number).filter(Number.isFinite))] : null,
@@ -1191,7 +1203,7 @@ const sfx = {
   woof: () => { tone(260, .07, 'sawtooth', .05, -70); tone(280, .07, 'sawtooth', .05, -80, .2); },
 };
 const Voice = () => window.BonnieVoice || { say: () => {}, hush: () => {}, whenQuiet: fn => fn(), hasClips: () => false, load: () => {} };
-function say(text, opts) { if (S && S.voice === false) return null; return Voice().say(fmt(text), opts); }
+function say(text, opts) { if ((S && S.voice === false) || (G && G.quiz && G.quiz.mute)) return null; return Voice().say(fmt(text), opts); }
 function hush() { Voice().hush(); }
 function whenQuiet(fn) { Voice().whenQuiet(fn); }
 // background music (js/meadow-music.js): the maps and level maps only
@@ -1624,7 +1636,7 @@ function dockHTML(w) {
       </aside>`;
 }
 function renderPips() {
-  if (G && G.walk) return renderPath();
+  if (G && G.walk && $('#walkTrack')) return renderPath();
   if (!G || !$('#pips')) return;
   $('#pips').innerHTML = Array.from({ length: G.count }, (_, i) => `<span class="pip ${i < G.i ? 'done' : i === G.i && !G.qWarm ? 'now' : ''}"></span>`).join('');
   $$('.rung').forEach(r => r.classList.toggle('on', +r.dataset.r <= G.tier));
@@ -1658,6 +1670,7 @@ function later(fn, ms = 0) { const g = G, i = G && G.i; setTimeout(() => whenQui
 
 function nextQuestion() {
   if (!G) return;
+  if (G.step) return G.step(); // the Big Quiz, and looking at its missed questions (js/meadow-quiz.js)
   if (G.walk) return walkStep();
   if (G.i >= G.count) return finishLevel();
   questionShown();
@@ -1681,12 +1694,12 @@ function nextQuestion() {
 function ctx() {
   const warm = !!G.qWarm;
   return { area: $('#area'), world: G.w, level: G.L, index: warm ? G.warm : G.i, count: warm ? G.warmN : G.count, eased: G.qEased, q: G.q,
-    warm, first: warm ? G.warm === 0 : G.i === 0 && !G.warmN, walk: !!G.walk,
+    warm, first: warm ? G.warm === 0 : G.i === 0 && !G.warmN, walk: !!(G.walk || G.quiz), quiz: !!G.quiz,
     bubble, later, hints: list => { G.hints = list || []; } };
 }
 /* Bonnie's help ladder. A world can take over with onAsk(ctx) (Maths does). */
 function askBonnie() {
-  if (!G || G.busy || G.done) return;
+  if (!G || G.busy || G.done || G.quiz) return;
   const bon = $('#gameBonnie');
   animate(bon, 'wiggle', 600);
   if (G.w.onAsk) G.w.onAsk(ctx());
@@ -1712,6 +1725,7 @@ function helped(tier) {
 }
 function correct(el, opts = {}) {
   if (!G || G.busy || G.done) return false;
+  if (G.quiz) return G.quiz.answer(true); // the Big Quiz: no praise, stars or bones until the end
   G.busy = true;
   const wasHelped = G.qTier >= helpFrom(G.w);
   if (!G.qWarm && !G.walk) { // warm-ups and walks don't count for stars, the help log or the quiet easing
@@ -1761,6 +1775,7 @@ function isBusy() { return !G || G.busy || G.done; }
 function round() { return G ? { index: G.qWarm ? G.warm : G.i, count: G.qWarm ? G.warmN : G.count, warm: !!G.qWarm, tier: G.qTier, helped: G.qTier >= helpFrom(G.w), busy: G.busy } : null; }
 function wrong(msg, opts = {}) {
   if (!G || G.busy || G.done) return;
+  if (G.quiz) { G.quiz.answer(false); return; } // the Big Quiz: the first answer counts, and no hint
   if (G.walk) return walkWrong(opts);
   if (!G.qWarm) G.mistakes++; // a warm-up mistake doesn't count
   streak = 0; renderHud(); sfx.wrong();
@@ -2611,6 +2626,7 @@ function parentScreen() {
         <ul class="gu-worlds">${sworlds.map(w => `<li><span>${esc(w.name)} <small>Year ${w.year}</small></span><b>${worldStars(w)} / ${w.levels.length * 3} stars</b></li>`).join('')}</ul>
         <div class="row-btns" style="justify-content:flex-start;margin-top:10px"><button class="btn small berry" data-reset="${subj}" id="resetProg-${subj}">Reset ${esc(t.title)} stars</button></div>
         <p class="note">Resetting clears this game's stars only. Bones, hats, prizes, Bonnie's treasures, the collector's book and the other game are kept.</p></section>
+      ${window.Meadow.quiz ? window.Meadow.quiz.panelHTML(subj) : ''}
       <section>${fold('logs-' + subj, 'How each answer was reached', logs.length ? plural(logs.length, 'world') + ' played' : 'Nothing yet', `
         <p class="note">Counts from the last play of each level: how far Bonnie's help went on each question. <b>Made easier</b> counts questions the game quietly simplified after two answers in a row needed a lot of help.</p>
         ${logs.length ? logs.map(([w, tb]) => `<h4>${esc(w.name)}</h4>${tb}`).join('') : `<p class="note">Nothing yet. A world shows here once one of its levels has been finished.</p>`}`)}</section>
@@ -2760,7 +2776,7 @@ function spokenLines(game = GAME) {
   add(LINES.extraPractice, LINES.extraDone, LINES.warmUp, ...LINES.walkStart, ...LINES.walkOops, ...LINES.walkDone, LINES.walkStop, LINES.levelStop);
   if (!game || game.walk) add(...digLines());
   add(...LINES.praise, LINES.watched, ...LINES.oops, ...LINES.tickles, ...LINES.tickleEgg, ...Object.values(LINES.finish), LINES.already3, ...Object.values(LINES.stillBest),
-    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.toyOut, ...LINES.toyOff, ...(!game || game.subject === 'maths' ? Object.values(LINES.race) : []), ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
+    LINES.locked, LINES.paid, LINES.fullGame, LINES.tipWalk, LINES.tipAsk, LINES.tipShop, LINES.shownAll, LINES.shopWelcome, ...LINES.shopBack, ...LINES.hatOn, ...LINES.hatOff, ...LINES.toyOut, ...LINES.toyOff, ...(!game || game.subject === 'maths' ? Object.values(LINES.race) : []), ...(!game || GU_TABS.some(t => t.subject === game.subject) ? quizLines() : []), ...LINES.theme, LINES.grownUp, LINES.prize, (game && game.testVoice) || LINES.testVoice);
   [1, 2, 3].forEach(st => [1, 2].forEach(p => { if (st <= p) add(fmt(LINES.finish[st]) + ' ' + LINES.stillBest[p]); }));
   [1, 2, 3].forEach(st => add(fmt(LINES.finish[st]) + ' ' + LINES.already3));
   HATS.filter(h => h.cost > 0).forEach(h => add(`Thank you {N}! I love my ${h.name}!`));
@@ -2775,6 +2791,7 @@ function spokenLines(game = GAME) {
   });
   return [...out];
 }
+const quizLines = () => Object.values(LINES.quiz).flatMap(x => typeof x === 'string' ? [x] : Object.values(x));
 /* Sentences with numbers in them, from each world's numberLines(). tools/make-voice.mjs cuts them at the numbers and
    records the words in between, so Bonnie's voice can join them up with number clips. */
 function numberLines(game = GAME) {
@@ -3354,6 +3371,9 @@ window.Meadow = {
   startGame, startLevel, correct, wrong, helped, askedBonnie, next, finishLevel, bubble, later, learner, isBusy, round,
   streak: { get: () => streak, set: n => { streak = n; renderHud(); }, heat: heatOf, opts: STREAK }, // Bigger streaks (1.2), for the tests
   teach: { at: teachAt, CHANCE: TEACH_LEVEL_CHANCE }, // Teach Bonnie (for the tests)
+  // for js/meadow-quiz.js: the run of questions being played, and the engine's own parts of a question screen
+  run: { get: () => G, set: g => { G = g; }, ctx, dock: dockHTML, pips: renderPips, shown: questionShown, askBonnie: () => askBonnie(), endCards },
+  runsToday: key => runsToday(S || load(), key), countRun: (s, key) => { const d = rollDay(s); d.normalRuns[key] = (d.normalRuns[key] || 0) + 1; },
   nameCase, // "harvey" → "Harvey"
   weekReport, weekPanel: () => weekPanelHTML(), // the grown-ups "this week" numbers, and the panel
   startWalk, walkInfo, walk: { MIXES: WALK_MIXES, KEY: WALK_KEY, BONUS: WALK_BONUS, walkable, plan: () => { S = load(); return planWalk(); }, stop: stopWalk,

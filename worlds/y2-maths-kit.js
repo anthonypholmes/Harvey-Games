@@ -298,7 +298,7 @@ const glowMsg = () => (S.q.kind === 'line' ? 'Drag Bonnie into the green glow.' 
 // move one rung up the help ladder; source is 'ask' or 'wrong'
 function raise(source, lead) {
   const q = S.q;
-  if (source === 'wrong') { Meadow.wrong(null, { quiet: true }); if (!lead) lead = pick(NUDGE); }
+  if (source === 'wrong') { Meadow.wrong(null, { quiet: true }); if (S.ctx.quiz) return; /* the Big Quiz moves on, with no help */ if (!lead) lead = pick(NUDGE); }
   showVisual();
   if (S.tier === 0) {
     setTier(1);
@@ -1343,7 +1343,7 @@ function win() {
   S.values.forEach((_, i) => S.solved.add(i)); paintBoxes();
   updateAsk();
   const origin = inMM('#nl-pawn') || inMM('.eq') || inMM('.stage');
-  numPop(origin, S.q.kind === 'boxes' ? S.values.filter(Boolean) : S.q.kind === 'line' ? [S.q.fmt(S.q.target)] : []);
+  if (!S.ctx.quiz) numPop(origin, S.q.kind === 'boxes' ? S.values.filter(Boolean) : S.q.kind === 'line' ? [S.q.fmt(S.q.target)] : []);
   const fb = inMM('#bubble'); if (fb) fb.className = 'feedback good';
   setMood('happy');
   if (S.q.claim && host()) {

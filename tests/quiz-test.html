@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bonnie's Big Quiz tests</title><link href="../fonts/fonts.css" rel="stylesheet"></head><body>
+<!-- 1.3 checks for js/meadow-quiz.js, answering with the real buttons, on its own pretend save.
+     node tools/run-test.mjs tests/quiz-test.html            Maths
+     node tools/run-test.mjs "tests/quiz-test.html?game=words"   Words
+     It answers every level's kind of question in the quiz, half right and half wrong, and then again when they look at it together. -->
+<script src="../bonnie-voice.js"></script><script src="../js/meadow-art.js"></script><script src="../js/meadow-core.js"></script>
+<script src="../js/visitor-art.js"></script><script src="../js/meadow-visitors.js"></script><script src="../js/meadow-quiz.js"></script>
+<script src="../worlds/y2-english-phonics.js"></script><script src="../worlds/y2-english-tricky-words.js"></script><script src="../worlds/y2-english-sentences.js"></script>
+<script src="../worlds/y2-english-stories.js"></script><script src="../worlds/y2-english-grammar.js"></script><script src="../worlds/y2-english-echo.js"></script>
+<script src="../worlds/y2-maths-kit.js"></script><script src="../worlds/y2-maths-partitioning.js"></script><script src="../worlds/y2-maths-number-bonds.js"></script>
+<script src="../worlds/y2-maths-number-lines.js"></script><script src="../worlds/y2-maths-arrays.js"></script><script src="../worlds/y2-maths-sharing.js"></script>
+<script src="../worlds/y2-maths-sharing-fractions.js"></script><script src="../worlds/y2-maths-shapes.js"></script><script src="../worlds/y2-maths-money.js"></script>
+<script src="../worlds/y2-maths-time.js"></script><script src="../worlds/y2-maths-captains-cove.js"></script>
+<script>
+(async () => {
+  const KEY = 'meadow-save-quiz-test', SUBJ = new URLSearchParams(location.search).get('game') === 'words' ? 'english' : 'maths';
+  const M = Meadow, Q = M.quiz, U = M.ui, MM = MeadowMaths, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], results = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  const ok = (name, pass, detail = '') => results.push({ name, ok: !!pass, detail: String(detail) });
+  const errors = []; window.addEventListener('error', e => errors.push(e.message)); window.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+  try {
+    let now = new Date(2027, 0, 2, 10); M.setClock(() => new Date(now));
+    localStorage.removeItem(KEY);
+    M.startGame({ subject: SUBJ, title: 'Quiz test', needName: false, assetBase: '../', saveKey: KEY });
+    await wait(50); $$('.modal-bg').forEach(m => m.remove());
+    M.save.mutate(s => { s.name = 'Sam'; s.voice = false; s.sound = false; s.tips = { walk: true, ask: true, shop: true }; });
+    M.fullGame.paid = () => false; // as with the full game
+    const S = () => M.save.get(), worlds = M.visibleWorlds(SUBJ).filter(w => w.walk !== false), id = (w, l) => w.id + '/' + l.id;
+
+    /* ---------- which questions ---------- */
+    const stars = ks => M.save.mutate(s => { s.stars = Object.fromEntries(ks.map(k => [k, 3])); });
+    const ten = name => { const bad = new Set();
+      for (let k = 0; k < 15; k++) { const p = Q.plan(SUBJ), ids = p.map(x => x.l.items ? x.q : x.w.id + x.q.key);
+        if (p.length !== 10) bad.add(p.length + ' questions'); if (new Set(ids).size !== p.length) bad.add('a repeat');
+        if (p.some(x => !x.l.items && !Q.fits(x.q))) bad.add('a kind that does not fit'); if (p.some(x => x.w.walk === false)) bad.add('Captain’s Cove'); if (p.some(x => x.q.eased || x.q.teach)) bad.add('eased or taught'); }
+      ok(name, !bad.size, [...bad].join(', ')); };
+    ten('a new player gets ten different questions');
+    ok('...from each world’s first level only', Q.plan(SUBJ).every(p => p.w.levels.indexOf(p.l) === 0));
+    const fin = worlds.slice(0, 2).flatMap(w => w.levels.slice(0, 2).map(l => id(w, l))); stars(fin);
+    ok('with three or more finished levels, only finished ones are asked', Q.plan(SUBJ).every(p => fin.includes(id(p.w, p.l)))); ten('...and still ten different questions');
+    stars(worlds.flatMap(w => w.levels.map(l => id(w, l)))); ten('ten different questions with everything finished');
+    { const n = {}; Q.plan(SUBJ).forEach(p => { n[p.w.id] = (n[p.w.id] || 0) + 1; }); const v = Object.values(n); ok('shared out between the worlds', Math.max(...v) - Math.min(...v) <= 1, JSON.stringify(n)); }
+
+    /* ---------- how a child answers, with the real buttons ---------- */
+    const click = el => { if (!el) throw new Error('nothing to tap'); el.click(); }, key = k => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    const busy = () => !M.run.get() || M.run.get().busy, choose = (els, isRight, right) => click(els.find(b => !b.disabled && isRight(b) === right));
+    const maths = async (q, right) => {
+      const v = q.vis, go = () => click($('#area [data-key="check"]'));
+      if (q.kind === 'choice') return choose($$('#area [data-choice]'), b => b.dataset.choice === String(q.answer[0]), right);
+      if (q.kind === 'boxes') {
+        q.answer.forEach((a, i) => { const s = MM.peek(); s.values[i] = String(right ? a : a + 1); }); return key('Enter');
+      }
+      if (q.kind === 'line') { const L = q.line, at = () => MM.peek().pos ?? L.min, want = right ? q.target : q.target === L.max ? L.min : L.max;
+        for (let n = 0; n < 500 && Math.abs(at() - want) > 1e-9; n++) { const was = at(); key(want > was ? 'ArrowRight' : 'ArrowLeft'); if (at() === was) break; } return go(); }
+      if (q.kind === 'build') { const plus = p => click($(`#area [data-step="1"][data-p="${p}"]`)), want = MM.countsOf(q.n); for (const p of q.places) for (let n = q.counts[p]; n < (want[p] || 0); n++) plus(p); if (!right) { const p = q.places.find(p => q.counts[p] < 9); plus(p); } return go(); }
+      if (q.kind === 'clock') v.t = v.target + (right ? 0 : 60);
+      if (q.kind === 'purse') v.in = right ? MM.coinPlan(v.target, v.tray, v.ban) : [v.tray.find(c => c !== v.target)];
+      if (q.kind === 'grid') { v.r = v.tr; v.c = right ? v.tc : v.tc + 1; }
+      go();
+    };
+    const order = async (slots, cards, ans, right) => { const use = right ? ans : [...ans].reverse();
+      for (let k = 0; k < use.length; k++) { const sl = slots()[k]; if (sl.classList.contains('locked')) continue; click(sl); await wait(4); click(cards().find(c => c.textContent === use[k])); await wait(4); } click($('#checkBtn')); };
+    const words = {
+      'y2-english-stories': async (it, right) => {
+        if (it.kind === 'order') return order(() => $$('#seq .nk-place'), () => $$('#nkBank .nk-card'), it.events, right);
+        if (it.file && !it.answer) return order(() => $$('#story .nk-hslot'), () => $$('#nkBank .nk-card'), it.file.parts.map(p => p.h), right);
+        const good = b => it.answer ? b.dataset.o === it.answer : b === $('#opts .opt.glow'); if (!it.answer) throw new Error('no answer: ' + Object.keys(it));
+        choose($$('#opts .opt'), good, right); if (right && it.kind === 'ev') { await wait(20); click($$('#story .nk-s')[it.ev[0]]); }
+      },
+      'y2-english-tricky-words': async (it, right) => choose($$('.sign'), b => b.dataset.o.toLowerCase() === it.word.toLowerCase(), right),
+      'y2-english-sentences': async (it, right, l) => {
+        if (it.kind === 'comma') { if (!right) { click($('#m2Line .m2-gap')); const g = $$('#m2Line .m2-gap'); if (g.length > 1) click(g[g.length - 1]); return click($('#checkBtn')); }
+          const ws = it.s.replace(/[.!?]$/, '').split(' '), want = new Set(ws.map((x, i) => /,$/.test(x) ? i : -1)); for (const g of $$('#m2Line .m2-gap')) { const c = $(`#m2Line .m2-gap[data-i="${g.dataset.i}"]`); if (want.has(+g.dataset.i) !== c.classList.contains('on')) click(c); } return click($('#checkBtn')); }
+        if (it.kind === 'contract') { let out = false; const want = []; for (const ch of it.full) { if (ch === '[') { out = true; continue; } if (ch === ']') { out = false; continue; } want.push(out && ch !== ' '); }
+          want.forEach((w, i) => { const b = $(`#m2Letters .m2-letter[data-i="${i}"]`); if (b && (w === right) !== b.classList.contains('out')) click(b); }); return click($('#checkBtn')); }
+        if (it.kind === 'owner') return choose($$('#m2Line .m2-tap'), b => b.textContent === it.word, right);
+        if (it.kind === 'whyapos') return choose($$('#m2Choices .m2-choice'), b => b.dataset.v === (it.miss ? 'missing' : 'belongs'), right);
+        if (it.kind === 'join') return choose($$('#m2Choices .m2-choice'), b => b.dataset.v === it.answer, right);
+        if (it.kind === 'kind4') { choose($$('#m2Choices .m2-choice'), b => b.dataset.v === it.k, right); if (right) { await wait(10); if (!busy()) click($(`#badges .badge[data-b="${it.marks[0]}"]`)); } return; }
+        const ws = U.fmt(it.w).split(' '), bare = x => x.toLowerCase(), proper = U.fmt((it.proper || []).join(' ')).toLowerCase().split(' '), cap = (w, i) => i === 0 || /^[A-Z]/.test(w) || proper.includes(bare(w));
+        const line = () => $$('#line .wchip'); if (l.mode === 'order' || l.mode === 'all') for (const w of right ? ws : [...ws].reverse()) { click($$('#sbank .wchip').find(c => bare(c.textContent) === bare(w))); await wait(2); }
+        if (l.mode === 'caps' && right) for (let i = 0; i < ws.length; i++) if (cap(ws[i], i) !== line()[i].classList.contains('capped')) click(line()[i]);
+        if (l.mode === 'all' && right) for (let i = 0; i < ws.length; i++) if (cap(ws[i], i) !== line()[i].classList.contains('capped')) click(line()[i].querySelector('.aa'));
+        if (l.mode !== 'caps') choose($$('#badges .badge'), b => b.dataset.b === it.p, right || l.mode !== 'punct');
+        click($('#checkBtn'));
+      },
+      'y2-english-phonics': async (it, right) => {
+        if (it.kind === 'fill') return choose($$('#bank .tile'), t => t.textContent === it.opts[0], right);
+        if (it.kind) { choose($$('#spChoices .sp-choice'), b => b.dataset.v === (it.kind === 'change' ? it.rule : it.answer), right); if (right) { await wait(800); const y = $('#spChoices .sp-choice[data-v="y"]'); if (y && !y.disabled && !busy()) click(y); } return; }
+        if (right) for (const g of it.parts) { click($$('#bank .tile').find(t => t.textContent === g)); await wait(2); } else for (let n = it.parts.length; n > 0; n--) { const t = $$('#bank .tile'); click(t.find(x => x.textContent !== it.parts[it.parts.length - n]) || t[0]); await wait(2); }
+        await wait(1350);
+      },
+      'y2-english-grammar': async (it, right) => { if (it.kind !== 'tap') return choose($$('#ggWork .gg-choice'), b => b.dataset.w === (it.kind === 'sort' ? it.tense : it.answer), right);
+        if (!right) return click($$('#ggLine .gg-word').find(b => !it.targets.includes(b.dataset.w))); for (const t of it.targets) { click($(`#ggLine .gg-word[data-w="${t}"]`)); await wait(5); } },
+      'y2-english-echo': async (it, right) => choose($$('#ehWork .eh-choice'), b => b.dataset.w === it.answer, right),
+    };
+    const solve = (p, right) => p.l.items ? words[p.w.id](p.q, right, p.l) : maths(p.q, right);
+    const until = async (fn, ms = 6000) => { for (let t = 0; t < ms; t += 20) { if (fn()) return true; await wait(20); } return false; };
+    const label = p => `${p.w.name}, ${p.l.name}${p.q.kind ? ' (' + p.q.kind + ')' : ''}`;
+
+    /* ---------- every level's questions, right and wrong, a quiz at a time ---------- */
+    Q.wait = 950; // the worlds tidy a wrong answer away for up to 900ms
+    const all = []; worlds.forEach(w => w.levels.forEach(l => { const have = new Set(), take = q => { const k = q.kind || q.type || ''; if (!have.has(k) && (l.items || Q.fits(q))) { have.add(k); all.push({ w, l, q }); } };
+      if (l.items) l.items.forEach(take); else for (let n = 0; n < 40; n++) take(l.make({ eased: false, fresh: true, index: 0, count: 10, level: l, world: w, type: l.seq && l.seq[n % l.seq.length] })); }));
+    const said = [], bubble = U.say; void bubble;
+    const probs = { score: [], help: [], look: [], shown: [], screen: [] };
+    const real = Q.pick; let first = true;
+    for (let at = 0; at < all.length; at += 10) {
+      const list = all.slice(at, at + 10); Q.pick = () => list; now = new Date(now.getTime() + 864e5);
+      const before = JSON.stringify([S().stars, S().logs]), n0 = S().quizzes.length, b0 = S().bones;
+      Q.start(SUBJ);
+      const want = [];
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i], right = (i + at / 10) % 2 === 0;
+        if (!await until(() => M.run.get() && M.run.get().i === i && !busy())) { probs.screen.push('stuck before ' + label(p)); break; }
+        if (!$('#qzN').textContent.includes(`${i + 1} of ${list.length}`)) probs.screen.push('count');
+        const seen = ['#mmAsk', '#askBtn', '.ladder', '.sp-teach', '#tipBtn', '#blend', '.trail'].filter(s => $$('#qzStage ' + s).some(e => e.offsetParent)); if (seen.length) probs.help.push(label(p) + ' ' + seen);
+        try { await solve(p, right); } catch (e) { probs.score.push(label(p) + ': ' + e.message); click($('#qzSkip')); want.push(0); continue; }
+        if (!await until(() => M.run.get().busy, 2000)) { probs.score.push(label(p) + ': not taken, ' + (right ? 'right' : 'wrong')); click($('#qzSkip')); }
+        want.push(right ? 1 : 0);
+        if (M.run.get().quiz.got[i] !== want[i]) probs.score.push(label(p) + ': marked ' + M.run.get().quiz.got[i]);
+        if (getComputedStyle($('#area')).visibility !== 'hidden' || $$('#qzQ *').some(e => getComputedStyle(e).visibility !== 'hidden') || $('.mm-numpop') || $('.modal-bg')) probs.shown.push(label(p));
+      }
+      if (!await until(() => $('#qzEnd'))) { probs.screen.push('no finish screen'); break; }
+      const q = S().quizzes[S().quizzes.length - 1], r = want.filter(Boolean).length;
+      if (S().quizzes.length !== n0 + 1 || q.qs.map(x => x[1]).join() !== want.join()) probs.screen.push('saved ' + JSON.stringify(q));
+      if (S().bones !== b0 + r + 5) probs.screen.push(`bones ${S().bones - b0} for ${r} right`);
+      if (JSON.stringify([S().stars, S().logs]) !== before) probs.screen.push('stars or logs changed');
+      /* looking at the missed ones together: wrong first (Bonnie helps), then right */
+      const missed = list.filter((_, i) => !want[i]); click($('#qzLook'));
+      for (let i = 0; i < missed.length; i++) {
+        const p = missed[i]; if (!await until(() => M.run.get().i === i && !busy() && $('#area'))) { probs.look.push('stuck before ' + label(p)); break; }
+        if (p.q.vis && p.q.kind === 'purse' && p.q.vis.in.length) probs.look.push(label(p) + ': coins left in');
+        if (!$$('#mmAsk, #askBtn').some(e => e.offsetParent)) probs.look.push(label(p) + ': no Ask Bonnie');
+        try { await solve(p, true); } catch (e) { probs.look.push(label(p) + ': ' + e.message); }
+        if (!await until(() => busy() || M.run.get().i !== i, 2000)) probs.look.push(label(p) + ': right answer not taken');
+        if (M.run.get().i === i) { await wait(30); M.next(); }
+        await until(() => M.run.get().i !== i || M.run.get().done, 5000);
+      }
+      if (!await until(() => $('#qzEnd'))) probs.look.push('no ending');
+      $$('.modal-bg, .vis-card').forEach(m => m.remove());
+      if (first) { first = false; ok('today’s visitor was met', S().visitors && JSON.stringify(S().visitors).includes('2027')); }
+    }
+    Q.pick = real;
+    ok(`every kind of question is marked right and wrong (${all.length} kinds)`, !probs.score.length, probs.score.join(' | '));
+    ok('no hint buttons or lesson cards while he is being asked', !probs.help.length, probs.help.join(' | '));
+    ok('the question is covered as soon as it is answered', !probs.shown.length, probs.shown.join(' | '));
+    ok('the finish saves the score and pays the bones, and stars stay as they were', !probs.screen.length, probs.screen.join(' | '));
+    ok('the missed ones can be worked out together', !probs.look.length, probs.look.join(' | '));
+
+    /* ---------- not sure, stopping, later quizzes ---------- */
+    Q.wait = 30; now = new Date(2027, 1, 20, 10);
+    const quick = async good => { Q.start(SUBJ); for (let i = 0; i < 10; i++) { await until(() => M.run.get().i === i && !busy()); if (i < good) M.correct(null); else click($('#qzSkip')); } await until(() => $('#qzEnd')); };
+    let n0 = S().quizzes.length, b = S().bones;
+    Q.start(SUBJ); click($('#qzSkip')); ok('Not sure moves on and looks the same', $('#qzStage').classList.contains('in')); await until(() => M.run.get().i === 1);
+    click($('#qzBack')); ok('the way out asks first', /Stop the quiz/.test(($('.modal') || {}).textContent)); click($('[data-a="go"]')); await wait(50);
+    ok('a stopped quiz saves nothing', S().quizzes.length === n0 && S().bones === b && !M.run.get());
+    b = S().bones; await quick(10); ok('ten out of ten: 15 bones, nothing to look at', S().bones === b + 15 && !$('#qzLook') && /every single one/.test($('#qzEnd').textContent));
+    b = S().bones; await quick(0); ok('none right: a kind ending, 5 bones, and no “0” on the screen', S().bones === b + 5 && /proud of you/.test($('#qzEnd').textContent) && !/\b0\b/.test($('.qz-score').textContent));
+    b = S().bones; await quick(10); ok('the third that day pays 3 bones', S().bones === b + 3, S().bones - b);
+    ok('no clock, mark or “wrong” in the words', !/wrong|fail|\btest|SATs|clock|score/i.test(Object.values(M.LINES.quiz).flatMap(x => typeof x === 'string' ? [x] : Object.values(x)).join(' ')));
+
+    /* ---------- the grown-ups part, and old saves ---------- */
+    const W0 = worlds[0], W1 = worlds[1], k = (w, i) => id(w, w.levels[i]);
+    M.save.mutate(s => { s.quizzes = [{ day: '2027-01-02', subject: SUBJ, qs: [[k(W0, 0), 1], [k(W0, 1), 0], [k(W1, 0), 0]] }, { day: '2027-01-09', subject: SUBJ, qs: [[k(W0, 0), 1], [k(W0, 1), 1], [k(W1, 1), 0]] }]; });
+    const box = document.createElement('div'); box.innerHTML = Q.panelHTML(SUBJ);
+    ok('Grown-ups: last score, by topic, and the one before', /Last quiz: 2 out of 3/.test(box.textContent) && /2 of 2/.test(box.textContent) && /0 of 1/.test(box.textContent) && /2 January 2027: 1 out of 3/.test(box.textContent), box.textContent);
+    ok('Grown-ups: the newest miss is the one to play next', Q.next(SUBJ).w === W1 && Q.next(SUBJ).i === 1);
+    M.save.mutate(s => { s.stars = {}; s.quizzes = [{ day: '2027-01-09', subject: SUBJ, qs: [[k(W0, 0), 1]] }]; });
+    ok('Grown-ups: nothing missed, so the next unfinished level', Q.next(SUBJ).why === 'new' && Q.next(SUBJ).w === W0 && Q.next(SUBJ).i === 0);
+    M.save.mutate(s => { s.quizzes = []; }); box.innerHTML = Q.panelHTML(SUBJ); ok('Grown-ups: says so before the first quiz', /No (Maths|Words) quiz finished yet/.test(box.textContent));
+    const old = JSON.parse(localStorage.getItem(KEY)); old.quizzes = [{ day: 'x' }, 5, { day: '2027-01-09', subject: SUBJ, qs: [['gone/level', 1], 7] }]; localStorage.setItem(KEY, JSON.stringify(old)); M.save.load();
+    box.innerHTML = Q.panelHTML(SUBJ); ok('a broken or older save still opens', S().quizzes.length === 1 && /1 out of 1/.test(box.textContent));
+    delete old.quizzes; localStorage.setItem(KEY, JSON.stringify(old)); M.save.load(); ok('...and one from before the quiz', Array.isArray(S().quizzes) && !S().quizzes.length);
+    void said;
+  } catch (e) { ok('the checks ran to the end', false, e.stack); }
+  ok('no errors on the page', !errors.length, errors.join(' | '));
+  localStorage.removeItem(KEY);
+  const failed = results.filter(r => !r.ok);
+  document.body.innerHTML = `<pre id="report"></pre>`; document.querySelector('#report').textContent = results.map(r => `${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.ok || !r.detail ? '' : ' — ' + r.detail}`).join('\n');
+  window.TEST_RESULT = { passed: results.length - failed.length, failed: failed.length, failures: failed };
+})();
+</script></body></html>
