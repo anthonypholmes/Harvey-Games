@@ -283,7 +283,7 @@ function weekStart(d = clock()) {
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /* A YYYY-MM-DD day moved by n days (local time). */
 function shiftDay(day, n) { const [y, m, d] = day.split('-').map(Number); return localDay(new Date(y, m - 1, d + n)); }
-const WALK_DAYS_KEPT = 90, BONE_DAYS_KEPT = 21;
+const WALK_DAYS_KEPT = 90, BONE_DAYS_KEPT = 21, PENDING_VISITORS = 10;
 const STARTS_DAYS_KEPT = 90, STARTS_MAX = 2000; // level starts, for the grown-ups "this week" panel
 const START_VIAS = ['map', 'again', 'next'];     // how a level was started: its stone on the map, or Play again / Next level
 const STAR_LOG_MAX = 500; // plenty for a year of new stars; the oldest go first
@@ -315,6 +315,7 @@ function blankSave() {
     earned: 0, rankBest: 0, rankSeen: 0, // Ranks (1.2): every bone ever earned, the highest rank reached, the highest already celebrated (see RANKS)
     times: {}, // Beat your time (1.3): { runId: { best (seconds), day, runs, last } } (js/meadow-race.js)
     boneDays: {}, // bones earned each day (1.3), for the family leaderboard; the last BONE_DAYS_KEPT days
+    visitors: { n: 0, last: null, cards: {}, show: [] }, // the daily visitor (1.3): see js/meadow-visitors.js
     bosses: {}, // Boss levels (1.2): { worldId: { day, wins } } for each Captain Croak beaten (see BOSS)
   };
 }
@@ -370,6 +371,11 @@ function normalise(raw) {
     .map(([k, v]) => [k, { best: int(v.best, 1, 99999), day: dayOk(v.day) ? v.day : null, runs: int(v.runs, 1, 99999), last: dayOk(v.last) ? v.last : null }]));
   s.boneDays = Object.fromEntries(Object.entries(isObj(s.boneDays) ? s.boneDays : {}).map(([k, v]) => [k, int(v, 0, 99999)]).filter(([k, v]) => DAY_RE.test(k) && v)
     .sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-BONE_DAYS_KEPT));
+  // 1.3: the daily visitors met (ids are kept even if this version doesn't know them, so a newer backup loses nothing)
+  { const v = isObj(s.visitors) ? s.visitors : {}, cards = Object.fromEntries(Object.entries(isObj(v.cards) ? v.cards : {}).filter(([k, c]) => /^[a-z][a-z0-9-]{0,30}$/.test(k) && isObj(c) && int(c.n) > 0)
+      .map(([k, c]) => [k, { n: int(c.n, 1, 99999), day: dayOk(c.day) ? c.day : null }]));
+    s.visitors = { n: Math.max(int(v.n, 0, 99999), Object.values(cards).reduce((a, c) => a + c.n, 0)), last: dayOk(v.last) ? v.last : null, cards,
+      show: (Array.isArray(v.show) ? v.show : []).filter(k => typeof k === 'string' && cards[k]).slice(-PENDING_VISITORS) }; }
   const st = isObj(s.settings) ? s.settings : {};
   s.settings = { ...st, unlockAll: isObj(st.unlockAll) ? st.unlockAll : {},
     years: Array.isArray(st.years) && st.years.length ? [...new Set(st.years.map(Number).filter(Number.isFinite))] : null,
@@ -998,6 +1004,9 @@ function checkFullGame() {
    answered the sum, never to a child alone. Everything stays on the device (local notifications,
    Capacitor's Local Notifications plugin): nothing is sent anywhere.
    The settings are shared by every player, in their own key.
+   The daily visitor's reminder (1.3) is a second one, off until a grown-up turns it on: each day at their time, from the
+   day after the app was last opened, for DAILY_IDS.length days; then the weekly one takes over, so the two never come
+   together and a family that has stopped playing isn't told every day.
    ========================================================= */
 const REMIND_KEY = 'meadow-reminders';
 const REMIND_IDS = [7101, 7102, 7103, 7104]; // fixed ids: no doubles after an update or a restart
@@ -1011,11 +1020,20 @@ const REMIND_LINES = [ // warm and low-pressure: never a name, progress, a strea
   "Bonnie's wagging her tail. Time for a meadow adventure?",
   "Bonnie's found her ball. Ready to play?",
 ];
+const DAILY_IDS = [7201, 7202, 7203, 7204, 7205, 7206, 7207];
+const DAILY_HOURS = [8, 9, 12, 15, 16, 17, 18];
+const DAILY_LINES = [ // curious, never a telling-off: nothing is lost by missing a day
+  "Someone's left footprints by the pond…",
+  "There's a rustle in the bush. Who could it be?",
+  'A visitor is hiding in the meadow. Can you guess who?',
+  'Bonnie can smell someone new. Come and see!',
+];
 const hourName = h => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
 function reminderSettings() {
   let r = {};
   try { r = JSON.parse(localStorage.getItem(REMIND_KEY) || '{}') || {}; } catch (e) {}
-  return { on: r.on !== false, day: REMIND_DAY_NAMES[r.day] ? +r.day : 6, hour: REMIND_HOURS.includes(+r.hour) ? +r.hour : 10, asked: r.asked === true };
+  return { on: r.on !== false, day: REMIND_DAY_NAMES[r.day] ? +r.day : 6, hour: REMIND_HOURS.includes(+r.hour) ? +r.hour : 10, asked: r.asked === true,
+    daily: r.daily === true, dailyHour: DAILY_HOURS.includes(+r.dailyHour) ? +r.dailyHour : 16 };
 }
 function saveReminderSettings(change) {
   const r = Object.assign(reminderSettings(), change);
@@ -1028,9 +1046,12 @@ function notifyPlugin() {
   const cap = window.Capacitor; if (!cap) return null;
   return (cap.Plugins && cap.Plugins.LocalNotifications) || (cap.registerPlugin ? cap.registerPlugin('LocalNotifications') : null);
 }
-/* The next reminders: the chosen day and time, starting at least REMIND_GAP_DAYS days after `from`. */
+const weeklyGap = r => (r.daily ? DAILY_IDS.length + 1 : REMIND_GAP_DAYS); // the weekly one waits for the daily ones to finish
+/* The daily visitor's reminders: the chosen time, from tomorrow. */
+const dailyDates = (from = clock(), r = reminderSettings()) => DAILY_IDS.map((_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1 + i, r.dailyHour, 0, 0, 0));
+/* The next reminders: the chosen day and time, starting at least weeklyGap() days after `from`. */
 function reminderDates(from = clock(), r = reminderSettings()) {
-  const earliest = new Date(from.getTime() + REMIND_GAP_DAYS * 864e5);
+  const earliest = new Date(from.getTime() + weeklyGap(r) * 864e5);
   const d = new Date(from.getFullYear(), from.getMonth(), from.getDate(), r.hour, 0, 0, 0);
   while (d.getDay() !== r.day || d < earliest) d.setDate(d.getDate() + 1);
   return REMIND_IDS.map((_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * i, r.hour, 0, 0, 0));
@@ -1046,12 +1067,14 @@ let remindJob = Promise.resolve();
 function scheduleReminders() {
   remindJob = remindJob.catch(() => {}).then(async () => {
     const p = notifyPlugin(); if (!p) return 'none';
-    try { await p.cancel({ notifications: REMIND_IDS.map(id => ({ id })) }); } catch (e) {}
-    const r = reminderSettings(); if (!r.on) return 'off';
+    try { await p.cancel({ notifications: [...REMIND_IDS, ...DAILY_IDS].map(id => ({ id })) }); } catch (e) {}
+    const r = reminderSettings(); if (!r.on && !r.daily) return 'off';
     const perm = await reminderPermission(); if (perm !== 'granted') return perm || 'none';
     const week = d => Math.floor(d.getTime() / (7 * 864e5)); // the line changes from week to week
-    await p.schedule({ notifications: reminderDates(clock(), r).map((at, i) => ({
-      id: REMIND_IDS[i], title: REMIND_TITLE, body: REMIND_LINES[week(at) % REMIND_LINES.length], schedule: { at, allowWhileIdle: true } })) });
+    const one = (id, body, at) => ({ id, title: REMIND_TITLE, body, schedule: { at, allowWhileIdle: true } });
+    await p.schedule({ notifications: [
+      ...(r.on ? reminderDates(clock(), r).map((at, i) => one(REMIND_IDS[i], REMIND_LINES[week(at) % REMIND_LINES.length], at)) : []),
+      ...(r.daily ? dailyDates(clock(), r).map((at, i) => one(DAILY_IDS[i], DAILY_LINES[at.getDate() % DAILY_LINES.length], at)) : [])] });
     return 'scheduled';
   });
   return remindJob;
@@ -1061,7 +1084,7 @@ async function askReminders() {
   const r = reminderSettings(), p = notifyPlugin();
   if (!p || r.asked) return null;
   saveReminderSettings({ asked: true });
-  if (!r.on) return null;
+  if (!r.on && !r.daily) return null;
   try { if ((await reminderPermission()) === 'prompt') await p.requestPermissions(); } catch (e) {}
   const done = await scheduleReminders();
   remindersSay(); // the grown-ups area may already be showing
@@ -1077,7 +1100,12 @@ function remindersHTML() {
       <label>Day <select id="pRemindDay">${REMIND_DAY_NAMES.map((n, i) => `<option value="${i}" ${i === r.day ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>Time <select id="pRemindHour">${REMIND_HOURS.map(h => `<option value="${h}" ${h === r.hour ? 'selected' : ''}>${hourName(h)}</option>`).join('')}</select></label></div>
     <p class="note" id="remindSay" aria-live="polite"></p>
-    <p class="note">A reminder only comes if nobody has played for ${REMIND_GAP_DAYS} days, so never while you're playing. If ${REMIND_IDS.length} in a row go unanswered they stop, until the app is next opened. One setting for every player on this device.</p></section>`;
+    <p class="note">The weekly reminder only comes if nobody has played for <span id="remindGap">${weeklyGap(r)}</span> days, so never while you're playing. If ${REMIND_IDS.length} in a row go unanswered they stop, until the app is next opened.</p>
+    <label class="tick"><input type="checkbox" id="pDaily" ${r.daily ? 'checked' : ''}><span>A daily reminder that a visitor is hiding in the meadow</span></label>
+    <div class="row-btns remind-when daily-when" style="justify-content:flex-start${r.daily ? '' : ';display:none'}">
+      <label>Time <select id="pDailyHour">${DAILY_HOURS.map(h => `<option value="${h}" ${h === r.dailyHour ? 'selected' : ''}>${hourName(h)}</option>`).join('')}</select></label></div>
+    <p class="note" id="dailySay" aria-live="polite"></p>
+    <p class="note">For example: “${esc(DAILY_LINES[0])}” It starts the day after the app was last opened, and stops after ${DAILY_IDS.length} days without playing. Missing a day never loses anything. Both are one setting for every player on this device.</p></section>`;
 }
 async function remindersSay() {
   const el = $('#remindSay'); if (!el) return;
@@ -1087,16 +1115,20 @@ async function remindersSay() {
   else if (perm === 'denied') t = "Notifications are turned off for Meadow Club in this device's Settings app (Settings → Apps → Meadow Club → Notifications). Turn them on there to get reminders.";
   else if (perm === 'granted') { const d = reminderDates()[0]; t = `Next reminder: ${REMIND_DAY_NAMES[d.getDay()]} ${d.getDate()} ${d.toLocaleString('en-GB', { month: 'long' })}, ${hourName(d.getHours())}, if nobody plays before then.`; }
   if ($('#remindSay')) $('#remindSay').textContent = t;
+  if ($('#remindGap')) $('#remindGap').textContent = weeklyGap(r);
+  if ($('#dailySay')) $('#dailySay').textContent = !r.daily ? '' : perm === 'granted' ? `Next one: tomorrow at ${hourName(r.dailyHour)}, unless someone opens the app before then.` : perm === 'denied' ? "Notifications are turned off for Meadow Club in this device's Settings app." : '';
 }
 function remindersWire() {
   if (!$('#pRemind')) return;
   const changed = async change => {
     const r = saveReminderSettings(change);
-    $('.remind-when').style.display = r.on ? '' : 'none';
-    if (r.on && (await reminderPermission()) === 'prompt') { saveReminderSettings({ asked: true }); try { await notifyPlugin().requestPermissions(); } catch (e) {} }
+    $('.remind-when').style.display = r.on ? '' : 'none'; $('.daily-when').style.display = r.daily ? '' : 'none';
+    if ((r.on || r.daily) && (await reminderPermission()) === 'prompt') { saveReminderSettings({ asked: true }); try { await notifyPlugin().requestPermissions(); } catch (e) {} }
     await scheduleReminders(); remindersSay();
   };
   $('#pRemind').onchange = e => changed({ on: e.target.checked });
+  $('#pDaily').onchange = e => changed({ daily: e.target.checked });
+  $('#pDailyHour').onchange = e => changed({ dailyHour: +e.target.value });
   $('#pRemindDay').onchange = e => changed({ day: +e.target.value });
   $('#pRemindHour').onchange = e => changed({ hour: +e.target.value });
   remindersSay();
@@ -1737,9 +1769,19 @@ function wrong(msg, opts = {}) {
   if (!G.qWarm && tipAt('ask', $('#askBtn') || $('#mmAsk'))) { const g = G; setTimeout(() => whenQuiet(() => { if (G === g && !G.done) say(LINES.tipAsk); }), 300); }
 }
 
+/* The daily visitor (1.3, js/meadow-visitors.js): finishing a level or a walk brings today's out of the bush. Their
+   card shows once Bonnie has finished talking, then a new rank's. If another level has started by then it waits: for the
+   next ending, or the Clubhouse. */
+const visitors = () => window.Meadow && window.Meadow.visitors;
+function endCards() {
+  const V = visitors();
+  if (!V || !V.due()) { rankCheck(); return; }
+  setTimeout(() => whenQuiet(() => { if (!(G && !G.done) && !$('.parent') && V.due()) V.reveal({ onClose: rankCheck }); }), 1500);
+}
 function finishLevel() {
   if (!G || G.done) return;
   G.done = true; G.busy = true; hush();
+  if (visitors()) visitors().meet();
   const { w, L, li, key } = G;
   const stars = RULES.starsFor({ mistakes: G.mistakes, helps: G.helps });
   let prev = 0;
@@ -1786,7 +1828,7 @@ function finishLevel() {
   const bonnieSays = () => say([msg, extra, G.extra ? LINES.extraDone : ''].filter(Boolean).join(' '));
   if (boss) { if (!reduceMotion()) animate($('#endCroak'), 'boss-hit', 600); croakSay(croakLine, { bubble: null }); const g = G; whenQuiet(() => { if (G === g && $('#endBonnie')) bonnieSays(); }); }
   else bonnieSays();
-  rankCheck(); // a new rank: its card once Bonnie has finished
+  endCards(); // today's visitor, then a new rank: their cards once Bonnie has finished
 }
 
 /* =========================================================
@@ -2102,6 +2144,7 @@ function recordWalk(s) {
 function finishWalk() {
   if (!G || G.done) return;
   G.done = true; G.busy = true; hush();
+  if (visitors()) visitors().meet();
   const before = S.walks.streak, from = $('#walkPath');
   renderPath();
   if (G.extra) { G.extraBones = RULES.EXTRA_RUN_BONES; addBones(G.extraBones, from, 'extra walk!', recordWalk); }
@@ -2128,7 +2171,7 @@ function finishWalk() {
     </div>`, a => { if (a === 'again') startWalk(); else location.href = GAME.homeHref; });
   const eb = $('#endBonnie'); eb.style.margin = '0 auto'; animate(eb, 'happy', 600);
   say([msg, G.extra ? LINES.extraDone : ''].filter(Boolean).join(' '));
-  rankCheck(); // a new rank: its card once Bonnie has finished
+  endCards(); // today's visitor, then a new rank: their cards once Bonnie has finished
 }
 /* Leaving part-way: Bonnie checks first. Bones already earned are kept. */
 function stopWalk(href) {
@@ -2566,7 +2609,7 @@ function parentScreen() {
         ${sworlds.some(w => w.warmUps) ? `<label class="tick"><input type="checkbox" id="pWarm" ${S.settings.warmUps ? 'checked' : ''}><span>Maths warm-ups: each level starts with 2 easy questions that don't count for stars</span></label>` : ''}
         <ul class="gu-worlds">${sworlds.map(w => `<li><span>${esc(w.name)} <small>Year ${w.year}</small></span><b>${worldStars(w)} / ${w.levels.length * 3} stars</b></li>`).join('')}</ul>
         <div class="row-btns" style="justify-content:flex-start;margin-top:10px"><button class="btn small berry" data-reset="${subj}" id="resetProg-${subj}">Reset ${esc(t.title)} stars</button></div>
-        <p class="note">Resetting clears this game's stars only. Bones, hats, prizes, Bonnie's treasures and the other game are kept.</p></section>
+        <p class="note">Resetting clears this game's stars only. Bones, hats, prizes, Bonnie's treasures, the collector's book and the other game are kept.</p></section>
       <section>${fold('logs-' + subj, 'How each answer was reached', logs.length ? plural(logs.length, 'world') + ' played' : 'Nothing yet', `
         <p class="note">Counts from the last play of each level: how far Bonnie's help went on each question. <b>Made easier</b> counts questions the game quietly simplified after two answers in a row needed a lot of help.</p>
         ${logs.length ? logs.map(([w, tb]) => `<h4>${esc(w.name)}</h4>${tb}`).join('') : `<p class="note">Nothing yet. A world shows here once one of its levels has been finished.</p>`}`)}</section>
@@ -2723,6 +2766,7 @@ function spokenLines(game = GAME) {
   COATS.filter(c => c.cost > 0).forEach(c => add(`Thank you {N}! I love my ${c.line}!`));
   STARTER_PRIZES.forEach(p => add(`Hooray, {N}! Tell your grown-up you unlocked: ${p.title}!`));
   add(...LINES.rankUp, LINES.rankTop); // Ranks (1.2)
+  if (visitors()) add(...visitors().lines()); // the daily visitors (1.3)
   if (game) add(...(game.greets || []));
   WORLDS.filter(w => !game || w.subject === game.subject).forEach(w => {
     add(...(w.praise || []));
@@ -3330,6 +3374,7 @@ window.Meadow = {
   tips: { IDS: TIP_IDS, GROWNUPS_KEY: GROWNUPS_TIP_KEY, due: tipDue, at: tipAt, CSS: TIP_CSS },
   // the App Store app's weekly reminders (for the tests)
   reminders: { KEY: REMIND_KEY, IDS: REMIND_IDS, GAP_DAYS: REMIND_GAP_DAYS, HOURS: REMIND_HOURS, LINES: REMIND_LINES,
+    DAILY_IDS, DAILY_HOURS, DAILY_LINES, dailyDates,
     settings: reminderSettings, set: saveReminderSettings, dates: reminderDates, schedule: scheduleReminders, ask: askReminders },
   // UI kit for world files
   ui: { $, $$, esc, fmt, rand, randInt, shuffle, wait, plural, reduceMotion, say, hush, whenQuiet, sfx, tone, ac, animate, hearts, banner, confetti,

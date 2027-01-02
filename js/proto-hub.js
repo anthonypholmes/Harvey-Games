@@ -232,6 +232,25 @@
     return `<div class="ph-prog" id="phProg-${id}" style="left:${l.toFixed(1)}px;top:${t.toFixed(1)}px" aria-hidden="true">${icons[p.icon]}<div>${p.lines.map(s => `<span>${esc(s)}</span>`).join('')}</div></div>`;
   }
 
+  /* The daily visitor (1.3, js/meadow-visitors.js): someone hiding in the bush at the fork, only their shadow showing.
+     Once today's has been met there are footprints there instead, and a tap shows tomorrow's shadow and a clue. */
+  const V = M.visitors, HIDE = [ART.BUSH[0] - 42, ART.BUSH[1] - 54, 84, 84];
+  let visDay = '';
+  const visKey = () => `${M.today()} ${V.here()} ${M.save.key}`;
+  const visArt = () => { V.css(); const [x, y, w, h] = HIDE; return `<g id="art-visitor" class="place"><svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 120 120" overflow="visible" class="vz">${V.hideout()}</svg></g>`; };
+  function visitBush() {
+    if (busy) return;
+    EGGS.bush(); // the bush still puffs out its flowers
+    V.ask({ walk: () => $('phWalk').click() });
+  }
+  // someone met as the last level or walk ended, whose card the child hasn't seen yet
+  function visitorHello() {
+    if (!V.due() || V.isOpen()) return;
+    setTimeout(() => { if (V.due() && !V.isOpen() && !busy && !document.body.classList.contains('ph-asking') && !document.body.classList.contains('pj-open')) { M.ui.hush(); V.reveal({ onClose: () => { greet(); draw(); } }); } }, 700);
+  }
+  // the app is often left open overnight: a new day brings a new visitor without opening it again
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !busy && document.querySelector('.ph-stage') && !V.isOpen() && !document.body.classList.contains('pj-open') && (M.save.load(), visKey() !== visDay)) render(); });
+
   /* ---------- Easter eggs ---------- */
   // invisible, under the real places, and left out of VoiceOver and the tab order (they're a bonus, not a place)
   function eggBtn(id, [x, y, w, h], data) {
@@ -337,7 +356,7 @@
       </div>
       <div class="ph-stage" style="--k:${view.k.toFixed(3)};width:${view.W.toFixed(1)}px;height:${view.H.toFixed(1)}px;top:${view.top.toFixed(0)}px">
         <svg viewBox="${vb}" aria-hidden="true">${ART.scene(theme)}</svg>
-        <svg viewBox="${vb}" aria-hidden="true" id="phPlaces">${art.flag}${art.door}${art.walk}${art.shop}${art.maths}${art.words}${clubName()}
+        <svg viewBox="${vb}" aria-hidden="true" id="phPlaces">${art.flag}${art.door}${art.walk}${art.shop}${art.maths}${art.words}${visArt()}${clubName()}
           <g id="phBonnie" style="transform:${bonnieAt(at)}"><g>${A.bonnie(0, 0, BONNIE_K)}</g></g></svg>
         <h1 class="sr">${esc($('title').textContent)}</h1>
         <div class="ph-say near" id="phSay"><span class="face" aria-hidden="true">${M.ui.bonnieSVG()}</span><span id="phSays" aria-live="polite"></span></div>
@@ -347,16 +366,19 @@
         ${hitBtn('phWords', 'place', PLACES.words.hit, gameLabel('words'), 'words')}
         ${hitBtn('phWalk', 'place', PLACES.walk.hit, walkLabel, 'walk')}
         ${hitBtn('phShop', 'place', PLACES.shop.hit, `Bonnie's Bone Shop. You have ${S.bones} ${S.bones === 1 ? 'bone' : 'bones'}.`, 'shop')}
+        ${hitBtn('phVisitor', 'house', HIDE, V.here() ? 'Someone is hiding in the bush. Who could it be?' : 'Footprints. Who is coming tomorrow?')}
         ${hitBtn('phHouse', 'house', HOUSE, `The clubhouse: open ${S.hasName ? 'your' : 'the'} explorer's journal`)}
         ${pg.maths ? progTag('maths', pg.maths) : ''}
         ${pg.words ? progTag('words', pg.words) : ''}
         ${label(AT.shop[0], AT.shop[1] + 6, 'bone', String(S.bones))}
         ${label(AT.house[0], AT.house[1] + 12, 'book', 'Journal')}
+        ${label(ART.BUSH[0], ART.BUSH[1] + 34, '', V.here() ? 'Who’s this?' : 'Tomorrow…')}
         ${walk.streak >= 2 ? label(AT.walk[0], AT.walk[1] - 104, 'paw', `${walk.streak} days in a row!`, true) : ''}
       </div>`;
     keepOnScreen(root);
     bubble($('say').textContent);
     wire();
+    visDay = visKey(); visitorHello();
   }
   function keepOnScreen(root) {
     root.querySelectorAll('.ph-label, .ph-prog').forEach(l => {
@@ -416,6 +438,7 @@
     if ($('phPlayers')) $('phPlayers').onclick = () => { closeMenu(); $('switchPlayer').click(); };
     if ($('phBoard')) $('phBoard').onclick = () => { closeMenu(); familyBoard(); };
     $('phBonnieBtn').onclick = tickle;
+    $('phVisitor').onclick = visitBush;
     $('phHouse').onclick = () => visitHouse();
     document.querySelectorAll('.ph-egg').forEach(b => b.onclick = e => {
       if (busy) return;

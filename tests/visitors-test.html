@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Daily visitor and collector's book tests</title></head><body>
+<!-- 1.3 checks for js/meadow-visitors.js, js/visitor-art.js and the daily reminder. It uses pretend saves and puts back whatever was there. -->
+<pre id="out">Running…</pre>
+<script>window.__keep = Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])); localStorage.clear(); window.MEADOW_IN_APP = true;</script>
+<script src="../bonnie-voice.js"></script><script src="../js/meadow-music.js"></script><script src="../js/meadow-art.js"></script>
+<script src="../js/meadow-core.js"></script><script src="../js/visitor-art.js"></script><script src="../js/meadow-visitors.js"></script>
+<script>
+(async () => {
+  const M = Meadow, V = M.visitors, U = M.ui, R = M.reminders, L = VisitorArt.LIST, out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (f, ms = 9000) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await wait(50); return !!f(); };
+  const ok = (n, p, d = '') => out.push(`${p ? 'PASS' : 'FAIL'}  ${n}${d !== '' ? ' (' + d + ')' : ''}`);
+  const tap = v => document.querySelector(`.vz-bg [data-v="${v}"]`).click(), box = () => document.querySelector('.vz-bg');
+  try {
+    let now = new Date(2027, 0, 4, 16); const day = n => { now = new Date(2027, 0, 4 + n, 16); }; M.setClock(() => new Date(now));
+    M.registerWorld({ id: 'vt', subject: 'test', year: 2, name: 'Visitor Test', icon: 'bone', noBoss: true, play: (q, c) => { c.area.textContent = 'Question'; }, levels: ['a', 'b', 'c'].map(id => ({ id, name: id, count: 3, make: () => ({}) })) });
+    M.startGame({ subject: 'test', title: 'Visitors', icon: 'bone', needName: false, assetBase: '../' }); M.streak.opts.pays = false;
+    M.save.mutate(s => { s.name = 'Sam'; s.voice = false; s.sound = false; });
+    const d = () => M.save.get().visitors;
+    // the list
+    ok('every visitor has an id, name, clue, fact and drawing', L.length >= 20 && new Set(L.map(v => v.id)).size === L.length && L.every(v => /^[a-z][a-z0-9-]{0,30}$/.test(v.id) && v.name && v.what && v.clue && v.fact && VisitorArt.draw(v.id).length > 100));
+    ok('no clue gives the answer away', L.every(v => ![v.name, ...v.what.split(' ')].some(w => w !== 'baby' && v.clue.toLowerCase().includes(w.toLowerCase()))));
+    ok('a shadow shows no colours', L.every(v => { const e = document.createElement('div'); e.innerHTML = VisitorArt.svg(v.id, true); return [...e.querySelectorAll('[fill],[stroke]')].filter(x => !x.closest('.vis-eye')).every(x => [x.getAttribute('fill'), x.getAttribute('stroke')].every(c => !c || c === 'none' || c === '#3B4A33')); }));
+    // the first level of the day
+    const first = V.next().id, play = async id => { document.querySelectorAll('.modal-bg').forEach(m => m.remove()); M.startLevel('vt', id); for (let i = 0; i < 3; i++) { M.correct(null, { auto: false }); M.next(); } };
+    ok('someone is hiding on a new save', V.here() && first === L[0].id && !V.due());
+    M.startLevel('vt', 'a'); M.correct(null, { auto: false }); ok('a level left half way brings nobody out', V.here());
+    await play('a');
+    ok('finishing a level saves the visit at once', !V.here() && V.met(first) === 1 && d().n === 1 && d().last === '2027-01-04' && V.due());
+    ok('…and the visitor then comes out by themselves', await until(box) && !!box().querySelector('.vz-card.wait'), box() ? '' : 'no box');
+    ok('their name shows when the shadow has gone', await until(() => /It’s Bramble/.test(box().textContent)));
+    tap('hello'); ok('a piece of the map: 1 of 5', box().querySelectorAll('.vz-piece').length === 1 && /4 more pieces/.test(box().textContent) && !V.due());
+    tap('on'); ok("then tomorrow's shadow, with a clue and no name", box().textContent.includes(L[1].clue) && !box().textContent.includes(L[1].name) && /tomorrow/.test(box().textContent));
+    tap('close'); ok('and it closes', !box());
+    await play('a'); await wait(1800); ok('one visitor a day, however much is played', d().n === 1 && !box());
+    // missing days
+    day(9); ok('after nine days away the same visitor is waiting and nothing is lost', V.here() && V.next().id === L[1].id && V.met(first) === 1 && V.pieces() === 1);
+    // a level started before the card could show: it waits
+    await play('a'); document.querySelectorAll('.modal-bg').forEach(m => m.remove()); M.startLevel('vt', 'a'); await wait(4500);
+    ok('a new level is never interrupted', !box() && V.due());
+    for (let i = 0; i < 3; i++) { M.correct(null, { auto: false }); M.next(); }
+    ok('the card waits for the next ending', await until(box)); tap('hello'); await wait(50); tap('hello'); tap('on'); tap('close');
+    // the fifth piece
+    const go = async () => { V.meet(); V.reveal(); tap('hello'); tap('hello'); };
+    for (const k of [10, 11]) { day(k); await go(); tap('on'); tap('close'); }
+    day(12); const b0 = M.save.get().bones; await go();
+    ok('the fifth visit finishes the map: 15 bones, once', /finished/.test(box().textContent) && M.save.get().bones === b0 + 15 && box().querySelectorAll('.vz-piece').length === 5 && V.pieces() === 0, M.save.get().bones - b0);
+    day(13); tap('on'); ok('past midnight the next visitor is already here', /Someone else is here/.test(box().textContent)); tap('close');
+    ok('the fifth visitor is rare', !!L[4].rare && V.met(L[4].id) === 1);
+    // two met before either was seen
+    M.save.mutate(s => { s.visitors = { n: 4, last: null, cards: Object.fromEntries(L.slice(0, 4).map(v => [v.id, { n: 1, day: null }])), show: [] }; });
+    day(20); V.meet(); day(21); V.meet(); const b1 = M.save.get().bones; V.reveal(); tap('hello'); tap('hello');
+    ok('two unseen visitors: the first still opens the map', /finished/.test(box().textContent) && M.save.get().bones === b1 + 15); tap('on'); tap('close');
+    ok('…then the second comes straight after', !!box() && V.due()); tap('hello'); tap('hello'); ok('with the first piece of a new map', box().querySelectorAll('.vz-piece').length === 1); tap('on'); tap('close');
+    // the book
+    V.book(); const bk = document.getElementById('vzBook');
+    ok('the book: cards met, everyone else hidden', bk.querySelectorAll('.vz-slot').length === 6 && bk.querySelectorAll('.vz-empty').length === L.length - 6 && !L.slice(6).some(v => bk.textContent.includes(v.name)), bk.querySelector('.vz-count').textContent);
+    bk.querySelector('.vz-slot').click(); ok('a card opens on its own with its fact', box().textContent.includes(L[0].fact)); tap('close'); bk.querySelector('#vzBack').click(); ok('the book closes', !document.getElementById('vzBook') && !document.body.classList.contains('vz-open'));
+    // golden cards, and a new creature added to the list
+    M.save.mutate(s => { s.visitors = { n: L.length, last: null, cards: Object.fromEntries(L.map(v => [v.id, { n: 1, day: null }])), show: [] }; });
+    ok('with everyone met, they come round again', V.next().id === L[0].id); V.meet(); V.reveal(); ok('…with a golden card', !!box().querySelector('.vz-card.gold') && /Golden/.test(box().textContent)); tap('hello'); tap('hello'); tap('on'); tap('close');
+    L.push({ id: 'new-friend', name: 'New', what: 'friend', tint: '#fff', clue: 'x', fact: 'y' }); ok('a creature added later comes next', V.next().id === 'new-friend'); L.pop();
+    // saves
+    const n = M.save.normalise, junk = n({ visitors: { n: 'x', last: 'today', cards: { 'Bad Id': { n: 1 }, owl: { n: 2, day: 'x' }, mole: 5, otter: { n: -1 } }, show: ['owl', 'zzz', 4] } }).visitors;
+    ok('odd or old saves are safe', JSON.stringify(junk) === '{"n":2,"last":null,"cards":{"owl":{"n":2,"day":null}},"show":["owl"]}' && n({ name: 'old' }).visitors.n === 0 && n({ visitors: [] }).visitors.show.length === 0, JSON.stringify(junk));
+    ok('every line is on the list to record', [...Object.values(V.LINES), ...L.flatMap(v => [v.clue, v.fact])].every(t => V.lines().includes(t)));
+    // the daily reminder
+    const ios = { pending: new Map(), checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async ({ notifications }) => { notifications.forEach(x => ios.pending.set(x.id, x)); }, cancel: async ({ notifications }) => notifications.forEach(x => ios.pending.delete(x.id)) };
+    window.MeadowNotifyTest = ios; now = new Date(2027, 0, 4, 9); const P = () => [...ios.pending.values()], daily = () => P().filter(x => R.DAILY_IDS.includes(x.id)).map(x => x.schedule.at);
+    await R.schedule(); ok('the daily reminder is off until a grown-up turns it on', !R.settings().daily && !daily().length && P().length === 4);
+    R.set({ daily: true, dailyHour: 16 }); await R.schedule(); const ds = daily(), wk = P().filter(x => R.IDS.includes(x.id)).map(x => x.schedule.at);
+    ok('on: 4pm each day from tomorrow, for 7 days', ds.length === 7 && ds.every((t, i) => t.getDate() === 5 + i && t.getHours() === 16), ds.map(t => t.getDate()).join());
+    ok('the weekly one waits until they have finished', wk.length === 4 && Math.min(...wk) > Math.max(...ds));
+    R.set({ on: false }); await R.schedule(); ok('it works with the weekly one off', daily().length === 7 && P().length === 7);
+    R.set({ daily: false }); ok('both off: nothing is left waiting', (await R.schedule()) === 'off' && !P().length);
+    ok('no reminder uses a name, or tells anyone off', R.DAILY_LINES.every(t => !/Sam|miss|lose|lost|streak|forgot/i.test(t)));
+  } catch (e) { out.push('FAIL  ' + (e.stack || e)); }
+  localStorage.clear(); Object.entries(window.__keep).forEach(([k, v]) => localStorage.setItem(k, v));
+  const pre = document.getElementById('out') || document.body.appendChild(document.createElement('pre')); pre.id = 'out';
+  pre.textContent = `${out.filter(x => x.startsWith('PASS')).length} of ${out.length} passed\n` + out.join('\n'); document.title = 'done';
+})();
+</script></body></html>

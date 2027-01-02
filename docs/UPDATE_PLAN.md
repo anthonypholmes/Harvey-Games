@@ -12,7 +12,7 @@
 | **1.0 iPad** | Done | The first release (tag `v1.0-build4`) |
 | **1.1 iPhone and the meadow** | **Done: live on the App Store, 4 December 2026** (tag `v1.1-build8`) | iPhone, the meadow redesign, Harbour Market (money) and the Clock Tower (time), the Meadow Words expansion, weekly reminders, Bonnie's first-time help and more (see below) |
 | **1.2 Game time** | Submit in the week of 14 December 2026 if it's ready; otherwise early January 2027 | Ranks (Pup to Legend), boss levels, bigger streaks, and background music on the Clubhouse and the maps |
-| **1.3 Spelling and Grammar** | February 2027 | Three new Year 2 worlds (Grammar Garden, Echo Hill and Shape Castle), Beat your time, the family leaderboard and a bigger Bone Shop. **Built 30 December 2026; the voice is still to record** |
+| **1.3 Spelling and Grammar** | February 2027 | Three new Year 2 worlds (Grammar Garden, Echo Hill and Shape Castle), Beat your time, the family leaderboard, a bigger Bone Shop, and the daily visitor with a collector's book. **Built by 2 January 2027; the voice is still to record** |
 | **2.0 Year 3** | Spring 2027 (about April) | The first Year 3 maths and English worlds |
 
 **Re-planned 4 December 2026.** Money and Time were planned for 1.2 but shipped in 1.1, so 1.2 is now the "more game-like" ideas from 18 November, with ranks first, plus music. Apple's review is slow over Christmas, so if 1.2 isn't ready to submit by about 18 December, aim for the first week of January rather than rushing it. 1.3 moves from late January to February to make room.
@@ -110,7 +110,9 @@ Out well before SATs season in May, which the listing's keywords already aim at.
 - **Beat your time** (`js/meadow-race.js`): 10 quick facts from a button on the Array Orchard and Number Bonds Burrow maps. The clock counts up, nothing can be lost, and the only thing to beat is their own best. 3 bones for the first finish of each run each day, 2 more for a new best. A grown-up can hide it for a player. With the free game, the first run of each is open. `tests/race-test.html`.
 - **Family leaderboard**: in the Clubhouse menu under the player's name, once two players have names. Bones earned since Monday (`s.boneDays`), on this device only. It counts from the first day of 1.3, so the first week can start low.
 - **Bone Shop**: a Toys tab (7 toys that sit beside Bonnie), 9 new things to wear, 3 coats and 3 themes.
-- **Voice:** 892 new clips, about 28,800 characters, for everything in 1.3 (`npm run voice:check`). That fits one month's 40,000 credits. Until then the new lines use the device's voice.
+- **The daily visitor and the collector's book** (added 2 January 2027, `js/meadow-visitors.js` and the drawings in `js/visitor-art.js`): a reason to come back tomorrow. Someone is hiding in the bush on the Clubhouse meadow, only their shadow showing. Finishing any level or a walk brings them out: their card for the book, a piece of a treasure map (five open it: 15 bones), then tomorrow's shadow and a clue. 20 visitors, every fifth one rare; then they come again with golden cards. A visitor waits until they have been met, so a missed day loses nothing. In the free game too, because the walk is free. **Daily reminder:** off until a grown-up turns it on and picks a time; 7 days at most without playing, and the weekly one waits until after those. `tests/visitors-test.html`.
+  - **To add a creature** (a child's own drawing, say): one entry in `LIST` in `js/visitor-art.js`. Anyone not met yet comes next, wherever the player has got to.
+- **Voice:** 972 new clips, about 31,300 characters, for everything in 1.3 (`npm run voice:check`). That fits one month's 40,000 credits. Until then the new lines use the device's voice.
 - Use the story characters (`CHARACTERS`) in every sentence, never the player's name.
 - Change the promotional text for SATs season (no review needed).
 
@@ -138,7 +140,7 @@ From the check against Apple's Human Interface Guidelines. None of these blocks 
 - **Other sound.** Opening the app stops a parent's music or podcast. That was a choice, so Bonnie is never muted. Leave it unless a parent complains. (Background music arrives in 1.2: see the silent switch note there.)
 - **Dark mode.** The shop themes already give variety. Not worth the time yet.
 - **Build Bonnie's den (added 18 November 2026).** Spend bones on pieces to build and decorate a den, fort or treehouse: walls, a lookout tower, a flag, a zip line. Building something of their own is what Minecraft fans love, and it gives bones a use that never runs out. Our own drawings, never blocks or anything that looks like Minecraft. Big enough to be a release of its own (perhaps between 1.3 and 2.0).
-- **A collector's book (added 18 November 2026).** Cards for the meadow's creatures and characters (the frog, the rabbits, Captain Croak, the walk's animals, the story characters), some rare, earned by playing and never bought, so it stays inside the Kids category rules. Could go with the den release.
+- **More cards for the collector's book.** The book itself is in 1.3 (the daily visitor). Captain Croak, the walk's animals and the story characters could have cards too.
 
 ## Decisions for Anthony
 

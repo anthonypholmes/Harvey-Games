@@ -386,6 +386,7 @@ body.ph-on::before,body.ph-on::after,body.pm-on::before,body.pm-on::after,body.p
 <script src="meadow-backup.js"></script>
 <script src="js/meadow-art.js"></script>
 <script src="js/meadow-core.js"></script>
+<script src="js/visitor-art.js"></script><script src="js/meadow-visitors.js"></script><!-- the daily visitor and the collector's book -->
 <!-- Every world, so the cabinets can count stars. Add new world files here too. -->
 <script src="worlds/y2-english-phonics.js"></script>
 <script src="worlds/y2-english-tricky-words.js"></script>
@@ -526,7 +527,7 @@ function greet() {
     const t = S.hasName ? LINES.newName : LINES.askName;
     document.getElementById('say').textContent = t; return t;
   }
-  const t = clubTip() || fmtN(rand(S.bones > 0 ? LINES.greetBones : LINES.greetStart)); document.getElementById('say').textContent = t; return t;
+  const t = clubTip() || (Meadow.visitors.here() ? Meadow.visitors.LINES.hiding : null) || fmtN(rand(S.bones > 0 ? LINES.greetBones : LINES.greetStart)); document.getElementById('say').textContent = t; return t;
 }
 /* Bonnie's first-time help (js/meadow-core.js): once per player, a glowing ring on Bonnie's Walk on the first
    visit, and on a later visit with bones, on the Bone Shop. The line stays for this page, however often greet() runs. */
