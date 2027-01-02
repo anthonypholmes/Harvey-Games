@@ -133,7 +133,13 @@ public class MeadowStorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     deinit { updates?.cancel() }
 
+    /// Testing only: a build run from Xcode opens the full game without a purchase. "#if DEBUG" leaves this out of every
+    /// Release build, and TestFlight and App Store builds are always Release. To test the pay gate itself, tick
+    /// "-MeadowPayGate YES" in Xcode: Product > Scheme > Edit Scheme > Run > Arguments.
     private func owned() async -> Bool {
+        #if DEBUG
+        if !UserDefaults.standard.bool(forKey: "MeadowPayGate") { return true }
+        #endif
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
                transaction.productID == Self.productId,
