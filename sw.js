@@ -9,7 +9,7 @@
  *
  * Bump CACHE_VERSION when adding or renaming files in CORE_ASSETS.
  */
-const CACHE_VERSION = 'meadow-club-v31';
+const CACHE_VERSION = 'meadow-club-v32';
 const FONT_CACHE = 'meadow-club-fonts-v1';
 const AUDIO_CACHE = 'meadow-club-audio-v1'; // same name in meadow-words.html
 const CORE_ASSETS = [
@@ -23,6 +23,8 @@ const CORE_ASSETS = [
   './meadow-backup.js',
   './js/meadow-art.js',
   './js/meadow-core.js',
+  './js/visitor-art.js',
+  './js/meadow-visitors.js',
   './js/app-storage.js',
   './js/first-paint.js',
   './js/meadow-music.js',

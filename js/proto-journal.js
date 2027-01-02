@@ -339,6 +339,7 @@
     $('pjTotal').innerHTML = `${icons.stamp}<span>${t.n} of ${t.of} stamps</span>`;
     $('pjTotal').setAttribute('aria-label', `${t.n} of ${t.of} stamps${t.all ? `, ${t.all} with every star` : ''}`);
     el.querySelectorAll('.pj-stamp:not(.pj-rank):not(.pj-boss)').forEach(b => { b.onclick = () => { ui.tone(440, .06, 'sine', .07); detail([...worlds('maths'), ...worlds('words')].find(w => w.id === b.dataset.world)); }; });
+    if ($('pjCards')) $('pjCards').onclick = () => { hush(); M.visitors.book(); };
     const walkGo = $('pjWalkGo'); if (walkGo) walkGo.onclick = () => go(hub() ? hub().PLACES.walk.href : 'bonnies-walk.html', 'Walkies! Let’s go!');
     root.scrollTo ? root.scrollTo({ top: 0 }) : (root.scrollTop = 0);
     // a new stamp: a thunk, and it counts as seen from now on
@@ -459,6 +460,7 @@
         ${days.map((d, i) => { const k = localDay(d), n = walked(d), later = k > t;
           return `<div class="pj-day${later ? ' later' : ''}${k === t ? ' today' : ''}${n ? ' walked' : ''}${n && k === t ? ' fresh' : ''}" data-day="${k}">${d.getDate()}${n ? pawStamp('#B5485A', (i * 37) % 30 - 15) : ''}</div>`; }).join('')}</div>
       ${chest()}
+      <div class="pj-walkgo"><button class="pj-btn shut" id="pjCards">My collector’s book: ${M.visitors.collected()} of ${M.visitors.list().length} cards</button></div>
       <div class="pj-walkgo"><button class="pj-btn go" id="pjWalkGo">Go for a walk${icons.go}</button></div>`;
   }
 
