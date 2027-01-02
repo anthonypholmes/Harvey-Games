@@ -205,6 +205,8 @@
   .pm-ctl:active{transform:translateY(3px);box-shadow:0 1px 0 ${C.woodDk}}
   .pm-ctl:focus-visible{outline:3px solid ${C.goldDk};outline-offset:2px}
   .pm-zoom{position:absolute;z-index:7;right:calc(12px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));display:grid;gap:10px}
+  .pm-quiz{position:absolute;z-index:7;left:calc(12px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom))} /* Bonnie's Big Quiz (1.3), above See whole map */
+  .pm-quiz svg{width:30px;height:32px}
   .pm-zb{width:52px;padding:0}
   .pm-zb[aria-disabled="true"]{background:#E9DFCB;border-color:#B9A98E;box-shadow:0 2px 0 #B9A98E}.pm-zb[aria-disabled="true"] svg{opacity:.4}
   @media (max-width:400px){.pm-ctl{font-size:17px;padding:0 14px 0 10px;gap:6px}}
@@ -268,7 +270,7 @@
   function placeSigns(c) {
     const z = c.zoom, s = Math.max(.5, Math.min(1.25, z / view.k)), small = z < view.k * .8;
     if (small !== compact) { compact = small; ui.$('#pmSigns').classList.toggle('compact', small); signs.forEach(g => { g.hw = g.inner.offsetWidth / 2; g.hh = g.inner.offsetHeight; }); }
-    if (!lowRects) lowRects = ui.$$('.pm-low .pm-ctl, .pm-zoom .pm-ctl').map(b => b.getBoundingClientRect());
+    if (!lowRects) lowRects = ui.$$('.pm-low .pm-ctl, .pm-zoom .pm-ctl, .pm-quiz').map(b => b.getBoundingClientRect());
     const left = c.x, right = c.x + WORLD_W * z;
     signs.forEach(g => {
       let [sx, sy] = c.toScreen(g.x, g.y);
@@ -370,6 +372,7 @@
         <button class="pm-ctl pm-whole" id="pmWhole">${ic('-12 -12 24 24', `<path d="M-9 -8 l6 -2 l6 2 l6 -2 v16 l-6 2 l-6 -2 l-6 2 z" fill="${C.paper}" stroke="${C.woodInk}" stroke-width="2" stroke-linejoin="round"/><path d="M-3 -10 v16 M3 -8 v16" stroke="${C.woodInk}" stroke-width="1.6"/>`)}<span>See whole map</span></button>
         ${returning() || unplaced().length ? `<button class="pm-ctl pm-jump" id="pmJump" aria-haspopup="dialog">${icons.places}Places</button>` : ''}
       </div>
+      ${M.quiz ? `<button class="pm-ctl pm-quiz" id="pmQuiz" aria-label="Bonnie's Big Quiz: ten questions">${M.quiz.ICON}<span>Big Quiz</span></button>` : ''}
       <div class="pm-zoom" role="group" aria-label="Zoom">
         <button class="pm-ctl pm-zb" id="pmIn" aria-label="Zoom in">${ic('-12 -12 24 24', `<path d="M-7 0 H7 M0 -7 V7" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round"/>`)}</button>
         <button class="pm-ctl pm-zb" id="pmOut" aria-label="Zoom out">${ic('-12 -12 24 24', `<path d="M-7 0 H7" stroke="${C.woodInk}" stroke-width="3.4" stroke-linecap="round"/>`)}</button>
@@ -418,6 +421,7 @@
     if (ui.$('#pmRank')) ui.$('#pmRank').onclick = () => M.ranks.card(); // Ranks (1.2): the rank, and how far to the next
     if (shopTip) M.tips.at('shop', ui.$('#pmBones')); // the ring (once per player: the save remembers it)
     if (ui.$('#pmJump')) ui.$('#pmJump').onclick = openPlaces;
+    if (ui.$('#pmQuiz')) ui.$('#pmQuiz').onclick = () => { if (busy) return; ui.sfx.pop(); leave(); M.quiz.open(R.subject); };
     ui.$('#pmWhole').onclick = () => { if (cam.isWhole()) bonnieView(true); else cam.fitAll(true); };
     ui.$('#pmIn').onclick = () => cam.zoomBy(1.6); ui.$('#pmOut').onclick = () => cam.zoomBy(1 / 1.6);
     setTimeout(() => { if (on && !busy) ui.say(bonnieLine); }, 350);
